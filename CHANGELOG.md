@@ -2,6 +2,12 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.7.5
+
+- Niente più striscia scura dietro i pulsanti della scheda: lo sfondo (vetro sfocato, come la scheda) compare solo
+  quando il contenuto scorre sotto i pulsanti.
+- «Pilota automatico» torna a chiamarsi «Vola».
+
 ## 0.7.4
 
 - Tolte dai pulsanti della scheda la stima del tempo di volo e la scritta «istantaneo» del teletrasporto.

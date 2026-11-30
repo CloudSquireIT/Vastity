@@ -80,7 +80,10 @@ export function initSheet(root: HTMLElement) {
   // se il dito "si perde" (pinch, gesto di sistema) la scheda non resta bloccata a metà
   head.addEventListener('lostpointercapture', endDrag);
   // scorrendo il contenuto di una scheda a metà, si apre del tutto
-  sheetBody.addEventListener('scroll', () => { if (sheetEl.classList.contains('peek') && sheetBody.scrollTop > 12) sheetEl.classList.remove('peek'); }, { passive: true });
+  sheetBody.addEventListener('scroll', () => {
+    if (sheetEl.classList.contains('peek') && sheetBody.scrollTop > 12) sheetEl.classList.remove('peek');
+    sheetBody.classList.toggle('scrolled', sheetBody.scrollTop > 4);
+  }, { passive: true });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
   // rete di sicurezza per i tocchi: su iPhone, dopo un pinch sul cielo, capita che il "click" di un pulsante
   // della scheda non arrivi (la X o «Vola fin lì» non rispondono). Se il dito si è alzato sullo stesso
@@ -124,6 +127,7 @@ export function openSheet(id: string, title: string, body: Node, opts: { wide?: 
   sheetTitle.textContent = title;
   sheetBody.replaceChildren(body);
   sheetBody.scrollTop = 0;
+  sheetBody.classList.remove('scrolled');
   sheetEl.classList.toggle('wide', !!opts.wide);
   sheetEl.classList.toggle('compact', !!opts.compact);
   sheetEl.classList.toggle('peek', !!opts.peek);

@@ -1189,7 +1189,9 @@ body[data-mode="ship"] .badge-pop.glass-pop { right: calc(max(18px, env(safe-are
 
 /* scheda informativa: i pulsanti d'azione restano sempre raggiungibili in cima mentre si scorre */
 .info > .actions { position: sticky; top: -4px; z-index: 3; margin: 10px -20px 12px; padding: 10px 20px;
-  background: rgba(16, 20, 32, .97); box-shadow: 0 10px 14px -8px rgba(0, 0, 0, .7); }
+  background: transparent; transition: background .2s, box-shadow .2s; }
+/* lo sfondo compare solo quando il contenuto scorre sotto i pulsanti: vetro come la scheda, niente striscia nera */
+.sheet-body.scrolled .info > .actions { background: rgba(14, 18, 30, .5); -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); box-shadow: 0 1px 0 rgba(255, 255, 255, .08); }
 /* niente frasi tagliate in fondo alle schede */
 .sheet-body { padding-bottom: calc(36px + var(--safe-b)) !important; }
 .journey p { overflow-wrap: anywhere; }
