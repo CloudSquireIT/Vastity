@@ -10,7 +10,7 @@ import { LOCALE, lang, tx } from '../i18n';
 
 function issHint(t: Date) {
   const h = t.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', ...tzOpt() });
-  return tx(`Passa alle ${h}: inquadrala mentre attraversa il cielo.`, `It passes at ${h}: frame it as it crosses the sky.`, `Elle passe à ${h} : cadrez-la pendant qu'elle traverse le ciel.`);
+  return tx(`Passa alle ${h}: inquadrala mentre attraversa il cielo.`, `It passes at ${h}: frame it as it crosses the sky.`, `Elle passe à ${h} : cadrez-la pendant qu'elle traverse le ciel.`, `Pasa a las ${h}: encuádrala mientras cruza el cielo.`, `Sie zieht um ${h} vorbei: Halte sie im Bild, während sie den Himmel überquert.`);
 }
 
 export interface Mission { id: string; ref: ObjRef; title: string; hint: string; xp: number; done?: number }
@@ -31,29 +31,29 @@ interface Progress {
 const KEY = 'vastity.missions.v1';
 
 export const BADGES: Badge[] = [
-  { id: 'first', name: tx('Prima luce', 'First light', 'Première lumière'), desc: tx('Completa la tua prima missione', 'Complete your first mission', 'Accomplissez votre première mission'), icon: '✦' },
-  { id: 'planets', name: tx('Cacciatore di pianeti', 'Planet hunter', 'Chasseur de planètes'), desc: tx('Osserva 5 pianeti diversi', 'Observe 5 different planets', 'Observez 5 planètes différentes'), icon: '◐' },
-  { id: 'moon', name: tx('Lunatico', 'Moonstruck', 'Lunatique'), desc: tx('Osserva la Luna in 4 fasi diverse', 'Observe the Moon in 4 different phases', 'Observez la Lune dans 4 phases différentes'), icon: '☾' },
-  { id: 'iss', name: tx('Stazione in vista', 'Station in sight', 'Station en vue'), desc: tx('Osserva un passaggio della ISS', 'Watch an ISS pass', 'Observez un passage de l\'ISS'), icon: '⌁' },
-  { id: 'deep', name: tx('Profondo cielo', 'Deep sky', 'Ciel profond'), desc: tx('Osserva 5 oggetti di Messier', 'Observe 5 Messier objects', 'Observez 5 objets de Messier'), icon: '✺' },
-  { id: 'cons', name: tx('Cartografo del cielo', 'Sky cartographer', 'Cartographe du ciel'), desc: tx('Trova 12 costellazioni', 'Find 12 constellations', 'Trouvez 12 constellations'), icon: '✧' },
-  { id: 'owl', name: tx('Gufo notturno', 'Night owl', 'Oiseau de nuit'), desc: tx('Osserva qualcosa tra mezzanotte e le 4', 'Observe something between midnight and 4 am', 'Observez quelque chose entre minuit et 4 h'), icon: '◉' },
-  { id: 'streak3', name: tx('Costanza', 'Consistency', 'Persévérance'), desc: tx('Osserva per 3 giorni di fila', 'Observe 3 days in a row', 'Observez 3 jours de suite'), icon: '③' },
-  { id: 'streak7', name: tx('Una settimana di stelle', 'A week of stars', 'Une semaine d\'étoiles'), desc: tx('Osserva per 7 giorni di fila', 'Observe 7 days in a row', 'Observez 7 jours de suite'), icon: '⑦' },
-  { id: 'worlds', name: tx('Turista cosmico', 'Cosmic tourist', 'Touriste cosmique'), desc: tx('Guarda il cielo da 5 mondi diversi', 'View the sky from 5 different worlds', 'Regardez le ciel depuis 5 mondes différents'), icon: '⊕' },
-  { id: 'light', name: tx('Quasi luce', 'Almost light', 'Presque la lumière'), desc: tx('Raggiungi il 99% della velocità della luce', 'Reach 99% of the speed of light', 'Atteignez 99 % de la vitesse de la lumière'), icon: 'c' },
-  { id: 'star', name: tx('Interstellare', 'Interstellar', 'Interstellaire'), desc: tx('Arriva con la navicella a un\'altra stella', 'Fly the spaceship to another star', 'Rejoignez une autre étoile avec le vaisseau'), icon: '✶' },
-  { id: 'wish', name: tx('Esprimi un desiderio', 'Make a wish', 'Faites un vœu'), desc: tx('Tocca una stella cadente prima che svanisca', 'Tap a shooting star before it fades', 'Touchez une étoile filante avant qu\'elle disparaisse'), icon: '☄', secret: true },
-  { id: 'trip', name: tx('Primo viaggio', 'First voyage', 'Premier voyage'), desc: tx('Dalla Luna a fuori dalla galassia', 'From the Moon to beyond the galaxy', 'De la Lune jusqu\'au-delà de la galaxie'), icon: '➶' },
-  { id: 'andromeda', name: tx('Fuori dalla galassia', 'Beyond the galaxy', 'Hors de la galaxie'), desc: tx('Raggiungi la Galassia di Andromeda', 'Reach the Andromeda Galaxy', 'Atteignez la galaxie d\'Andromède'), icon: '◎' },
-  { id: 'missions10', name: tx('Cacciatore di missioni', 'Mission hunter', 'Chasseur de missions'), desc: tx('Completa 10 missioni', 'Complete 10 missions', 'Accomplissez 10 missions'), icon: '◈' },
+  { id: 'first', name: tx('Prima luce', 'First light', 'Première lumière', 'Primera luz', 'Erstes Licht'), desc: tx('Completa la tua prima missione', 'Complete your first mission', 'Accomplissez votre première mission', 'Completa tu primera misión', 'Schließe deine erste Mission ab'), icon: '✦' },
+  { id: 'planets', name: tx('Cacciatore di pianeti', 'Planet hunter', 'Chasseur de planètes', 'Cazador de planetas', 'Planetenjäger'), desc: tx('Osserva 5 pianeti diversi', 'Observe 5 different planets', 'Observez 5 planètes différentes', 'Observa 5 planetas distintos', 'Beobachte 5 verschiedene Planeten'), icon: '◐' },
+  { id: 'moon', name: tx('Lunatico', 'Moonstruck', 'Lunatique', 'Lunático', 'Mondsüchtig'), desc: tx('Osserva la Luna in 4 fasi diverse', 'Observe the Moon in 4 different phases', 'Observez la Lune dans 4 phases différentes', 'Observa la Luna en 4 fases distintas', 'Beobachte den Mond in 4 verschiedenen Phasen'), icon: '☾' },
+  { id: 'iss', name: tx('Stazione in vista', 'Station in sight', 'Station en vue', 'Estación a la vista', 'Station in Sicht'), desc: tx('Osserva un passaggio della ISS', 'Watch an ISS pass', 'Observez un passage de l\'ISS', 'Observa un paso de la ISS', 'Beobachte einen ISS-Überflug'), icon: '⌁' },
+  { id: 'deep', name: tx('Profondo cielo', 'Deep sky', 'Ciel profond', 'Cielo profundo', 'Deep Sky'), desc: tx('Osserva 5 oggetti di Messier', 'Observe 5 Messier objects', 'Observez 5 objets de Messier', 'Observa 5 objetos Messier', 'Beobachte 5 Messier-Objekte'), icon: '✺' },
+  { id: 'cons', name: tx('Cartografo del cielo', 'Sky cartographer', 'Cartographe du ciel', 'Cartógrafo del cielo', 'Himmelskartograf'), desc: tx('Trova 12 costellazioni', 'Find 12 constellations', 'Trouvez 12 constellations', 'Encuentra 12 constelaciones', 'Finde 12 Sternbilder'), icon: '✧' },
+  { id: 'owl', name: tx('Gufo notturno', 'Night owl', 'Oiseau de nuit', 'Noctámbulo', 'Nachteule'), desc: tx('Osserva qualcosa tra mezzanotte e le 4', 'Observe something between midnight and 4 am', 'Observez quelque chose entre minuit et 4 h', 'Observa algo entre medianoche y las 4', 'Beobachte etwas zwischen Mitternacht und 4 Uhr'), icon: '◉' },
+  { id: 'streak3', name: tx('Costanza', 'Consistency', 'Persévérance', 'Constancia', 'Ausdauer'), desc: tx('Osserva per 3 giorni di fila', 'Observe 3 days in a row', 'Observez 3 jours de suite', 'Observa 3 días seguidos', 'Beobachte an 3 Tagen hintereinander'), icon: '③' },
+  { id: 'streak7', name: tx('Una settimana di stelle', 'A week of stars', 'Une semaine d\'étoiles', 'Una semana de estrellas', 'Eine Woche voller Sterne'), desc: tx('Osserva per 7 giorni di fila', 'Observe 7 days in a row', 'Observez 7 jours de suite', 'Observa 7 días seguidos', 'Beobachte an 7 Tagen hintereinander'), icon: '⑦' },
+  { id: 'worlds', name: tx('Turista cosmico', 'Cosmic tourist', 'Touriste cosmique', 'Turista cósmico', 'Kosmischer Tourist'), desc: tx('Guarda il cielo da 5 mondi diversi', 'View the sky from 5 different worlds', 'Regardez le ciel depuis 5 mondes différents', 'Mira el cielo desde 5 mundos distintos', 'Betrachte den Himmel von 5 verschiedenen Welten aus'), icon: '⊕' },
+  { id: 'light', name: tx('Quasi luce', 'Almost light', 'Presque la lumière', 'Casi luz', 'Fast Licht'), desc: tx('Raggiungi il 99% della velocità della luce', 'Reach 99% of the speed of light', 'Atteignez 99 % de la vitesse de la lumière', 'Alcanza el 99 % de la velocidad de la luz', 'Erreiche 99 % der Lichtgeschwindigkeit'), icon: 'c' },
+  { id: 'star', name: tx('Interstellare', 'Interstellar', 'Interstellaire', 'Interestelar', 'Interstellar'), desc: tx('Arriva con la navicella a un\'altra stella', 'Fly the spaceship to another star', 'Rejoignez une autre étoile avec le vaisseau', 'Vuela con la nave a otra estrella', 'Flieg mit dem Raumschiff zu einem anderen Stern'), icon: '✶' },
+  { id: 'wish', name: tx('Esprimi un desiderio', 'Make a wish', 'Faites un vœu', 'Pide un deseo', 'Wünsch dir was'), desc: tx('Tocca una stella cadente prima che svanisca', 'Tap a shooting star before it fades', 'Touchez une étoile filante avant qu\'elle disparaisse', 'Toca una estrella fugaz antes de que se apague', 'Tippe eine Sternschnuppe an, bevor sie verglüht'), icon: '☄', secret: true },
+  { id: 'trip', name: tx('Primo viaggio', 'First voyage', 'Premier voyage', 'Primer viaje', 'Erste Reise'), desc: tx('Dalla Luna a fuori dalla galassia', 'From the Moon to beyond the galaxy', 'De la Lune jusqu\'au-delà de la galaxie', 'De la Luna a más allá de la galaxia', 'Vom Mond bis jenseits der Galaxie'), icon: '➶' },
+  { id: 'andromeda', name: tx('Fuori dalla galassia', 'Beyond the galaxy', 'Hors de la galaxie', 'Más allá de la galaxia', 'Jenseits der Galaxie'), desc: tx('Raggiungi la Galassia di Andromeda', 'Reach the Andromeda Galaxy', 'Atteignez la galaxie d\'Andromède', 'Llega a la Galaxia de Andrómeda', 'Erreiche die Andromedagalaxie'), icon: '◎' },
+  { id: 'missions10', name: tx('Cacciatore di missioni', 'Mission hunter', 'Chasseur de missions', 'Cazador de misiones', 'Missionsjäger'), desc: tx('Completa 10 missioni', 'Complete 10 missions', 'Accomplissez 10 missions', 'Completa 10 misiones', 'Schließe 10 Missionen ab'), icon: '◈' },
   // segreti: si scoprono solo sbloccandoli
-  { id: 'smallstep', name: tx('Un piccolo passo', 'One small step', 'Un petit pas'), desc: tx('Atterra sulla Luna con la navicella', 'Land on the Moon with the spaceship', 'Posez-vous sur la Lune avec le vaisseau'), icon: '⚑', secret: true },
-  { id: 'ancient', name: tx('Luce antica', 'Ancient light', 'Lumière ancienne'), desc: tx('Raggiungi un quasar, a miliardi di anni luce', 'Reach a quasar, billions of light years away', 'Atteignez un quasar, à des milliards d\'années-lumière'), icon: '✹', secret: true },
+  { id: 'smallstep', name: tx('Un piccolo passo', 'One small step', 'Un petit pas', 'Un pequeño paso', 'Ein kleiner Schritt'), desc: tx('Atterra sulla Luna con la navicella', 'Land on the Moon with the spaceship', 'Posez-vous sur la Lune avec le vaisseau', 'Aterriza en la Luna con la nave', 'Lande mit dem Raumschiff auf dem Mond'), icon: '⚑', secret: true },
+  { id: 'ancient', name: tx('Luce antica', 'Ancient light', 'Lumière ancienne', 'Luz antigua', 'Uraltes Licht'), desc: tx('Raggiungi un quasar, a miliardi di anni luce', 'Reach a quasar, billions of light years away', 'Atteignez un quasar, à des milliards d\'années-lumière', 'Llega a un cuásar, a miles de millones de años luz', 'Erreiche einen Quasar, Milliarden Lichtjahre entfernt'), icon: '✹', secret: true },
 ];
 
 export const RANKS: [number, string][] = [
-  [0, tx('Curioso', 'Curious', 'Curieux')], [100, tx('Osservatore', 'Observer', 'Observateur')], [300, tx('Astrofilo', 'Stargazer', 'Astronome amateur')], [700, tx('Astronomo', 'Astronomer', 'Astronome')], [1500, tx('Esploratore stellare', 'Star explorer', 'Explorateur stellaire')], [3000, tx('Navigatore cosmico', 'Cosmic navigator', 'Navigateur cosmique')],
+  [0, tx('Curioso', 'Curious', 'Curieux', 'Curioso', 'Neugierig')], [100, tx('Osservatore', 'Observer', 'Observateur', 'Observador', 'Beobachter')], [300, tx('Astrofilo', 'Stargazer', 'Astronome amateur', 'Contemplador de estrellas', 'Sterngucker')], [700, tx('Astronomo', 'Astronomer', 'Astronome', 'Astrónomo', 'Astronom')], [1500, tx('Esploratore stellare', 'Star explorer', 'Explorateur stellaire', 'Explorador de estrellas', 'Sternenforscher')], [3000, tx('Navigatore cosmico', 'Cosmic navigator', 'Navigateur cosmique', 'Navegante cósmico', 'Kosmischer Navigator')],
 ];
 
 export function rankOf(xp: number) {
@@ -135,7 +135,7 @@ export function ensureDailyMissions() {
   });
   if (planets.length) {
     const p = pickFrom(planets);
-    out.push({ id: `${key}-p`, ref: { kind: 'body', id: p.id }, title: tx(`Trova ${p.name}`, `Find ${p.name}`, `Trouvez ${p.name}`), hint: p.id === 'moon' ? tx('Facile: inquadrala e tienila al centro.', 'Easy: frame it and keep it in the centre.', 'Facile : cadrez-la et gardez-la au centre.') : tx('Sembra una stella che non brilla a intermittenza.', 'It looks like a star that does not twinkle.', 'On dirait une étoile qui ne scintille pas.'), xp: p.id === 'moon' ? 10 : 30 });
+    out.push({ id: `${key}-p`, ref: { kind: 'body', id: p.id }, title: tx(`Trova ${p.name}`, `Find ${p.name}`, `Trouvez ${p.name}`, `Encuentra ${p.name}`, `Finde ${p.name}`), hint: p.id === 'moon' ? tx('Facile: inquadrala e tienila al centro.', 'Easy: frame it and keep it in the centre.', 'Facile : cadrez-la et gardez-la au centre.', 'Fácil: encuádralo y mantenlo en el centro.', 'Leicht: ins Bild nehmen und in der Mitte halten.') : tx('Sembra una stella che non brilla a intermittenza.', 'It looks like a star that does not twinkle.', 'On dirait une étoile qui ne scintille pas.', 'Parece una estrella que no centellea.', 'Er sieht aus wie ein Stern, der nicht funkelt.'), xp: p.id === 'moon' ? 10 : 30 });
   }
   const brightStars: number[] = [];
   for (let i = 0; i < 120 && i < stars.count; i++) {
@@ -147,20 +147,20 @@ export function ensureDailyMissions() {
   }
   if (brightStars.length) {
     const s = pickFrom(brightStars.slice(0, 25));
-    out.push({ id: `${key}-s`, ref: { kind: 'star', index: s }, title: tx(`Trova ${refName({ kind: 'star', index: s })}`, `Find ${refName({ kind: 'star', index: s })}`, `Trouvez ${refName({ kind: 'star', index: s })}`), hint: tx('Usa la ricerca o segui la freccia ai bordi dello schermo.', 'Use search or follow the arrow at the edge of the screen.', "Utilisez la recherche ou suivez la flèche au bord de l'écran."), xp: 20 });
+    out.push({ id: `${key}-s`, ref: { kind: 'star', index: s }, title: tx(`Trova ${refName({ kind: 'star', index: s })}`, `Find ${refName({ kind: 'star', index: s })}`, `Trouvez ${refName({ kind: 'star', index: s })}`, `Encuentra ${refName({ kind: 'star', index: s })}`, `Finde ${refName({ kind: 'star', index: s })}`), hint: tx('Usa la ricerca o segui la freccia ai bordi dello schermo.', 'Use search or follow the arrow at the edge of the screen.', "Utilisez la recherche ou suivez la flèche au bord de l'écran.", 'Usa la búsqueda o sigue la flecha del borde de la pantalla.', 'Nutze die Suche oder folge dem Pfeil am Bildschirmrand.'), xp: 20 });
   }
   const cons = constellations.filter((c) => c.rank <= 2 && up(radecToVec(c.c[0], c.c[1]), 25));
   if (cons.length) {
     const c = pickFrom(cons);
-    out.push({ id: `${key}-c`, ref: { kind: 'constellation', id: c.id }, title: tx(`Riconosci ${c.name}`, `Recognise ${c.name}`, `Reconnaissez ${c.name}`), hint: tx('Centra la costellazione nel mirino.', 'Centre the constellation in the reticle.', 'Centrez la constellation dans le viseur.'), xp: 25 });
+    out.push({ id: `${key}-c`, ref: { kind: 'constellation', id: c.id }, title: tx(`Riconosci ${c.name}`, `Recognise ${c.name}`, `Reconnaissez ${c.name}`, `Reconoce ${c.name}`, `Erkenne ${c.name}`), hint: tx('Centra la costellazione nel mirino.', 'Centre the constellation in the reticle.', 'Centrez la constellation dans le viseur.', 'Centra la constelación en la retícula.', 'Zentriere das Sternbild im Fadenkreuz.'), xp: 25 });
   }
   const dsos = messier.filter((m) => m.mag < 6.5 && up(radecToVec(m.ra, m.dec), 25));
   if (dsos.length) {
     const m = pickFrom(dsos);
-    out.push({ id: `${key}-m`, ref: { kind: 'messier', id: m.id }, title: tx(`Scova ${refName({ kind: 'messier', id: m.id })}`, `Track down ${refName({ kind: 'messier', id: m.id })}`, `Dénichez ${refName({ kind: 'messier', id: m.id })}`), hint: tx('Oggetto del profondo cielo: con un binocolo è ancora meglio.', 'A deep-sky object: even better with binoculars.', 'Objet du ciel profond : encore mieux aux jumelles.'), xp: 40 });
+    out.push({ id: `${key}-m`, ref: { kind: 'messier', id: m.id }, title: tx(`Scova ${refName({ kind: 'messier', id: m.id })}`, `Track down ${refName({ kind: 'messier', id: m.id })}`, `Dénichez ${refName({ kind: 'messier', id: m.id })}`, `Localiza ${refName({ kind: 'messier', id: m.id })}`, `Spür ${refName({ kind: 'messier', id: m.id })} auf`), hint: tx('Oggetto del profondo cielo: con un binocolo è ancora meglio.', 'A deep-sky object: even better with binoculars.', 'Objet du ciel profond : encore mieux aux jumelles.', 'Un objeto de cielo profundo: mejor aún con prismáticos.', 'Ein Deep-Sky-Objekt: mit Fernglas noch besser.'), xp: 40 });
   }
   const pass = issPasses(new Date(), 1).find((p) => p.visible && p.maxAlt > 20);
-  if (pass) out.push({ id: `${key}-iss`, ref: { kind: 'iss' }, title: tx('Avvista la Stazione Spaziale', 'Spot the Space Station', 'Repérez la Station spatiale'), hint: issHint(pass.peak), xp: 60 });
+  if (pass) out.push({ id: `${key}-iss`, ref: { kind: 'iss' }, title: tx('Avvista la Stazione Spaziale', 'Spot the Space Station', 'Repérez la Station spatiale', 'Divisa la Estación Espacial', 'Entdecke die Raumstation'), hint: issHint(pass.peak), xp: 60 });
 
   progress.day = key;
   progress.missions = out;
@@ -314,7 +314,7 @@ export function tryComplete(ref: ObjRef): Mission | null {
   const mult = state.gyro ? 2 : 1;
   progress.xp += m.xp * mult;
   logObservation(ref, 'mission');
-  bus.emit('toast', `${tx('Missione completata', 'Mission complete', 'Mission accomplie')}: ${m.title} · +${m.xp * mult} XP${mult > 1 ? tx(' (cielo vero ×2)', ' (real sky ×2)', ' (vrai ciel ×2)') : ''}`, 'mission');
+  bus.emit('toast', `${tx('Missione completata', 'Mission complete', 'Mission accomplie', 'Misión cumplida', 'Mission erfüllt')}: ${m.title} · +${m.xp * mult} XP${mult > 1 ? tx(' (cielo vero ×2)', ' (real sky ×2)', ' (vrai ciel ×2)', ' (cielo real ×2)', ' (echter Himmel ×2)') : ''}`, 'mission');
   bus.emit('progress');
   return m;
 }

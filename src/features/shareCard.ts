@@ -99,7 +99,7 @@ export async function shareCard(card: HTMLCanvasElement, name: string): Promise<
   if (!blob) return false;
   const f = new File([blob], file, { type: 'image/png' });
   if (navigator.canShare?.({ files: [f] })) {
-    try { await navigator.share({ files: [f], title: 'Vastity', text: tx('Il mio cielo su Vastity', 'My sky on Vastity', 'Mon ciel sur Vastity') }); return true; }
+    try { await navigator.share({ files: [f], title: 'Vastity', text: tx('Il mio cielo su Vastity', 'My sky on Vastity', 'Mon ciel sur Vastity', 'Mi cielo en Vastity', 'Mein Himmel in Vastity') }); return true; }
     catch (e) { if ((e as Error)?.name === 'AbortError') return false; }
   }
   const a = document.createElement('a');

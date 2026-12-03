@@ -52,8 +52,8 @@ function findHip(hip: string) {
   }
   return -1;
 }
-const routeTo = (r: ObjRef) => tx(`Rotta verso ${refName(r)}`, `Course set for ${refName(r)}`, `Cap sur ${refName(r)}`);
-const LYS = tx('anni luce', 'light years', 'années-lumière');
+const routeTo = (r: ObjRef) => tx(`Rotta verso ${refName(r)}`, `Course set for ${refName(r)}`, `Cap sur ${refName(r)}`, `Rumbo fijado a ${refName(r)}`, `Kurs gesetzt auf ${refName(r)}`);
+const LYS = tx('anni luce', 'light years', 'années-lumière', 'años luz', 'Lichtjahre');
 const loader = document.getElementById('loader');
 
 /**
@@ -105,7 +105,7 @@ async function main() {
   renderer.setClearColor(0x000000, 1);
   renderer.domElement.className = 'gl';
   renderer.domElement.setAttribute('role', 'img');
-  renderer.domElement.setAttribute('aria-label', tx('Cielo interattivo: trascina per guardarti intorno, tocca un oggetto per le informazioni', 'Interactive sky: drag to look around, tap an object for details', 'Ciel interactif : glissez pour regarder autour, touchez un objet pour les détails'));
+  renderer.domElement.setAttribute('aria-label', tx('Cielo interattivo: trascina per guardarti intorno, tocca un oggetto per le informazioni', 'Interactive sky: drag to look around, tap an object for details', 'Ciel interactif : glissez pour regarder autour, touchez un objet pour les détails', 'Cielo interactivo: arrastra para mirar alrededor, toca un objeto para ver detalles', 'Interaktiver Himmel: Ziehen zum Umsehen, auf ein Objekt tippen für Details'));
   const video = h('video', { class: 'ar-video', playsinline: true, muted: true, autoplay: true }) as HTMLVideoElement;
   app.append(video, renderer.domElement);
   const overlay = h('div', { class: 'overlay' });
@@ -119,9 +119,9 @@ async function main() {
   // Vastity è pensata in orizzontale: invito a ruotare il telefono (si può continuare in verticale)
   const rotate = h('div', { class: 'rotate-hint', role: 'dialog' },
     h('span', { class: 'ico', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>' }),
-    h('b', {}, tx('Ruota il telefono', 'Rotate your phone', 'Tournez votre téléphone')),
-    h('p', {}, tx('Vastity dà il meglio in orizzontale.', 'Vastity looks its best in landscape.', 'Vastity est plus belle à l\'horizontale.')),
-    h('button', { class: 'btn', onclick: () => { document.body.classList.add('portrait-ok'); try { sessionStorage.setItem('vastity.portrait', '1'); } catch { /* */ } } }, tx('Continua in verticale', 'Continue in portrait', 'Continuer en vertical')));
+    h('b', {}, tx('Ruota il telefono', 'Rotate your phone', 'Tournez votre téléphone', 'Gira el teléfono', 'Dreh dein Handy')),
+    h('p', {}, tx('Vastity dà il meglio in orizzontale.', 'Vastity looks its best in landscape.', 'Vastity est plus belle à l\'horizontale.', 'Vastity se ve mejor en horizontal.', 'Vastity sieht im Querformat am besten aus.')),
+    h('button', { class: 'btn', onclick: () => { document.body.classList.add('portrait-ok'); try { sessionStorage.setItem('vastity.portrait', '1'); } catch { /* */ } } }, tx('Continua in verticale', 'Continue in portrait', 'Continuer en vertical', 'Seguir en vertical', 'Im Hochformat weiter')));
   try { if (sessionStorage.getItem('vastity.portrait')) document.body.classList.add('portrait-ok'); } catch { /* */ }
   app.append(rotate);
   const lockLandscape = () => { (screen.orientation as any)?.lock?.('landscape').catch(() => {}); };
@@ -186,27 +186,27 @@ async function main() {
   bus.on('compass-poor', () => {
     if (Date.now() - poorT < 300e3) return;
     poorT = Date.now();
-    toast(tx('Bussola imprecisa: muovi il telefono disegnando un 8 nell\'aria, lontano da magneti e metalli', 'Compass inaccurate: wave your phone in a figure 8, away from magnets and metal', 'Boussole imprécise : dessinez un 8 en l\'air avec le téléphone, loin des aimants et du métal'), 5000);
+    toast(tx('Bussola imprecisa: muovi il telefono disegnando un 8 nell\'aria, lontano da magneti e metalli', 'Compass inaccurate: wave your phone in a figure 8, away from magnets and metal', 'Boussole imprécise : dessinez un 8 en l\'air avec le téléphone, loin des aimants et du métal', 'Brújula imprecisa: mueve el teléfono dibujando un 8, lejos de imanes y metales', 'Kompass ungenau: Beweg das Handy in einer Acht, fern von Magneten und Metall'), 5000);
   });
 
   // ------------------------------------------------------------------ HUD
   const placeLbl = h('button', { class: 'place-lbl', onclick: () => openWorlds() });
   const brand = h('div', { class: 'brand' }, h('span', { class: 'brand-n' }, 'Vastity'), placeLbl);
-  const searchBtn = iconButton('search', tx('Cerca', 'Search', 'Chercher'), () => (state.mode === 'ship' ? openSearch((r) => { ship.goTo(r); toast(routeTo(r)); }) : openSearch()), 'ibtn lens');
-  const gyroBtn = iconButton('compass', tx('Punta il telefono', 'Point your phone', 'Pointez votre téléphone'), async () => {
+  const searchBtn = iconButton('search', tx('Cerca', 'Search', 'Chercher', 'Buscar', 'Suchen'), () => (state.mode === 'ship' ? openSearch((r) => { ship.goTo(r); toast(routeTo(r)); }) : openSearch()), 'ibtn lens');
+  const gyroBtn = iconButton('compass', tx('Punta il telefono', 'Point your phone', 'Pointez votre téléphone', 'Apunta el teléfono', 'Handy ausrichten'), async () => {
     const ok = await sky.setGyro(!state.gyro);
     if (!ok) { feel.error(); gyroFail(sky.gyroError); }
   });
   const gyroFail = (why: string) => toast(why === 'denied'
-    ? tx('Accesso ai sensori negato. Su iPhone: chiudi e riapri Vastity e tocca «Consenti»; in Safari: Impostazioni › App › Safari › Avanzate › Movimento e orientamento.', 'Sensor access denied. On iPhone: close and reopen Vastity and tap “Allow”; in Safari: Settings › Apps › Safari › Advanced › Motion & Orientation Access.', 'Accès aux capteurs refusé. Sur iPhone : fermez et rouvrez Vastity puis touchez « Autoriser » ; dans Safari : Réglages › Apps › Safari › Avancé › Mouvement et orientation.')
+    ? tx('Accesso ai sensori negato. Su iPhone: chiudi e riapri Vastity e tocca «Consenti»; in Safari: Impostazioni › App › Safari › Avanzate › Movimento e orientamento.', 'Sensor access denied. On iPhone: close and reopen Vastity and tap “Allow”; in Safari: Settings › Apps › Safari › Advanced › Motion & Orientation Access.', 'Accès aux capteurs refusé. Sur iPhone : fermez et rouvrez Vastity puis touchez « Autoriser » ; dans Safari : Réglages › Apps › Safari › Avancé › Mouvement et orientation.', 'Acceso a los sensores denegado. En iPhone: cierra y vuelve a abrir Vastity y toca «Permitir»; en Safari: Ajustes › Apps › Safari › Avanzado › Acceso a movimiento y orientación.', 'Sensorzugriff verweigert. Auf dem iPhone: Vastity schließen, neu öffnen und „Erlauben“ tippen; in Safari: Einstellungen › Apps › Safari › Erweitert › Zugriff auf Bewegung & Ausrichtung.')
     : why === 'blocked'
-      ? tx('In questa anteprima i sensori sono bloccati: apri Vastity a schermo intero o nell\'app.', 'Sensors are blocked in this embedded preview: open Vastity full screen or in the app.', 'Les capteurs sont bloqués dans cet aperçu : ouvrez Vastity en plein écran ou dans l\'app.')
-      : tx('Questo dispositivo non invia dati di bussola e giroscopio.', 'This device is not sending compass and gyroscope data.', 'Cet appareil n\'envoie pas de données de boussole et gyroscope.'), 6000);
+      ? tx('In questa anteprima i sensori sono bloccati: apri Vastity a schermo intero o nell\'app.', 'Sensors are blocked in this embedded preview: open Vastity full screen or in the app.', 'Les capteurs sont bloqués dans cet aperçu : ouvrez Vastity en plein écran ou dans l\'app.', 'Los sensores están bloqueados en esta vista incrustada: abre Vastity a pantalla completa o en la app.', 'Die Sensoren sind in dieser eingebetteten Vorschau blockiert: Öffne Vastity im Vollbild oder in der App.')
+      : tx('Questo dispositivo non invia dati di bussola e giroscopio.', 'This device is not sending compass and gyroscope data.', 'Cet appareil n\'envoie pas de données de boussole et gyroscope.', 'Este dispositivo no envía datos de brújula ni giroscopio.', 'Dieses Gerät liefert keine Kompass- und Gyroskopdaten.'), 6000);
   bus.on('gyroFail', (w) => { feel.error(); gyroFail(String(w)); });
-  const top = h('div', { class: 'top' }, brand, h('div', { class: 'top-r' }, searchBtn, iconButton('journal', tx('Diario', 'Log', 'Journal'), () => openJournal(), 'ibtn journal-btn'), gyroBtn, iconButton('settings', tx('Impostazioni', 'Settings', 'Réglages'), () => openSettings())));
+  const top = h('div', { class: 'top' }, brand, h('div', { class: 'top-r' }, searchBtn, iconButton('journal', tx('Diario', 'Log', 'Journal', 'Diario', 'Tagebuch'), () => openJournal(), 'ibtn journal-btn'), gyroBtn, iconButton('settings', tx('Impostazioni', 'Settings', 'Réglages', 'Ajustes', 'Einstellungen'), () => openSettings())));
 
   // controlli del tempo: ora (tocco = presente, pressione lunga = macchina del tempo), indietro, pausa, avanti
-  const timePill = h('button', { class: 'time-pill', 'aria-label': tx('Torna al presente · tieni premuto per la macchina del tempo', 'Back to now · press and hold for the time machine', 'Revenir au présent · maintenez pour la machine à remonter le temps') }, h('span', { class: 'tp-dot' }), h('span', { class: 'tp-t' }));
+  const timePill = h('button', { class: 'time-pill', 'aria-label': tx('Torna al presente · tieni premuto per la macchina del tempo', 'Back to now · press and hold for the time machine', 'Revenir au présent · maintenez pour la machine à remonter le temps', 'Volver al presente · mantén pulsado para la máquina del tiempo', 'Zurück zu jetzt · gedrückt halten für die Zeitmaschine') }, h('span', { class: 'tp-dot' }), h('span', { class: 'tp-t' }));
   const TIME_STEPS = [60, 600, 3600, 21600, 86400];
   let timeLevel = 0;
   let resumeRate = 1;
@@ -224,31 +224,31 @@ async function main() {
     else { resumeRate = state.live ? 1 : state.timeRate; state.live = false; state.timeRate = 0; }
     updateHud();
   };
-  const tBack = iconButton('rewind', tx('Indietro nel tempo', 'Back in time', 'Reculer dans le temps'), () => stepTime(-1), 'tbtn');
-  const tPause = iconButton('pause', tx('Pausa', 'Pause', 'Pause'), () => togglePause(), 'tbtn');
-  const tFwd = iconButton('ffwd', tx('Avanti nel tempo', 'Forward in time', 'Avancer dans le temps'), () => stepTime(1), 'tbtn');
+  const tBack = iconButton('rewind', tx('Indietro nel tempo', 'Back in time', 'Reculer dans le temps', 'Atrás en el tiempo', 'Zurück in der Zeit'), () => stepTime(-1), 'tbtn');
+  const tPause = iconButton('pause', tx('Pausa', 'Pause', 'Pause', 'Pausa', 'Pause'), () => togglePause(), 'tbtn');
+  const tFwd = iconButton('ffwd', tx('Avanti nel tempo', 'Forward in time', 'Avancer dans le temps', 'Adelante en el tiempo', 'Vorwärts in der Zeit'), () => stepTime(1), 'tbtn');
   const timeCtl = h('div', { class: 'time-ctl' }, h('div', { class: 'time-btns' }, tBack, tPause, tFwd), timePill);
   const dockSky = h('nav', { class: 'dock' },
-    iconButton('tonight', tx('Stasera', 'Tonight', 'Ce soir'), () => openTonight(), 'dbtn'),
-    iconButton('missions', tx('Missioni', 'Missions', 'Missions'), () => openMissions(), 'dbtn'),
-    iconButton('ship', tx('Navicella', 'Spaceship', 'Vaisseau'), () => setMode('ship'), 'dbtn accent'),
-    iconButton('worlds', tx('Mondi', 'Worlds', 'Mondes'), () => openWorlds(), 'dbtn'),
-    iconButton('bell', tx('Avvisi', 'Alerts', 'Alertes'), () => openAlerts(), 'dbtn'),
+    iconButton('tonight', tx('Stasera', 'Tonight', 'Ce soir', 'Noche', 'Nacht'), () => openTonight(), 'dbtn'),
+    iconButton('missions', tx('Missioni', 'Missions', 'Missions', 'Misiones', 'Missionen'), () => openMissions(), 'dbtn'),
+    iconButton('ship', tx('Navicella', 'Spaceship', 'Vaisseau', 'Nave', 'Schiff'), () => setMode('ship'), 'dbtn accent'),
+    iconButton('worlds', tx('Mondi', 'Worlds', 'Mondes', 'Mundos', 'Welten'), () => openWorlds(), 'dbtn'),
+    iconButton('bell', tx('Avvisi', 'Alerts', 'Alertes', 'Avisos', 'Hinweise'), () => openAlerts(), 'dbtn'),
   );
   // «Atterra» cambia con il contesto: atterra vicino a un mondo, «Avvicinati» al bersaglio lontano, «Cielo» per tornare
-  const landBtn = iconButton('sky', tx('Atterra', 'Land', 'Atterrir'), () => landHere(), 'dbtn');
+  const landBtn = iconButton('sky', tx('Atterra', 'Land', 'Atterrir', 'Aterrizar', 'Landen'), () => landHere(), 'dbtn');
   let landMode: 'land' | 'approach' | 'sky' = 'land';
   const setLandMode = (m: typeof landMode) => {
     if (m === landMode) return;
     landMode = m;
-    const lbl = m === 'land' ? tx('Atterra', 'Land', 'Atterrir') : m === 'approach' ? tx('Avvicinati', 'Approach', 'Approcher') : tx('Cielo', 'Sky', 'Ciel');
+    const lbl = m === 'land' ? tx('Atterra', 'Land', 'Atterrir', 'Aterrizar', 'Landen') : m === 'approach' ? tx('Avvicinati', 'Approach', 'Approcher', 'Acercarse', 'Annähern') : tx('Cielo', 'Sky', 'Ciel', 'Cielo', 'Himmel');
     landBtn.setAttribute('aria-label', lbl); landBtn.title = lbl;
     (landBtn.querySelector('.ibtn-label') as HTMLElement).textContent = lbl;
   };
   const dockShip = h('nav', { class: 'dock ship' },
-    iconButton('search', tx('Vai a', 'Go to', 'Aller à'), () => openSearch((r) => { ship.goTo(r); toast(routeTo(r)); }), 'dbtn accent'),
-    iconButton('place', tx('Posiziona', 'Place', 'Placer'), () => openPlacePanel(), 'dbtn'),
-    iconButton('stop', tx('Ferma', 'Stop', 'Stop'), () => { if (ship.brakeOrAlign()) toast(tx('Allineata al bersaglio', 'Aligned to target', 'Aligné sur la cible'), 1600); }, 'dbtn'),
+    iconButton('search', tx('Vai a', 'Go to', 'Aller à', 'Ir a', 'Gehe zu'), () => openSearch((r) => { ship.goTo(r); toast(routeTo(r)); }), 'dbtn accent'),
+    iconButton('place', tx('Posiziona', 'Place', 'Placer', 'Lugar', 'Ort'), () => openPlacePanel(), 'dbtn'),
+    iconButton('stop', tx('Ferma', 'Stop', 'Stop', 'Parar', 'Stopp'), () => { if (ship.brakeOrAlign()) toast(tx('Allineata al bersaglio', 'Aligned to target', 'Aligné sur la cible', 'Alineado con el objetivo', 'Am Ziel ausgerichtet'), 1600); }, 'dbtn'),
     landBtn,
   );
   const bottom = h('div', { class: 'bottom' }, dockSky, dockShip);
@@ -266,17 +266,17 @@ async function main() {
   bus.on('sheet', (id: string | null) => { for (const [el, s] of dockIds) el.classList.toggle('on', id === s); });
 
   // nascondi/mostra l'interfaccia (in entrambe le modalità)
-  const hideBtn = iconButton('eyeOff', tx('Nascondi interfaccia', 'Hide interface', 'Masquer l\'interface'), () => {
+  const hideBtn = iconButton('eyeOff', tx('Nascondi interfaccia', 'Hide interface', 'Masquer l\'interface', 'Ocultar interfaz', 'Oberfläche ausblenden'), () => {
     const hidden = document.body.classList.toggle('ui-hidden');
     hideBtn.replaceChildren(icon(hidden ? 'eye' : 'eyeOff'));
-    hideBtn.setAttribute('aria-label', hidden ? tx('Mostra interfaccia', 'Show interface', 'Afficher l\'interface') : tx('Nascondi interfaccia', 'Hide interface', 'Masquer l\'interface'));
+    hideBtn.setAttribute('aria-label', hidden ? tx('Mostra interfaccia', 'Show interface', 'Afficher l\'interface', 'Mostrar interfaz', 'Oberfläche einblenden') : tx('Nascondi interfaccia', 'Hide interface', 'Masquer l\'interface', 'Ocultar interfaz', 'Oberfläche ausblenden'));
     if (hidden) closeSheet();
   }, 'ibtn hide-ui');
 
   const reticle = h('div', { class: 'reticle' }, h('div', { class: 'ret-ring' }), h('div', { class: 'ret-name' }));
   const missionChip = h('button', { class: 'mission-chip', onclick: () => openMissions() });
   // slider dello zoom (in basso a destra nel cielo, in basso a sinistra in navicella)
-  const zoomRange = h('input', { type: 'range', min: '0', max: '1', step: '0.001', value: '0', class: 'zoom-range', 'aria-label': tx('Zoom', 'Zoom', 'Zoom') }) as HTMLInputElement;
+  const zoomRange = h('input', { type: 'range', min: '0', max: '1', step: '0.001', value: '0', class: 'zoom-range', 'aria-label': tx('Zoom', 'Zoom', 'Zoom', 'Zoom', 'Zoom') }) as HTMLInputElement;
   const zoomLbl = h('span', { class: 'zoom-lbl' }, '×1');
   const zView = () => (state.mode === 'sky' ? sky : ship);
   let zoomDrag = false;
@@ -286,9 +286,9 @@ async function main() {
   zoomRange.addEventListener('input', () => { zView().zoom = +zoomRange.value; });
   const zoomCtl = h('div', { class: 'zoom-ctl' },
     zoomLbl,
-    iconButton('plus', tx('Ingrandisci', 'Zoom in', 'Zoomer'), () => nudgeZoom(0.08), 'tbtn'),
+    iconButton('plus', tx('Ingrandisci', 'Zoom in', 'Zoomer', 'Acercar', 'Vergrößern'), () => nudgeZoom(0.08), 'tbtn'),
     h('div', { class: 'zoom-track' }, zoomRange),
-    iconButton('minus', tx('Riduci', 'Zoom out', 'Dézoomer'), () => nudgeZoom(-0.08), 'tbtn'));
+    iconButton('minus', tx('Riduci', 'Zoom out', 'Dézoomer', 'Alejar', 'Verkleinern'), () => nudgeZoom(-0.08), 'tbtn'));
   const zoomPill = zoomCtl;
 
   // telemetria della navicella
@@ -296,7 +296,7 @@ async function main() {
   const tSub = h('div', { class: 'tm-sub' });
   const tTarget = h('div', { class: 'tm-target' });
   const telemetry = h('div', { class: 'telemetry' }, tSpeed, tTarget, tSub);
-  const throttle = h('input', { type: 'range', min: '0', max: '1', step: '0.001', value: '0', class: 'throttle', 'aria-label': tx('Manetta', 'Throttle', 'Manette des gaz') }) as HTMLInputElement;
+  const throttle = h('input', { type: 'range', min: '0', max: '1', step: '0.001', value: '0', class: 'throttle', 'aria-label': tx('Manetta', 'Throttle', 'Manette des gaz', 'Acelerador', 'Schub') }) as HTMLInputElement;
   const throttleMarks = h('div', { class: 'throttle-marks' }, h('span', { style: { bottom: '100%' } }, '10¹² c'), h('span', { style: { bottom: '55%' } }, '1 c'), h('span', { style: { bottom: '35%' } }, `${num(0.1, 1, 1)} c`), h('span', { style: { bottom: '2%' } }, '0'));
   const throttleWrap = h('div', { class: 'throttle-wrap' }, throttleMarks, throttle);
   let throttleActive = false;
@@ -384,18 +384,18 @@ async function main() {
     }
     if (site.placeId === 'earth') { sky.setPlace('earth'); setMode('sky'); return; }
     const coords = site.lat != null && site.lon != null
-      ? `${Math.abs(site.lat).toFixed(1)}° ${site.lat >= 0 ? 'N' : 'S'} · ${Math.abs(site.lon).toFixed(1)}° ${site.lon >= 0 ? 'E' : tx('O', 'W', 'O')}`
+      ? `${Math.abs(site.lat).toFixed(1)}° ${site.lat >= 0 ? 'N' : 'S'} · ${Math.abs(site.lon).toFixed(1)}° ${site.lon >= 0 ? 'E' : tx('O', 'W', 'O', 'O', 'W')}`
       : undefined;
     const arrive = () => {
       sky.setPlace(site.placeId, site.lat != null && site.lon != null ? { lat: site.lat, lon: site.lon!, sub: coords } : undefined);
       sky.landIn();
       setMode('sky');
-      toast(`${tx('Atterrato su', 'Landed on', 'Posé sur')} ${site.name}${coords ? ` · ${coords}` : ''}`);
+      toast(`${tx('Atterrato su', 'Landed on', 'Posé sur', 'Aterrizado en', 'Gelandet auf')} ${site.name}${coords ? ` · ${coords}` : ''}`);
       if (site.placeId === 'moon') setTimeout(() => awardSecret('smallstep'), 1800);
     };
     feel.whoosh();
     if (site.body && !reducedMotion()) {
-      toast(`${tx('Discesa verso', 'Descending to', 'Descente vers')} ${site.name}…`);
+      toast(`${tx('Discesa verso', 'Descending to', 'Descente vers', 'Descendiendo a', 'Sinkflug auf')} ${site.name}…`);
       ship.landOn(site.body, arrive);
     } else arrive();
   }
@@ -425,30 +425,30 @@ async function main() {
 
   function openPlacePanel() {
     const presets: [string, string, () => void][] = [
-      [tx('Orbita terrestre', 'Earth orbit', 'Orbite terrestre'), tx('Terra', 'Earth', 'Terre'), () => ship.placeNear({ kind: 'body', id: 'earth' })],
-      [tx('Luna', 'Moon', 'Lune'), `${num(384400)} km`, () => ship.placeNear({ kind: 'body', id: 'moon' })],
-      [tx('Marte', 'Mars', 'Mars'), tx('Pianeta rosso', 'The red planet', 'La planète rouge'), () => ship.placeNear({ kind: 'body', id: 'mars' })],
-      [tx('Giove', 'Jupiter', 'Jupiter'), tx('Gigante gassoso', 'Gas giant', 'Géante gazeuse'), () => ship.placeNear({ kind: 'body', id: 'jupiter' })],
-      [tx('Saturno', 'Saturn', 'Saturne'), tx('Anelli', 'Rings', 'Anneaux'), () => ship.placeNear({ kind: 'body', id: 'saturn' })],
-      [tx('Plutone', 'Pluto', 'Pluton'), tx('Fascia di Kuiper', 'Kuiper belt', 'Ceinture de Kuiper'), () => ship.placeNear({ kind: 'body', id: 'pluto' })],
-      [tx('Vicino al Sole', 'Near the Sun', 'Près du Soleil'), tx('La nostra stella', 'Our star', 'Notre étoile'), () => ship.placeNear({ kind: 'body', id: 'sun' })],
-      [tx('Proxima Centauri', 'Proxima Centauri', 'Proxima du Centaure'), `${num(4.2, 1, 1)} ${LYS}`, () => byHip('70890')],
-      [tx('Sirio', 'Sirius', 'Sirius'), `${num(8.6, 1, 1)} ${LYS}`, () => byHip('32349')],
-      [tx('Betelgeuse', 'Betelgeuse', 'Bételgeuse'), tx('Supergigante rossa', 'Red supergiant', 'Supergéante rouge'), () => byHip('27989')],
-      [tx('Pleiadi', 'Pleiades', 'Pléiades'), `444 ${LYS}`, () => ship.placeNear({ kind: 'messier', id: 'M45' })],
-      [tx('Nebulosa di Orione', 'Orion Nebula', 'Nébuleuse d\'Orion'), `${num(1344)} ${LYS}`, () => ship.placeNear({ kind: 'messier', id: 'M42' })],
-      [tx('Via Lattea', 'Milky Way', 'Voie lactée'), tx('Vista dall\'esterno', 'Seen from outside', 'Vue de l\'extérieur'), () => ship.placeNear({ kind: 'deep', id: 'milkyway' })],
-      ['Sagittarius A*', tx('Buco nero al centro galattico', 'Black hole at the galactic centre', 'Trou noir au centre galactique'), () => ship.placeNear({ kind: 'deep', id: 'sgra' })],
-      ['Omega Centauri', tx('Ammasso globulare', 'Globular cluster', 'Amas globulaire'), () => ship.placeNear({ kind: 'deep', id: 'omegacen' })],
-      [tx('Pulsar del Granchio', 'Crab Pulsar', 'Pulsar du Crabe'), tx('Stella di neutroni', 'Neutron star', 'Étoile à neutrons'), () => ship.placeNear({ kind: 'deep', id: 'crabpsr' })],
-      [tx('Andromeda', 'Andromeda', 'Andromède'), tx(`${num(2.5, 1, 1)} milioni di anni luce`, `${num(2.5, 1, 1)} million light years`, `${num(2.5, 1, 1)} millions d'années-lumière`), () => ship.placeNear({ kind: 'deep', id: 'm31g' })],
-      [tx('Galassia Sombrero', 'Sombrero Galaxy', 'Galaxie du Sombrero'), tx('31 milioni di anni luce', '31 million light years', '31 millions d\'années-lumière'), () => ship.placeNear({ kind: 'deep', id: 'm104g' })],
-      ['M87*', tx('Il primo buco nero fotografato', 'The first black hole imaged', 'Le premier trou noir photographié'), () => ship.placeNear({ kind: 'deep', id: 'm87bh' })],
-      ['TON 618', tx('Quasar a 10 miliardi di anni luce', 'Quasar 10 billion light years away', 'Quasar à 10 milliards d\'années-lumière'), () => ship.placeNear({ kind: 'deep', id: 'ton618' })],
+      [tx('Orbita terrestre', 'Earth orbit', 'Orbite terrestre', 'Órbita terrestre', 'Erdumlaufbahn'), tx('Terra', 'Earth', 'Terre', 'Tierra', 'Erde'), () => ship.placeNear({ kind: 'body', id: 'earth' })],
+      [tx('Luna', 'Moon', 'Lune', 'Luna', 'Mond'), `${num(384400)} km`, () => ship.placeNear({ kind: 'body', id: 'moon' })],
+      [tx('Marte', 'Mars', 'Mars', 'Marte', 'Mars'), tx('Pianeta rosso', 'The red planet', 'La planète rouge', 'El planeta rojo', 'Der rote Planet'), () => ship.placeNear({ kind: 'body', id: 'mars' })],
+      [tx('Giove', 'Jupiter', 'Jupiter', 'Júpiter', 'Jupiter'), tx('Gigante gassoso', 'Gas giant', 'Géante gazeuse', 'Gigante gaseoso', 'Gasriese'), () => ship.placeNear({ kind: 'body', id: 'jupiter' })],
+      [tx('Saturno', 'Saturn', 'Saturne', 'Saturno', 'Saturn'), tx('Anelli', 'Rings', 'Anneaux', 'Anillos', 'Ringe'), () => ship.placeNear({ kind: 'body', id: 'saturn' })],
+      [tx('Plutone', 'Pluto', 'Pluton', 'Plutón', 'Pluto'), tx('Fascia di Kuiper', 'Kuiper belt', 'Ceinture de Kuiper', 'Cinturón de Kuiper', 'Kuipergürtel'), () => ship.placeNear({ kind: 'body', id: 'pluto' })],
+      [tx('Vicino al Sole', 'Near the Sun', 'Près du Soleil', 'Cerca del Sol', 'Nahe der Sonne'), tx('La nostra stella', 'Our star', 'Notre étoile', 'Nuestra estrella', 'Unser Stern'), () => ship.placeNear({ kind: 'body', id: 'sun' })],
+      [tx('Proxima Centauri', 'Proxima Centauri', 'Proxima du Centaure', 'Próxima Centauri', 'Proxima Centauri'), `${num(4.2, 1, 1)} ${LYS}`, () => byHip('70890')],
+      [tx('Sirio', 'Sirius', 'Sirius', 'Sirio', 'Sirius'), `${num(8.6, 1, 1)} ${LYS}`, () => byHip('32349')],
+      [tx('Betelgeuse', 'Betelgeuse', 'Bételgeuse', 'Betelgeuse', 'Beteigeuze'), tx('Supergigante rossa', 'Red supergiant', 'Supergéante rouge', 'Supergigante roja', 'Roter Überriese'), () => byHip('27989')],
+      [tx('Pleiadi', 'Pleiades', 'Pléiades', 'Pléyades', 'Plejaden'), `444 ${LYS}`, () => ship.placeNear({ kind: 'messier', id: 'M45' })],
+      [tx('Nebulosa di Orione', 'Orion Nebula', 'Nébuleuse d\'Orion', 'Nebulosa de Orión', 'Orionnebel'), `${num(1344)} ${LYS}`, () => ship.placeNear({ kind: 'messier', id: 'M42' })],
+      [tx('Via Lattea', 'Milky Way', 'Voie lactée', 'Vía Láctea', 'Milchstraße'), tx('Vista dall\'esterno', 'Seen from outside', 'Vue de l\'extérieur', 'Vista desde fuera', 'Von außen gesehen'), () => ship.placeNear({ kind: 'deep', id: 'milkyway' })],
+      ['Sagittarius A*', tx('Buco nero al centro galattico', 'Black hole at the galactic centre', 'Trou noir au centre galactique', 'Agujero negro del centro galáctico', 'Schwarzes Loch im galaktischen Zentrum'), () => ship.placeNear({ kind: 'deep', id: 'sgra' })],
+      ['Omega Centauri', tx('Ammasso globulare', 'Globular cluster', 'Amas globulaire', 'Cúmulo globular', 'Kugelsternhaufen'), () => ship.placeNear({ kind: 'deep', id: 'omegacen' })],
+      [tx('Pulsar del Granchio', 'Crab Pulsar', 'Pulsar du Crabe', 'Púlsar del Cangrejo', 'Krebspulsar'), tx('Stella di neutroni', 'Neutron star', 'Étoile à neutrons', 'Estrella de neutrones', 'Neutronenstern'), () => ship.placeNear({ kind: 'deep', id: 'crabpsr' })],
+      [tx('Andromeda', 'Andromeda', 'Andromède', 'Andrómeda', 'Andromeda'), tx(`${num(2.5, 1, 1)} milioni di anni luce`, `${num(2.5, 1, 1)} million light years`, `${num(2.5, 1, 1)} millions d'années-lumière`, `${num(2.5, 1, 1)} millones de años luz`, `${num(2.5, 1, 1)} Millionen Lichtjahre`), () => ship.placeNear({ kind: 'deep', id: 'm31g' })],
+      [tx('Galassia Sombrero', 'Sombrero Galaxy', 'Galaxie du Sombrero', 'Galaxia del Sombrero', 'Sombrerogalaxie'), tx('31 milioni di anni luce', '31 million light years', '31 millions d\'années-lumière', '31 millones de años luz', '31 Millionen Lichtjahre'), () => ship.placeNear({ kind: 'deep', id: 'm104g' })],
+      ['M87*', tx('Il primo buco nero fotografato', 'The first black hole imaged', 'Le premier trou noir photographié', 'El primer agujero negro fotografiado', 'Das erste abgebildete Schwarze Loch'), () => ship.placeNear({ kind: 'deep', id: 'm87bh' })],
+      ['TON 618', tx('Quasar a 10 miliardi di anni luce', 'Quasar 10 billion light years away', 'Quasar à 10 milliards d\'années-lumière', 'Cuásar a 10 000 millones de años luz', 'Quasar in 10 Milliarden Lichtjahren'), () => ship.placeNear({ kind: 'deep', id: 'ton618' })],
     ];
     const grid = h('div', { class: 'worlds' }, ...presets.map(([n, s, f]) => h('button', { class: 'world', onclick: () => { closeSheet(); fade.classList.add('on'); setTimeout(() => { f(); fade.classList.remove('on'); }, 300); } }, h('div', { class: 'world-n' }, n), h('div', { class: 'world-s' }, s))));
-    const toursBtn = h('button', { class: 'btn block tours-btn', onclick: () => openTours() }, tx('Tour guidati', 'Guided tours', 'Visites guidées'), ' ›');
-    openSheet('place', tx('Posiziona la navicella', 'Place the spaceship', 'Placer le vaisseau'), h('div', {}, toursBtn, h('p', { class: 'muted' }, tx('Teletrasportati ovunque, poi pilota liberamente: trascina per girare, usa la manetta a destra per accelerare (fino a e oltre la velocità della luce).', 'Teleport anywhere, then fly freely: drag to turn and use the throttle on the right to accelerate (up to and beyond the speed of light).', 'Téléportez-vous n\'importe où, puis pilotez librement : glissez pour tourner, utilisez la manette à droite pour accélérer (jusqu\'à la vitesse de la lumière et au-delà).')), grid), { wide: true });
+    const toursBtn = h('button', { class: 'btn block tours-btn', onclick: () => openTours() }, tx('Tour guidati', 'Guided tours', 'Visites guidées', 'Visitas guiadas', 'Geführte Touren'), ' ›');
+    openSheet('place', tx('Posiziona la navicella', 'Place the spaceship', 'Placer le vaisseau', 'Coloca la nave', 'Raumschiff platzieren'), h('div', {}, toursBtn, h('p', { class: 'muted' }, tx('Teletrasportati ovunque, poi pilota liberamente: trascina per girare, usa la manetta a destra per accelerare (fino a e oltre la velocità della luce).', 'Teleport anywhere, then fly freely: drag to turn and use the throttle on the right to accelerate (up to and beyond the speed of light).', 'Téléportez-vous n\'importe où, puis pilotez librement : glissez pour tourner, utilisez la manette à droite pour accélérer (jusqu\'à la vitesse de la lumière et au-delà).', 'Teletranspórtate a cualquier lugar y luego vuela libremente: arrastra para girar y usa el acelerador de la derecha para acelerar (hasta la velocidad de la luz y más allá).', 'Teleportiere dich irgendwohin und flieg dann frei: Ziehen zum Drehen, mit dem Schubregler rechts beschleunigen (bis zur Lichtgeschwindigkeit und darüber hinaus).')), grid), { wide: true });
   }
   function byHip(hip: string) {
     const i = findHip(hip);
@@ -480,7 +480,7 @@ async function main() {
   // stelle cadenti nelle notti limpide: toccane una per esprimere un desiderio
   startShootingStars(
     () => state.mode === 'sky' && sky.dayFactor() < 0.15 && !sheetOpen(),
-    () => { if (!awardSecret('wish')) toast(tx('Desiderio espresso ✨', 'Wish made ✨', 'Vœu exaucé ✨')); });
+    () => { if (!awardSecret('wish')) toast(tx('Desiderio espresso ✨', 'Wish made ✨', 'Vœu exaucé ✨', 'Deseo pedido ✨', 'Wunsch gemacht ✨')); });
   bus.on('flash', () => { if (reducedMotion()) return; flash.classList.remove('on'); void flash.offsetWidth; flash.classList.add('on'); });
   // suoni e vibrazioni: l'audio si sblocca al primo tocco; un "tic" discreto sui pulsanti
   window.addEventListener('pointerdown', () => feel.unlock(), { once: true, capture: true });
@@ -488,11 +488,11 @@ async function main() {
   // regolatore di prestazioni: se il dispositivo fatica, si spengono gli effetti più costosi
   adaptive.onStruggle = () => {
     bg.lite = true;
-    toast(tx('Ho alleggerito alcuni effetti per mantenere la fluidità (Impostazioni → Grafica)', 'I lightened some effects to keep things smooth (Settings → Graphics)', 'J\'ai allégé certains effets pour rester fluide (Réglages → Graphismes)'));
+    toast(tx('Ho alleggerito alcuni effetti per mantenere la fluidità (Impostazioni → Grafica)', 'I lightened some effects to keep things smooth (Settings → Graphics)', 'J\'ai allégé certains effets pour rester fluide (Réglages → Graphismes)', 'He aligerado algunos efectos para que todo vaya fluido (Ajustes → Gráficos)', 'Ich habe einige Effekte reduziert, damit alles flüssig läuft (Einstellungen → Grafik)'));
   };
   bus.on('arrived', (r: ObjRef) => {
     feel.arrive();
-    toast(`${tx('Arrivato', 'Arrived', 'Arrivé')}: ${refName(r)}`);
+    toast(`${tx('Arrivato', 'Arrived', 'Arrivé', 'Has llegado', 'Angekommen')}: ${refName(r)}`);
     { const e = ship.bodyPosKm('earth'); logVisit(r, formatDistanceKm(Math.hypot(ship.pos[0] - e[0], ship.pos[1] - e[1], ship.pos[2] - e[2]))); }
     if (r.kind === 'star') flag('star');
     if (r.kind === 'messier' && r.id === 'M31') flag('andromeda');
@@ -536,7 +536,7 @@ async function main() {
       if (!moved) {
         setTime(Date.now(), true);
         timeLevel = 0;
-        toast(tx('Di nuovo nel presente', 'Back to the present', 'Retour au présent'));
+        toast(tx('Di nuovo nel presente', 'Back to the present', 'Retour au présent', 'De vuelta al presente', 'Zurück in der Gegenwart'));
         updateHud();
         return;
       }
@@ -560,18 +560,18 @@ async function main() {
     const sameDay = new Date().toDateString() === d.toDateString();
     tt.textContent = (sameDay ? '' : d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: Math.abs(d.getFullYear() - new Date().getFullYear()) > 0 ? 'numeric' : undefined, ...tzOpt() }) + ' · ') +
       d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', ...tzOpt() }) +
-      (state.live ? '' : state.timeRate === 0 ? ' · ' + tx('pausa', 'paused', 'pause') : state.timeRate === 1 ? '' : ` · ${rateLabel(state.timeRate)}`);
+      (state.live ? '' : state.timeRate === 0 ? ' · ' + tx('pausa', 'paused', 'pause', 'en pausa', 'pausiert') : state.timeRate === 1 ? '' : ` · ${rateLabel(state.timeRate)}`);
     timePill.classList.toggle('live', state.live);
     const paused = !state.live && state.timeRate === 0;
     tPause.replaceChildren(icon(paused ? 'play' : 'pause'));
-    tPause.setAttribute('aria-label', paused ? tx('Riprendi', 'Resume', 'Reprendre') : tx('Pausa', 'Pause', 'Pause'));
+    tPause.setAttribute('aria-label', paused ? tx('Riprendi', 'Resume', 'Reprendre', 'Reanudar', 'Fortsetzen') : tx('Pausa', 'Pause', 'Pause', 'Pausa', 'Pause'));
     tPause.classList.toggle('on', paused);
     const fast = !state.live && Math.abs(state.timeRate) > 1;
     tFwd.classList.toggle('on', fast && state.timeRate > 0);
     tBack.classList.toggle('on', fast && state.timeRate < 0);
     tFwd.dataset.lv = fast && state.timeRate > 0 && timeLevel ? `×${timeLevel}` : '';
     tBack.dataset.lv = fast && state.timeRate < 0 && timeLevel ? `×${timeLevel}` : '';
-    placeLbl.textContent = state.mode === 'ship' ? tx('Navicella', 'Spaceship', 'Vaisseau') : sky.place.id === 'earth' ? state.location.name : `${tx('da', 'from', 'depuis')} ${sky.place.name}`;
+    placeLbl.textContent = state.mode === 'ship' ? tx('Navicella', 'Spaceship', 'Vaisseau', 'Nave', 'Raumschiff') : sky.place.id === 'earth' ? state.location.name : `${tx('da', 'from', 'depuis', 'desde', 'von')} ${sky.place.name}`;
 
     const m = activeMissions()[0];
     missionChip.textContent = m && state.mode === 'sky' ? `◎ ${m.title}` : '';
@@ -581,8 +581,8 @@ async function main() {
     const a = Math.abs(r), s = r < 0 ? '−' : '';
     if (a < 60) return `${s}${Math.round(a)}×`;
     if (a < 3600) return `${s}${Math.round(a / 60)} min/s`;
-    if (a < 86400) return `${s}${Math.round(a / 3600)} ${tx('ore', 'h', 'h')}/s`;
-    return `${s}${Math.round(a / 86400)} ${tx('giorni', 'days', 'jours')}/s`;
+    if (a < 86400) return `${s}${Math.round(a / 3600)} ${tx('ore', 'h', 'h', 'h', 'Std.')}/s`;
+    return `${s}${Math.round(a / 86400)} ${tx('giorni', 'days', 'jours', 'días', 'Tage')}/s`;
   }
 
   function updateShipHud() {
@@ -590,18 +590,18 @@ async function main() {
     feel.setWarp(Math.max(0, Math.min(1, (Math.log10(Math.max(1, t.speed)) - 3) / 7)));
     tSpeed.textContent = formatSpeed(t.speed);
     const parts: string[] = [];
-    if (t.beta > 0.4 && t.beta < 1) { const g = num(t.gamma, t.gamma < 10 ? 2 : 0), g1 = num(t.gamma, 1, 1); parts.push(`γ ${g} · ` + tx(`a bordo il tempo scorre ${g1}× più lento`, `time on board runs ${g1}× slower`, `à bord, le temps s'écoule ${g1}× plus lentement`)); }
-    if (t.speed >= C_KMS * 0.99995) parts.push(tx('Motore a curvatura', 'Warp drive', 'Moteur de distorsion'));
-    parts.push(t.nearest ? `${t.where} · ${tx('sei vicino a', 'you are near', 'vous êtes près de')} ${t.nearest} (${t.nearestDist})` : t.where);
+    if (t.beta > 0.4 && t.beta < 1) { const g = num(t.gamma, t.gamma < 10 ? 2 : 0), g1 = num(t.gamma, 1, 1); parts.push(`γ ${g} · ` + tx(`a bordo il tempo scorre ${g1}× più lento`, `time on board runs ${g1}× slower`, `à bord, le temps s'écoule ${g1}× plus lentement`, `el tiempo a bordo pasa ${g1}× más despacio`, `die Zeit an Bord vergeht ${g1}× langsamer`)); }
+    if (t.speed >= C_KMS * 0.99995) parts.push(tx('Motore a curvatura', 'Warp drive', 'Moteur de distorsion', 'Motor de curvatura', 'Warpantrieb'));
+    parts.push(t.nearest ? `${t.where} · ${tx('sei vicino a', 'you are near', 'vous êtes près de', 'estás cerca de', 'du bist nahe bei')} ${t.nearest} (${t.nearestDist})` : t.where);
     setLandMode(ship.landingSite() ? 'land' : ship.target && !ship.autopilot ? 'approach' : 'sky');
     tSub.textContent = parts.join(' · ');
     if (t.target) {
       tTarget.replaceChildren(`◎ ${t.target}${t.targetDist ? ' · ' + t.targetDist : ''}`);
-      if (t.eta) tTarget.append(' · ', h('b', {}, `${tx('arrivo', 'ETA', 'arrivée')} ${t.eta}`));
-      if (t.autopilot) tTarget.append(' · ', tx('pilota automatico', 'autopilot', 'pilote auto'));
+      if (t.eta) tTarget.append(' · ', h('b', {}, `${tx('arrivo', 'ETA', 'arrivée', 'Llegada', 'Ankunft')} ${t.eta}`));
+      if (t.autopilot) tTarget.append(' · ', tx('pilota automatico', 'autopilot', 'pilote auto', 'piloto automático', 'Autopilot'));
     }
-    else if (t.speed > 1) tTarget.textContent = tx(`Alla velocità attuale: Luna in ${formatDuration(384400 / t.speed)} · Proxima Centauri in ${formatDuration(4.0e13 / t.speed)}`, `At this speed: Moon in ${formatDuration(384400 / t.speed)} · Proxima Centauri in ${formatDuration(4.0e13 / t.speed)}`, `À cette vitesse : la Lune en ${formatDuration(384400 / t.speed)} · Proxima du Centaure en ${formatDuration(4.0e13 / t.speed)}`);
-    else tTarget.textContent = tx('Trascina per orientarti · alza la manetta per partire', 'Drag to look around · push the throttle to go', 'Glissez pour vous orienter · poussez la manette pour partir');
+    else if (t.speed > 1) tTarget.textContent = tx(`Alla velocità attuale: Luna in ${formatDuration(384400 / t.speed)} · Proxima Centauri in ${formatDuration(4.0e13 / t.speed)}`, `At this speed: Moon in ${formatDuration(384400 / t.speed)} · Proxima Centauri in ${formatDuration(4.0e13 / t.speed)}`, `À cette vitesse : la Lune en ${formatDuration(384400 / t.speed)} · Proxima du Centaure en ${formatDuration(4.0e13 / t.speed)}`, `A esta velocidad: Luna en ${formatDuration(384400 / t.speed)} · Próxima Centauri en ${formatDuration(4.0e13 / t.speed)}`, `Bei diesem Tempo: Mond in ${formatDuration(384400 / t.speed)} · Proxima Centauri in ${formatDuration(4.0e13 / t.speed)}`);
+    else tTarget.textContent = tx('Trascina per orientarti · alza la manetta per partire', 'Drag to look around · push the throttle to go', 'Glissez pour vous orienter · poussez la manette pour partir', 'Arrastra para mirar alrededor · empuja el acelerador para avanzar', 'Ziehen zum Umsehen · Schub geben zum Losfliegen');
     if (!throttleActive) throttle.value = String(speedToThrottle(t.speed));
     if (t.beta >= 0.99 && t.beta < 1) flag('light');
   }
@@ -622,7 +622,7 @@ async function main() {
     const closest = hits.find((x) => x.ref.kind !== 'constellation' && x.sep < 3) ?? hits.find((x) => x.sep < tol(x.ref));
     name.textContent = state.gyro && closest ? refName(closest.ref) : hit ? refName(hit.ref) : '';
     // descrizione per VoiceOver/TalkBack: direzione e oggetti al centro, solo quando cambiano
-    const desc = `${tx('Guardi verso', 'Looking', 'Vous regardez vers')} ${azName(sky.viewAz)}, ${Math.round(sky.viewAlt)}°${hits.length ? ' · ' + hits.slice(0, 3).map((x) => refName(x.ref)).join(', ') : ''}`;
+    const desc = `${tx('Guardi verso', 'Looking', 'Vous regardez vers', 'Mirando', 'Blick auf')} ${azName(sky.viewAz)}, ${Math.round(sky.viewAlt)}°${hits.length ? ' · ' + hits.slice(0, 3).map((x) => refName(x.ref)).join(', ') : ''}`;
     if (desc !== srDesc.dataset.last) { srDesc.dataset.last = desc; clearTimeout(srTimer); srTimer = window.setTimeout(() => { srDesc.textContent = desc; }, 1200); }
     if (hit && sameRef(hit.ref, holdRef)) holdT += dt;
     else { holdRef = hit?.ref ?? null; holdT = 0; }
@@ -631,7 +631,7 @@ async function main() {
     if (hit && holdT > 1.5) {
       holdT = 0;
       if ((state.live || Math.abs(state.time - Date.now()) < 15 * 60e3) && sky.place.id === 'earth') { if (tryComplete(hit.ref)) feel.success(); updateHud(); }
-      else if (!warnedLive) { warnedLive = true; toast(tx('Per completare le missioni torna al tempo reale dalla Terra', 'To complete missions, return to real time on Earth', 'Pour accomplir les missions, revenez au temps réel depuis la Terre')); }
+      else if (!warnedLive) { warnedLive = true; toast(tx('Per completare le missioni torna al tempo reale dalla Terra', 'To complete missions, return to real time on Earth', 'Pour accomplir les missions, revenez au temps réel depuis la Terre', 'Para completar misiones, vuelve al tiempo real en la Tierra', 'Um Missionen abzuschließen, kehre zur Echtzeit auf der Erde zurück')); }
     }
   }
 
@@ -642,8 +642,8 @@ async function main() {
       lat: state.location.lat.toFixed(3), lon: state.location.lon.toFixed(3), place: state.placeId,
     });
     const url = `${location.origin}${location.pathname}#${p.toString()}`;
-    if (navigator.share) navigator.share({ title: 'Vastity', text: tx('Guarda questo cielo con me', 'Look at this sky with me', 'Regarde ce ciel avec moi'), url }).catch(() => {});
-    else navigator.clipboard?.writeText(url).then(() => toast(tx('Link copiato: chi lo apre vede lo stesso cielo', 'Link copied: whoever opens it sees the same sky', 'Lien copié : qui l\'ouvre voit le même ciel')));
+    if (navigator.share) navigator.share({ title: 'Vastity', text: tx('Guarda questo cielo con me', 'Look at this sky with me', 'Regarde ce ciel avec moi', 'Mira este cielo conmigo', 'Schau dir diesen Himmel mit mir an'), url }).catch(() => {});
+    else navigator.clipboard?.writeText(url).then(() => toast(tx('Link copiato: chi lo apre vede lo stesso cielo', 'Link copied: whoever opens it sees the same sky', 'Lien copié : qui l\'ouvre voit le même ciel', 'Enlace copiado: quien lo abra verá el mismo cielo', 'Link kopiert: Wer ihn öffnet, sieht denselben Himmel')));
   }
   /** Cartolina: il cielo com'è adesso (centrato sull'oggetto, se c'è) con nome, luogo e data. */
   let sharing = false;
@@ -658,16 +658,16 @@ async function main() {
       if (state.mode === 'sky') sky.render(renderer); else ship.render(renderer);
       const d = ref ? info(ref, sky.frame) : null;
       const when = new Date(state.time);
-      const where = state.mode === 'ship' ? tx('Dalla navicella', 'From the spaceship', 'Depuis le vaisseau') : sky.place.id === 'earth' ? state.location.name : `${tx('da', 'from', 'depuis')} ${sky.place.name}`;
+      const where = state.mode === 'ship' ? tx('Dalla navicella', 'From the spaceship', 'Depuis le vaisseau', 'Desde la nave', 'Vom Raumschiff aus') : sky.place.id === 'earth' ? state.location.name : `${tx('da', 'from', 'depuis', 'desde', 'von')} ${sky.place.name}`;
       const card = composeCard(renderer.domElement, {
-        title: d?.title ?? (state.mode === 'ship' ? tx('In viaggio tra le stelle', 'Travelling among the stars', 'En voyage parmi les étoiles') : tx('Il mio cielo', 'My sky', 'Mon ciel')),
+        title: d?.title ?? (state.mode === 'ship' ? tx('In viaggio tra le stelle', 'Travelling among the stars', 'En voyage parmi les étoiles', 'Viajando entre las estrellas', 'Unterwegs zwischen den Sternen') : tx('Il mio cielo', 'My sky', 'Mon ciel', 'Mi cielo', 'Mein Himmel')),
         subtitle: d?.subtitle,
         meta: `${where} · ${fmtDate(when)} ${fmtTime(when)}`,
         mark: ref && state.mode === 'sky' ? sky.screenOf(ref) : null,
       });
       const ok = await shareCard(card, d?.title ?? 'vastity');
-      if (ok && !native.isNative && !navigator.canShare) toast(tx('Immagine salvata', 'Image saved', 'Image enregistrée'));
-    } catch { toast(tx('Impossibile creare l\'immagine', 'Couldn\'t create the image', 'Impossible de créer l\'image')); }
+      if (ok && !native.isNative && !navigator.canShare) toast(tx('Immagine salvata', 'Image saved', 'Image enregistrée', 'Imagen guardada', 'Bild gespeichert'));
+    } catch { toast(tx('Impossibile creare l\'immagine', 'Couldn\'t create the image', 'Impossible de créer l\'image', 'No se pudo crear la imagen', 'Das Bild konnte nicht erstellt werden')); }
     finally { sharing = false; }
   }
   function readHash() {
@@ -675,7 +675,7 @@ async function main() {
     const p = new URLSearchParams(location.hash.slice(1));
     if (p.get('place')) sky.setPlace(p.get('place')!);
     if (p.get('t')) setTime(+p.get('t')!);
-    if (p.get('lat') && p.get('lon')) state.location = { ...state.location, lat: +p.get('lat')!, lon: +p.get('lon')!, name: tx('Vista condivisa', 'Shared view', 'Vue partagée'), source: 'manual' };
+    if (p.get('lat') && p.get('lon')) state.location = { ...state.location, lat: +p.get('lat')!, lon: +p.get('lon')!, name: tx('Vista condivisa', 'Shared view', 'Vue partagée', 'Vista compartida', 'Geteilte Ansicht'), source: 'manual' };
     if (p.get('az')) sky.setView(+p.get('az')!, +(p.get('alt') ?? 30), 75);
     state.timeRate = 0;
   }
@@ -696,8 +696,8 @@ async function main() {
     adaptive.setSaver(lvl);
     applyAccessibility();
     if (lvl > before) toast(lvl >= 2
-      ? tx('Il telefono è caldo: grafica alleggerita per farlo raffreddare', 'Your phone is warm: lighter graphics to let it cool down', 'Le téléphone chauffe : graphismes allégés pour le refroidir')
-      : tx('Risparmio energetico: grafica alleggerita', 'Low Power Mode: lighter graphics', 'Économie d\'énergie : graphismes allégés'));
+      ? tx('Il telefono è caldo: grafica alleggerita per farlo raffreddare', 'Your phone is warm: lighter graphics to let it cool down', 'Le téléphone chauffe : graphismes allégés pour le refroidir', 'Tu teléfono está caliente: gráficos más ligeros para que se enfríe', 'Dein Handy ist warm: leichtere Grafik, damit es abkühlt')
+      : tx('Risparmio energetico: grafica alleggerita', 'Low Power Mode: lighter graphics', 'Économie d\'énergie : graphismes allégés', 'Modo de bajo consumo: gráficos más ligeros', 'Stromsparmodus: leichtere Grafik'));
   });
   bus.on('fold', () => resize());
   resize();
@@ -769,7 +769,7 @@ async function main() {
       if (zf < 12 && lastZoomFov >= 12 && !(state.timeRate === 0 && !state.live)) {
         resumeRate = state.live ? 1 : state.timeRate;
         state.live = false; state.timeRate = 0;
-        toast(tx('Tempo in pausa durante lo zoom · ▶ per riprendere', 'Time paused while zoomed · ▶ to resume', 'Temps en pause pendant le zoom · ▶ pour reprendre'));
+        toast(tx('Tempo in pausa durante lo zoom · ▶ per riprendere', 'Time paused while zoomed · ▶ to resume', 'Temps en pause pendant le zoom · ▶ pour reprendre', 'Tiempo en pausa durante el zoom · ▶ para reanudar', 'Zeit beim Zoomen angehalten · ▶ zum Fortsetzen'));
         updateHud();
       }
       lastZoomFov = zf;
@@ -809,7 +809,7 @@ async function main() {
   document.body.append(srLive);
   bus.on('select', (r: any) => {
     if (!r) return;
-    try { srLive.textContent = tx('Selezionato: ', 'Selected: ', 'Sélectionné : ') + refName(r); } catch { /* */ }
+    try { srLive.textContent = tx('Selezionato: ', 'Selected: ', 'Sélectionné : ', 'Seleccionado: ', 'Ausgewählt: ') + refName(r); } catch { /* */ }
   });
   renderer.setAnimationLoop(frame);
   // si entra quando la Y è accesa (4 s in tutto, o di più se il dispositivo è lento); i menu restano nascosti
@@ -849,7 +849,7 @@ async function main() {
     const today = ev.filter((e) => e.quality > 0 && e.date.getTime() - Date.now() < 12 * 3600e3 && e.date.getTime() > Date.now());
     if (today.length && !sessionStorage.getItem('vastity.greeted')) {
       sessionStorage.setItem('vastity.greeted', '1');
-      { const hh = today[0].date.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', ...tzOpt() }); toast(tx(`Stanotte: ${today[0].title} alle ${hh}`, `Tonight: ${today[0].title} at ${hh}`, `Cette nuit : ${today[0].title} à ${hh}`), 'alert'); }
+      { const hh = today[0].date.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', ...tzOpt() }); toast(tx(`Stanotte: ${today[0].title} alle ${hh}`, `Tonight: ${today[0].title} at ${hh}`, `Cette nuit : ${today[0].title} à ${hh}`, `Esta noche: ${today[0].title} a las ${hh}`, `Heute Nacht: ${today[0].title} um ${hh}`), 'alert'); }
     }
   });
 
@@ -874,5 +874,5 @@ async function main() {
 
 main().catch((e) => {
   console.error(e);
-  if (loader) loader.textContent = tx('Impossibile avviare Vastity: ', 'Vastity could not start: ', 'Impossible de démarrer Vastity : ') + (e?.message ?? e);
+  if (loader) loader.textContent = tx('Impossibile avviare Vastity: ', 'Vastity could not start: ', 'Impossible de démarrer Vastity : ', 'Vastity no ha podido arrancar: ', 'Vastity konnte nicht starten: ') + (e?.message ?? e);
 });

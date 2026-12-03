@@ -104,7 +104,7 @@ export function satPasses(rec: satTypes.SatRec | null | undefined, from: Date, d
   return passes;
 }
 
-const DIRS = lang === 'en' ? ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] : ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+const DIRS = lang === 'en' ? ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] : lang === 'de' ? ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'] : ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
 export function azName(az: number) { return DIRS[Math.round(((az % 360) + 360) % 360 / 45) % 8]; }
 
 /** Elementi orbitali da due righe TLE. */

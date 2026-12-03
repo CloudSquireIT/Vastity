@@ -5,42 +5,42 @@ import { A, SkyFrame, V3, bodyAxes, v3 } from '../astro/astro';
 import { lang } from '../i18n';
 
 type Kind = 'mare' | 'crater' | 'mount' | 'site';
-// [latino/inglese, italiano, francese, lat, lon (est positiva), tipo]
-const F: [string, string, string, number, number, Kind][] = [
-  ['Mare Tranquillitatis', 'Mare della Tranquillità', 'Mer de la Tranquillité', 8.5, 31.4, 'mare'],
-  ['Mare Serenitatis', 'Mare della Serenità', 'Mer de la Sérénité', 28.0, 17.5, 'mare'],
-  ['Mare Imbrium', 'Mare delle Piogge', 'Mer des Pluies', 32.8, -15.6, 'mare'],
-  ['Mare Crisium', 'Mare delle Crisi', 'Mer des Crises', 17.0, 59.1, 'mare'],
-  ['Mare Fecunditatis', 'Mare della Fecondità', 'Mer de la Fécondité', -7.8, 51.3, 'mare'],
-  ['Mare Nectaris', 'Mare del Nettare', 'Mer du Nectar', -15.2, 35.5, 'mare'],
-  ['Mare Nubium', 'Mare delle Nubi', 'Mer des Nuées', -21.3, -16.6, 'mare'],
-  ['Mare Humorum', 'Mare degli Umori', 'Mer des Humeurs', -24.4, -38.6, 'mare'],
-  ['Mare Frigoris', 'Mare del Freddo', 'Mer du Froid', 56.0, 1.4, 'mare'],
-  ['Mare Vaporum', 'Mare dei Vapori', 'Mer des Vapeurs', 13.3, 3.6, 'mare'],
-  ['Oceanus Procellarum', 'Oceano delle Tempeste', 'Océan des Tempêtes', 18.4, -57.4, 'mare'],
-  ['Copernicus', 'Copernico', 'Copernic', 9.6, -20.1, 'crater'],
-  ['Tycho', 'Ticone', 'Tycho', -43.3, -11.2, 'crater'],
-  ['Kepler', 'Keplero', 'Kepler', 8.1, -38.0, 'crater'],
-  ['Plato', 'Platone', 'Platon', 51.6, -9.4, 'crater'],
-  ['Aristarchus', 'Aristarco', 'Aristarque', 23.7, -47.4, 'crater'],
-  ['Clavius', 'Clavio', 'Clavius', -58.4, -14.4, 'crater'],
-  ['Ptolemaeus', 'Tolomeo', 'Ptolémée', -9.3, -1.9, 'crater'],
-  ['Langrenus', 'Langrenus', 'Langrenus', -8.9, 61.0, 'crater'],
-  ['Petavius', 'Petavius', 'Petavius', -25.1, 60.4, 'crater'],
-  ['Grimaldi', 'Grimaldi', 'Grimaldi', -5.2, -68.6, 'crater'],
-  ['Archimedes', 'Archimede', 'Archimède', 29.7, -4.0, 'crater'],
-  ['Theophilus', 'Teofilo', 'Théophile', -11.4, 26.4, 'crater'],
-  ['Eratosthenes', 'Eratostene', 'Ératosthène', 14.5, -11.3, 'crater'],
-  ['Montes Apenninus', 'Appennini lunari', 'Apennins lunaires', 18.9, -3.7, 'mount'],
-  ['Apollo 11', 'Apollo 11', 'Apollo 11', 0.674, 23.47, 'site'],
-  ['Apollo 15', 'Apollo 15', 'Apollo 15', 26.13, 3.63, 'site'],
-  ['Apollo 17', 'Apollo 17', 'Apollo 17', 20.19, 30.77, 'site'],
+// [latino/inglese, italiano, francese, lat, lon (est positiva), tipo, spagnolo, tedesco]
+const F: [string, string, string, number, number, Kind, string, string][] = [
+  ['Mare Tranquillitatis', 'Mare della Tranquillità', 'Mer de la Tranquillité', 8.5, 31.4, 'mare', 'Mar de la Tranquilidad', 'Meer der Ruhe'],
+  ['Mare Serenitatis', 'Mare della Serenità', 'Mer de la Sérénité', 28.0, 17.5, 'mare', 'Mar de la Serenidad', 'Meer der Heiterkeit'],
+  ['Mare Imbrium', 'Mare delle Piogge', 'Mer des Pluies', 32.8, -15.6, 'mare', 'Mar de la Lluvia', 'Regenmeer'],
+  ['Mare Crisium', 'Mare delle Crisi', 'Mer des Crises', 17.0, 59.1, 'mare', 'Mar de las Crisis', 'Meer der Gefahren'],
+  ['Mare Fecunditatis', 'Mare della Fecondità', 'Mer de la Fécondité', -7.8, 51.3, 'mare', 'Mar de la Fecundidad', 'Meer der Fruchtbarkeit'],
+  ['Mare Nectaris', 'Mare del Nettare', 'Mer du Nectar', -15.2, 35.5, 'mare', 'Mar del Néctar', 'Nektarmeer'],
+  ['Mare Nubium', 'Mare delle Nubi', 'Mer des Nuées', -21.3, -16.6, 'mare', 'Mar de las Nubes', 'Wolkenmeer'],
+  ['Mare Humorum', 'Mare degli Umori', 'Mer des Humeurs', -24.4, -38.6, 'mare', 'Mar de los Humores', 'Feuchtigkeitsmeer'],
+  ['Mare Frigoris', 'Mare del Freddo', 'Mer du Froid', 56.0, 1.4, 'mare', 'Mar del Frío', 'Meer der Kälte'],
+  ['Mare Vaporum', 'Mare dei Vapori', 'Mer des Vapeurs', 13.3, 3.6, 'mare', 'Mar de los Vapores', 'Meer der Dünste'],
+  ['Oceanus Procellarum', 'Oceano delle Tempeste', 'Océan des Tempêtes', 18.4, -57.4, 'mare', 'Océano de las Tormentas', 'Ozean der Stürme'],
+  ['Copernicus', 'Copernico', 'Copernic', 9.6, -20.1, 'crater', 'Copérnico', 'Kopernikus'],
+  ['Tycho', 'Ticone', 'Tycho', -43.3, -11.2, 'crater', 'Tycho', 'Tycho'],
+  ['Kepler', 'Keplero', 'Kepler', 8.1, -38.0, 'crater', 'Kepler', 'Kepler'],
+  ['Plato', 'Platone', 'Platon', 51.6, -9.4, 'crater', 'Platón', 'Plato'],
+  ['Aristarchus', 'Aristarco', 'Aristarque', 23.7, -47.4, 'crater', 'Aristarco', 'Aristarchus'],
+  ['Clavius', 'Clavio', 'Clavius', -58.4, -14.4, 'crater', 'Clavius', 'Clavius'],
+  ['Ptolemaeus', 'Tolomeo', 'Ptolémée', -9.3, -1.9, 'crater', 'Ptolomeo', 'Ptolemäus'],
+  ['Langrenus', 'Langrenus', 'Langrenus', -8.9, 61.0, 'crater', 'Langrenus', 'Langrenus'],
+  ['Petavius', 'Petavius', 'Petavius', -25.1, 60.4, 'crater', 'Petavius', 'Petavius'],
+  ['Grimaldi', 'Grimaldi', 'Grimaldi', -5.2, -68.6, 'crater', 'Grimaldi', 'Grimaldi'],
+  ['Archimedes', 'Archimede', 'Archimède', 29.7, -4.0, 'crater', 'Arquímedes', 'Archimedes'],
+  ['Theophilus', 'Teofilo', 'Théophile', -11.4, 26.4, 'crater', 'Teófilo', 'Theophilus'],
+  ['Eratosthenes', 'Eratostene', 'Ératosthène', 14.5, -11.3, 'crater', 'Eratóstenes', 'Eratosthenes'],
+  ['Montes Apenninus', 'Appennini lunari', 'Apennins lunaires', 18.9, -3.7, 'mount', 'Montes Apeninos', 'Mondapenninen'],
+  ['Apollo 11', 'Apollo 11', 'Apollo 11', 0.674, 23.47, 'site', 'Apolo 11', 'Apollo 11'],
+  ['Apollo 15', 'Apollo 15', 'Apollo 15', 26.13, 3.63, 'site', 'Apolo 15', 'Apollo 15'],
+  ['Apollo 17', 'Apollo 17', 'Apollo 17', 20.19, 30.77, 'site', 'Apolo 17', 'Apollo 17'],
 ];
 const MOON_R = 1737.4;
 
 export interface MoonFeature { name: string; kind: Kind; dir: V3; lit: boolean; terminator: boolean }
 
-const nameOf = (f: typeof F[number]) => (lang === 'it' ? f[1] : lang === 'fr' ? f[2] : f[0]);
+const nameOf = (f: typeof F[number]) => (lang === 'it' ? f[1] : lang === 'fr' ? f[2] : lang === 'es' ? f[6] : lang === 'de' ? f[7] : f[0]);
 
 /** Normale alla superficie (EQJ) di un punto selenografico. */
 function normalAt(ax: { X: V3; Y: V3; Z: V3 }, lat: number, lon: number): V3 {

@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="widget_name">Esta noche</string>
+    <string name="widget_desc">La puntuación de la noche, la Luna y el próximo evento del cielo.</string>
+    <string name="sc_tonight">Esta noche</string>
+    <string name="sc_tonight_long">¿Merece la pena esta noche?</string>
+    <string name="sc_search">Buscar en el cielo</string>
+    <string name="sc_alerts">Avisos del cielo</string>
+</resources>

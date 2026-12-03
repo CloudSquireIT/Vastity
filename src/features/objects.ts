@@ -14,8 +14,8 @@ import { CRAFT, allMoons, craftById, craftHelioKm, moonAliases, moonById, moonOf
 import { allNames } from '../data/names';
 import { terminatorHighlights } from './moonAtlas';
 import { smallBodies, smallBodyById, smallHelioKm, smallName, smallState, jdToMs } from '../data/smallbodies';
-/** Nomi italiani/francesi dei grandi asteroidi. */
-export const SMALL_LOCAL: Record<string, string> = lang === 'it' ? { Ceres: 'Cerere', Pallas: 'Pallade', Juno: 'Giunone', Vesta: 'Vesta', Hygiea: 'Igea', Eunomia: 'Eunomia', Iris: 'Iride', Hebe: 'Ebe', Flora: 'Flora', Metis: 'Meti', Psyche: 'Psiche', Europa: 'Europa' } : lang === 'fr' ? { Ceres: 'Cérès', Pallas: 'Pallas', Juno: 'Junon', Vesta: 'Vesta', Hygiea: 'Hygie', Iris: 'Iris', Hebe: 'Hébé', Flora: 'Flore', Metis: 'Métis', Psyche: 'Psyché' } : {};
+/** Nomi italiani/francesi/spagnoli dei grandi asteroidi (in tedesco come in inglese). */
+export const SMALL_LOCAL: Record<string, string> = lang === 'it' ? { Ceres: 'Cerere', Pallas: 'Pallade', Juno: 'Giunone', Vesta: 'Vesta', Hygiea: 'Igea', Eunomia: 'Eunomia', Iris: 'Iride', Hebe: 'Ebe', Flora: 'Flora', Metis: 'Meti', Psyche: 'Psiche', Europa: 'Europa' } : lang === 'fr' ? { Ceres: 'Cérès', Pallas: 'Pallas', Juno: 'Junon', Vesta: 'Vesta', Hygiea: 'Hygie', Iris: 'Iris', Hebe: 'Hébé', Flora: 'Flore', Metis: 'Métis', Psyche: 'Psyché' } : lang === 'es' ? { Pallas: 'Palas', Hygiea: 'Higía', Psyche: 'Psique', Europa: 'Europa' } : {};
 
 export type ObjRef =
   | { kind: 'body'; id: string }
@@ -37,7 +37,7 @@ export function refName(r: ObjRef): string {
     case 'star': return starName(r.index);
     case 'messier': { const m = messier.find((x) => x.id === r.id); return m ? messierName(m) : r.id; }
     case 'constellation': return constellationById(r.id)?.name ?? r.id;
-    case 'iss': return tx('Stazione Spaziale', 'Space Station', 'Station spatiale');
+    case 'iss': return tx('Stazione Spaziale', 'Space Station', 'Station spatiale', 'Estación Espacial', 'Raumstation');
     case 'deep': return deepById(r.id)?.name ?? r.id;
     case 'exo': return exoplanets[r.index]?.name ?? '';
     case 'moon': return moonById(r.id)?.name ?? r.id;
@@ -126,27 +126,27 @@ export function searchIndex(): SearchItem[] {
   }
   for (const o of deepObjects()) items.push({ ref: { kind: 'deep', id: o.id }, name: o.name, sub: DEEP_TYPE_NAME(o.type, o.galaxy), key: norm(o.name + ' ' + o.id + ' ' + (o.messier ?? '') + ' ' + (messier.find((m) => m.id === o.messier)?.ngc ?? '') + ' ' + (messier.find((m) => m.id === o.messier)?.ngc ?? '').replace(' ', '') + ' ' + DEEP_TYPE_NAME(o.type, o.galaxy) + (o.id === 'milkyway' ? ' milky way voie lactee via lattea' : '')), rank: o.id === 'milkyway' ? 0.2 : 1.2,
     dist: o.id === 'milkyway' ? 26000 : o.ly, size: o.radiusLy, mag: messier.find((m) => m.id === o.messier)?.mag });
-  items.push({ ref: { kind: 'iss' }, name: tx('Stazione Spaziale (ISS)', 'Space Station (ISS)', 'Station spatiale (ISS)'), sub: tx('Satellite', 'Satellite', 'Satellite'), key: 'iss stazione spaziale internazionale space station station spatiale', rank: 0 });
-  for (const m of allMoons()) items.push({ ref: { kind: 'moon', id: m.id }, name: m.name, sub: `${tx('Luna di', 'Moon of', 'Lune de')} ${bodyById(m.planet)?.name ?? m.planet}`, key: norm(`${m.name} ${m.id} ${moonAliases(m.id)} ${bodyById(m.planet)?.name ?? ''} luna moon lune`), rank: 0.8, size: m.r * KM_LY });
-  for (const c of CRAFT) if (c.id !== 'iss') items.push({ ref: { kind: 'craft', id: c.id }, name: c.name, sub: tx('Veicolo spaziale', 'Spacecraft', 'Engin spatial'), key: norm(`${c.name} ${c.id} satellite sonda probe sonde`), rank: 0.6 });
+  items.push({ ref: { kind: 'iss' }, name: tx('Stazione Spaziale (ISS)', 'Space Station (ISS)', 'Station spatiale (ISS)', 'Estación Espacial (ISS)', 'Raumstation (ISS)'), sub: tx('Satellite', 'Satellite', 'Satellite', 'Satélite', 'Satellit'), key: 'iss stazione spaziale internazionale space station station spatiale', rank: 0 });
+  for (const m of allMoons()) items.push({ ref: { kind: 'moon', id: m.id }, name: m.name, sub: `${tx('Luna di', 'Moon of', 'Lune de', 'Luna de', 'Mond von')} ${bodyById(m.planet)?.name ?? m.planet}`, key: norm(`${m.name} ${m.id} ${moonAliases(m.id)} ${bodyById(m.planet)?.name ?? ''} luna moon lune`), rank: 0.8, size: m.r * KM_LY });
+  for (const c of CRAFT) if (c.id !== 'iss') items.push({ ref: { kind: 'craft', id: c.id }, name: c.name, sub: tx('Veicolo spaziale', 'Spacecraft', 'Engin spatial', 'Nave espacial', 'Raumsonde'), key: norm(`${c.name} ${c.id} satellite sonda probe sonde`), rank: 0.6 });
   for (const b of smallBodies()) {
     const name = smallName(b, SMALL_LOCAL);
-    items.push({ ref: { kind: 'small', id: b.id }, name, sub: b.comet ? tx('Cometa', 'Comet', 'Comète') : tx('Asteroide', 'Asteroid', 'Astéroïde'),
+    items.push({ ref: { kind: 'small', id: b.id }, name, sub: b.comet ? tx('Cometa', 'Comet', 'Comète', 'Cometa', 'Komet') : tx('Asteroide', 'Asteroid', 'Astéroïde', 'Asteroide', 'Asteroid'),
       key: norm(`${name} ${b.name} ${b.comet ? 'cometa comet comete' : 'asteroide asteroid'}`), rank: b.comet ? 0.7 : 0.9, mag: b.peakMag });
   }
-  for (const c of constellations) items.push({ ref: { kind: 'constellation', id: c.id }, name: c.name, sub: `${tx('Costellazione', 'Constellation', 'Constellation')} · ${c.la}`, key: norm(c.name + ' ' + c.la + ' ' + c.id + ' ' + (c.alt ?? '')), rank: 1 + c.rank * 0.1 });
-  for (const m of messier) if (!deepForMessier(m.id)) items.push({ ref: { kind: 'messier', id: m.id }, name: messierName(m), sub: `${m.id} · ${MESSIER_TYPES[m.type] ?? tx('Oggetto', 'Object', 'Objet')}`, key: norm(messierName(m) + ' ' + m.id + ' ' + allNames(m.alt) + ' ' + (m.ngc ?? '') + ' ' + (m.ngc ?? '').replace(' ', '')), rank: (m.id[0] === 'C' ? 2.3 : 2) + Math.min(m.mag, 15) * 0.01,
+  for (const c of constellations) items.push({ ref: { kind: 'constellation', id: c.id }, name: c.name, sub: `${tx('Costellazione', 'Constellation', 'Constellation', 'Constelación', 'Sternbild')} · ${c.la}`, key: norm(c.name + ' ' + c.la + ' ' + c.id + ' ' + (c.alt ?? '')), rank: 1 + c.rank * 0.1 });
+  for (const m of messier) if (!deepForMessier(m.id)) items.push({ ref: { kind: 'messier', id: m.id }, name: messierName(m), sub: `${m.id} · ${MESSIER_TYPES[m.type] ?? tx('Oggetto', 'Object', 'Objet', 'Objeto', 'Objekt')}`, key: norm(messierName(m) + ' ' + m.id + ' ' + allNames(m.alt) + ' ' + (m.ngc ?? '') + ' ' + (m.ngc ?? '').replace(' ', '')), rank: (m.id[0] === 'C' ? 2.3 : 2) + Math.min(m.mag, 15) * 0.01,
     dist: MESSIER_EXTRA[m.id]?.ly, mag: m.mag < 50 ? m.mag : undefined });
   for (let i = 0; i < stars.count; i++) {
     const ni = stars.name[i];
     if (ni < 0) continue;
     const [proper, desig, hip] = stars.names[ni];
-    items.push({ ref: { kind: 'star', index: i }, name: proper || desig, sub: `${tx('Stella', 'Star', 'Étoile')}${proper && desig ? ' · ' + desig : ''} · mag ${num(starAppMag(i), 1, 1)}`, key: norm(`${proper} ${desig} hip${hip} ${stars.alias?.[ni] ?? ''}`), rank: (proper ? 1.5 : 4) + starAppMag(i) * 0.05,
+    items.push({ ref: { kind: 'star', index: i }, name: proper || desig, sub: `${tx('Stella', 'Star', 'Étoile', 'Estrella', 'Stern')}${proper && desig ? ' · ' + desig : ''} · mag ${num(starAppMag(i), 1, 1)}`, key: norm(`${proper} ${desig} hip${hip} ${stars.alias?.[ni] ?? ''}`), rank: (proper ? 1.5 : 4) + starAppMag(i) * 0.05,
       dist: stars.distUnknown[i] ? undefined : starDistPc(i) * 3.26156, mag: starAppMag(i), size: starPhysical(i).R * 696340 * KM_LY });
   }
   for (let i = 0; i < exoplanets.length; i++) {
     const p = exoplanets[i], hst = exoHosts[p.host];
-    items.push({ ref: { kind: 'exo', index: i }, name: p.name, sub: `${tx('Esopianeta', 'Exoplanet', 'Exoplanète')} · ${EXO_CLASS_NAME(p.cls)} · ${hst.name}`,
+    items.push({ ref: { kind: 'exo', index: i }, name: p.name, sub: `${tx('Esopianeta', 'Exoplanet', 'Exoplanète', 'Exoplaneta', 'Exoplanet')} · ${EXO_CLASS_NAME(p.cls)} · ${hst.name}`,
       key: norm(`${p.name} ${p.name.replace(/\s+/g, '')} ${hst.name} ${EXO_CLASS_NAME(p.cls)} exoplanet esopianeta exoplanete`), rank: 3 + (p.name.length > 14 ? 0.2 : 0),
       dist: hst.distPc * 3.26156, size: p.radiusEarth * 6371 / 9.4607e12 });
   }
@@ -174,19 +174,19 @@ export function categories(): Category[] {
   if (cats) return cats;
   const C = (id: string, name: string, icon: string): Category => ({ id, name, icon, items: [] });
   const list = [
-    C('solar', tx('Sistema solare', 'Solar System', 'Système solaire'), '☉'),
-    C('moons', tx('Lune', 'Moons', 'Lunes'), '☾'),
-    C('craft', tx('Satelliti e sonde', 'Satellites & probes', 'Satellites et sondes'), '⌁'),
-    C('small', tx('Comete e asteroidi', 'Comets & asteroids', 'Comètes et astéroïdes'), '☄'),
-    C('stars', tx('Stelle', 'Stars', 'Étoiles'), '✦'),
-    C('constellations', tx('Costellazioni', 'Constellations', 'Constellations'), '✧'),
-    C('galaxies', tx('Galassie', 'Galaxies', 'Galaxies'), '◎'),
-    C('nebulae', tx('Nebulose', 'Nebulae', 'Nébuleuses'), '☁'),
-    C('clusters', tx('Ammassi stellari', 'Star clusters', 'Amas d\'étoiles'), '⁂'),
-    C('exotic', tx('Buchi neri, quasar e pulsar', 'Black holes, quasars & pulsars', 'Trous noirs, quasars et pulsars'), '●'),
-    C('exoplanets', tx('Esopianeti', 'Exoplanets', 'Exoplanètes'), '◐'),
-    C('messier', tx('Catalogo di Messier', 'Messier catalogue', 'Catalogue de Messier'), 'M'),
-    C('caldwell', tx('Catalogo Caldwell', 'Caldwell catalogue', 'Catalogue de Caldwell'), 'C'),
+    C('solar', tx('Sistema solare', 'Solar System', 'Système solaire', 'Sistema Solar', 'Sonnensystem'), '☉'),
+    C('moons', tx('Lune', 'Moons', 'Lunes', 'Lunas', 'Monde'), '☾'),
+    C('craft', tx('Satelliti e sonde', 'Satellites & probes', 'Satellites et sondes', 'Satélites y sondas', 'Satelliten und Sonden'), '⌁'),
+    C('small', tx('Comete e asteroidi', 'Comets & asteroids', 'Comètes et astéroïdes', 'Cometas y asteroides', 'Kometen und Asteroiden'), '☄'),
+    C('stars', tx('Stelle', 'Stars', 'Étoiles', 'Estrellas', 'Sterne'), '✦'),
+    C('constellations', tx('Costellazioni', 'Constellations', 'Constellations', 'Constelaciones', 'Sternbilder'), '✧'),
+    C('galaxies', tx('Galassie', 'Galaxies', 'Galaxies', 'Galaxias', 'Galaxien'), '◎'),
+    C('nebulae', tx('Nebulose', 'Nebulae', 'Nébuleuses', 'Nebulosas', 'Nebel'), '☁'),
+    C('clusters', tx('Ammassi stellari', 'Star clusters', 'Amas d\'étoiles', 'Cúmulos estelares', 'Sternhaufen'), '⁂'),
+    C('exotic', tx('Buchi neri, quasar e pulsar', 'Black holes, quasars & pulsars', 'Trous noirs, quasars et pulsars', 'Agujeros negros, cuásares y púlsares', 'Schwarze Löcher, Quasare und Pulsare'), '●'),
+    C('exoplanets', tx('Esopianeti', 'Exoplanets', 'Exoplanètes', 'Exoplanetas', 'Exoplaneten'), '◐'),
+    C('messier', tx('Catalogo di Messier', 'Messier catalogue', 'Catalogue de Messier', 'Catálogo Messier', 'Messier-Katalog'), 'M'),
+    C('caldwell', tx('Catalogo Caldwell', 'Caldwell catalogue', 'Catalogue de Caldwell', 'Catálogo Caldwell', 'Caldwell-Katalog'), 'C'),
   ];
   const by = Object.fromEntries(list.map((c) => [c.id, c]));
   for (const it of searchIndex()) {
@@ -354,14 +354,14 @@ export interface InfoData {
 }
 
 const fmt = (n: number, d = 0) => num(n, d);
-const LY = () => tx('anni luce', 'light years', 'années-lumière');
-const MLY = () => tx('milioni di anni luce', 'million light years', 'millions d\'années-lumière');
+const LY = () => tx('anni luce', 'light years', 'années-lumière', 'años luz', 'Lichtjahre');
+const MLY = () => tx('milioni di anni luce', 'million light years', 'millions d\'années-lumière', 'millones de años luz', 'Millionen Lichtjahre');
 
 function kindName(k: string, long: boolean) {
-  if (k === 'star') return tx('Stella', 'Star', 'Étoile');
-  if (k === 'moon') return long ? tx('Satellite naturale', 'Natural satellite', 'Satellite naturel') : tx('Satellite', 'Satellite', 'Satellite');
-  if (k === 'dwarf') return tx('Pianeta nano', 'Dwarf planet', 'Planète naine');
-  return tx('Pianeta', 'Planet', 'Planète');
+  if (k === 'star') return tx('Stella', 'Star', 'Étoile', 'Estrella', 'Stern');
+  if (k === 'moon') return long ? tx('Satellite naturale', 'Natural satellite', 'Satellite naturel', 'Satélite natural', 'Natürlicher Satellit') : tx('Satellite', 'Satellite', 'Satellite', 'Satélite', 'Satellit');
+  if (k === 'dwarf') return tx('Pianeta nano', 'Dwarf planet', 'Planète naine', 'Planeta enano', 'Zwergplanet');
+  return tx('Pianeta', 'Planet', 'Planète', 'Planeta', 'Planet');
 }
 
 export function formatDistanceKm(km: number): string {
@@ -370,7 +370,7 @@ export function formatDistanceKm(km: number): string {
   if (km < 1e6) return `${fmt(km)} km`;
   if (km < 0.05 * LY_IN_KM) {
     const au = km / AU_IN_KM;
-    return au < 0.1 ? `${fmt(km / 1e6, 2)} ${tx('milioni di km', 'million km', 'millions de km')}` : `${fmt(au, 2)} ${tx('UA', 'AU', 'UA')}`;
+    return au < 0.1 ? `${fmt(km / 1e6, 2)} ${tx('milioni di km', 'million km', 'millions de km', 'millones de km', 'Millionen km')}` : `${fmt(au, 2)} ${tx('UA', 'AU', 'UA', 'UA', 'AE')}`;
   }
   const ly = km / LY_IN_KM;
   if (ly < 1e6) return `${fmt(ly, ly < 10 ? 2 : 0)} ${LY()}`;
@@ -384,74 +384,74 @@ export function info(r: ObjRef, frame: SkyFrame): InfoData {
     const st = smallState(b, state.time);
     const name = smallName(b, SMALL_LOCAL);
     const when = (ms: number) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
-    const eye = st.mag < 6 ? tx('a occhio nudo', 'naked eye', 'à l\'œil nu') : st.mag < 9 ? tx('con un binocolo', 'with binoculars', 'aux jumelles') : st.mag < 13 ? tx('con un telescopio', 'with a telescope', 'au télescope') : tx('solo con grandi telescopi', 'large telescopes only', 'grands télescopes seulement');
+    const eye = st.mag < 6 ? tx('a occhio nudo', 'naked eye', 'à l\'œil nu', 'a simple vista', 'mit bloßem Auge') : st.mag < 9 ? tx('con un binocolo', 'with binoculars', 'aux jumelles', 'con prismáticos', 'mit dem Fernglas') : st.mag < 13 ? tx('con un telescopio', 'with a telescope', 'au télescope', 'con telescopio', 'mit Teleskop') : tx('solo con grandi telescopi', 'large telescopes only', 'grands télescopes seulement', 'solo grandes telescopios', 'nur große Teleskope');
     const facts: [string, string][] = [
-      [tx('Luminosità', 'Brightness', 'Luminosité'), `mag ${num(st.mag, 1, 1)} · ${eye}`],
-      [tx('Distanza dalla Terra', 'Distance from Earth', 'Distance de la Terre'), `${num(st.delta, 2)} ${tx('UA', 'AU', 'UA')}`],
-      [tx('Distanza dal Sole', 'Distance from the Sun', 'Distance du Soleil'), `${num(st.r, 2)} ${tx('UA', 'AU', 'UA')}`],
+      [tx('Luminosità', 'Brightness', 'Luminosité', 'Brillo', 'Helligkeit'), `mag ${num(st.mag, 1, 1)} · ${eye}`],
+      [tx('Distanza dalla Terra', 'Distance from Earth', 'Distance de la Terre', 'Distancia a la Tierra', 'Entfernung zur Erde'), `${num(st.delta, 2)} ${tx('UA', 'AU', 'UA', 'UA', 'AE')}`],
+      [tx('Distanza dal Sole', 'Distance from the Sun', 'Distance du Soleil', 'Distancia al Sol', 'Entfernung zur Sonne'), `${num(st.r, 2)} ${tx('UA', 'AU', 'UA', 'UA', 'AE')}`],
     ];
     if (b.comet) {
-      facts.push([tx('Perielio', 'Perihelion', 'Périhélie'), `${when(jdToMs(b.tp))} · ${num(b.q, 2)} ${tx('UA', 'AU', 'UA')}`]);
-      if (b.peakMag < st.mag - 0.2) facts.push([tx('Più luminosa', 'Brightest', 'Plus brillante'), `${when(jdToMs(b.peakJd))} · mag ${num(b.peakMag, 1, 1)}`]);
-    } else facts.push([tx('Orbita', 'Orbit', 'Orbite'), `${num(Math.pow(b.q / (1 - b.e), 1.5), 1)} ${tx('anni', 'years', 'ans')}`]);
+      facts.push([tx('Perielio', 'Perihelion', 'Périhélie', 'Perihelio', 'Perihel'), `${when(jdToMs(b.tp))} · ${num(b.q, 2)} ${tx('UA', 'AU', 'UA', 'UA', 'AE')}`]);
+      if (b.peakMag < st.mag - 0.2) facts.push([tx('Più luminosa', 'Brightest', 'Plus brillante', 'Máximo brillo', 'Am hellsten'), `${when(jdToMs(b.peakJd))} · mag ${num(b.peakMag, 1, 1)}`]);
+    } else facts.push([tx('Orbita', 'Orbit', 'Orbite', 'Órbita', 'Umlaufbahn'), `${num(Math.pow(b.q / (1 - b.e), 1.5), 1)} ${tx('anni', 'years', 'ans', 'años', 'Jahre')}`]);
     return {
-      title: name, subtitle: b.comet ? tx('Cometa · in tempo reale', 'Comet · live', 'Comète · en temps réel') : tx('Asteroide · in tempo reale', 'Asteroid · live', 'Astéroïde · en temps réel'),
+      title: name, subtitle: b.comet ? tx('Cometa · in tempo reale', 'Comet · live', 'Comète · en temps réel', 'Cometa · en directo', 'Komet · live') : tx('Asteroide · in tempo reale', 'Asteroid · live', 'Astéroïde · en temps réel', 'Asteroide · en directo', 'Asteroid · live'),
       facts, canFly: false, lightSeconds: st.delta * AU_IN_KM / C_KMS,
       desc: b.comet
         ? tx('Una palla di ghiaccio e polvere: avvicinandosi al Sole si scalda, si circonda di una chioma e allunga la coda. Posizione calcolata dagli elementi orbitali di NASA/JPL.',
           'A ball of ice and dust: as it nears the Sun it warms up, grows a coma and stretches out its tail. Position computed from NASA/JPL orbital elements.',
-          'Une boule de glace et de poussière : en s\'approchant du Soleil, elle se réchauffe, s\'entoure d\'une chevelure et déploie sa queue. Position calculée à partir des éléments orbitaux de la NASA/JPL.')
+          'Une boule de glace et de poussière : en s\'approchant du Soleil, elle se réchauffe, s\'entoure d\'une chevelure et déploie sa queue. Position calculée à partir des éléments orbitaux de la NASA/JPL.', 'Una bola de hielo y polvo: al acercarse al Sol se calienta, forma una coma y extiende su cola. Posición calculada con elementos orbitales de NASA/JPL.', 'Eine Kugel aus Eis und Staub: Nahe der Sonne erwärmt sie sich, bildet eine Koma und streckt ihren Schweif aus. Position aus NASA/JPL-Bahnelementen berechnet.')
         : tx('Uno dei grandi asteroidi della fascia principale, tra Marte e Giove. Posizione calcolata dagli elementi orbitali di NASA/JPL.',
           'One of the large main-belt asteroids, between Mars and Jupiter. Position computed from NASA/JPL orbital elements.',
-          'L\'un des grands astéroïdes de la ceinture principale, entre Mars et Jupiter. Position calculée à partir des éléments orbitaux de la NASA/JPL.'),
+          'L\'un des grands astéroïdes de la ceinture principale, entre Mars et Jupiter. Position calculée à partir des éléments orbitaux de la NASA/JPL.', 'Uno de los grandes asteroides del cinturón principal, entre Marte y Júpiter. Posición calculada con elementos orbitales de NASA/JPL.', 'Einer der großen Asteroiden des Hauptgürtels zwischen Mars und Jupiter. Position aus NASA/JPL-Bahnelementen berechnet.'),
     };
   }
   if (r.kind === 'moon' || r.kind === 'craft') {
     const here = v3.scale(frame.observerPc, PC_IN_KM);
     const pos = refHelioKm(r, state.time);
     const distKm = pos ? v3.len(v3.sub(pos, here)) : 0;
-    const dist = distKm > 1e7 ? `${num(distKm / AU_IN_KM, 2)} ${tx('UA', 'AU', 'UA')}` : `${fmt(distKm)} km`;
+    const dist = distKm > 1e7 ? `${num(distKm / AU_IN_KM, 2)} ${tx('UA', 'AU', 'UA', 'UA', 'AE')}` : `${fmt(distKm)} km`;
     if (r.kind === 'moon') {
       const m = moonById(r.id)!;
       const pl = bodyById(m.planet)?.name ?? m.planet;
       const per = 360 / m.n / 86400;
-      return { title: m.name, subtitle: `${tx('Luna di', 'Moon of', 'Lune de')} ${pl}`, canFly: true, lightSeconds: distKm / C_KMS,
-        facts: [[tx('Distanza', 'Distance', 'Distance'), dist], [tx('Raggio', 'Radius', 'Rayon'), `${fmt(m.r)} km`],
-          [tx('Distanza dal pianeta', 'Distance from planet', 'Distance à la planète'), `${fmt(m.a)} km`],
-          [tx('Orbita', 'Orbit', 'Orbite'), per < 2 ? `${num(per * 24, 1)} ${tx('ore', 'hours', 'heures')}` : `${num(per, 1)} ${tx('giorni', 'days', 'jours')}`]] };
+      return { title: m.name, subtitle: `${tx('Luna di', 'Moon of', 'Lune de', 'Luna de', 'Mond von')} ${pl}`, canFly: true, lightSeconds: distKm / C_KMS,
+        facts: [[tx('Distanza', 'Distance', 'Distance', 'Distancia', 'Entfernung'), dist], [tx('Raggio', 'Radius', 'Rayon', 'Radio', 'Radius'), `${fmt(m.r)} km`],
+          [tx('Distanza dal pianeta', 'Distance from planet', 'Distance à la planète', 'Distancia al planeta', 'Abstand zum Planeten'), `${fmt(m.a)} km`],
+          [tx('Orbita', 'Orbit', 'Orbite', 'Órbita', 'Umlaufbahn'), per < 2 ? `${num(per * 24, 1)} ${tx('ore', 'hours', 'heures', 'horas', 'Stunden')}` : `${num(per, 1)} ${tx('giorni', 'days', 'jours', 'días', 'Tage')}`]] };
     }
     const c = craftById(r.id)!;
-    const facts: [string, string][] = [[tx('Distanza', 'Distance', 'Distance'), dist], [tx('Dimensioni', 'Size', 'Taille'), `${fmt(c.sizeKm * 1000)} m`]];
+    const facts: [string, string][] = [[tx('Distanza', 'Distance', 'Distance', 'Distancia', 'Entfernung'), dist], [tx('Dimensioni', 'Size', 'Taille', 'Tamaño', 'Größe'), `${fmt(c.sizeKm * 1000)} m`]];
     if (c.kind === 'leo' && pos) {
       const e = A.HelioVector(A.Body.Earth, new Date(state.time));
       const alt = v3.len(v3.sub(pos, [e.x * AU_IN_KM, e.y * AU_IN_KM, e.z * AU_IN_KM])) - 6371;
-      facts.push([tx('Quota', 'Altitude', 'Altitude'), `${fmt(alt)} km`]);
+      facts.push([tx('Quota', 'Altitude', 'Altitude', 'Altitud', 'Höhe'), `${fmt(alt)} km`]);
     }
-    return { title: c.name, subtitle: c.kind === 'leo' ? tx('Satellite · in tempo reale', 'Satellite · live', 'Satellite · en temps réel') : tx('Sonda · in tempo reale', 'Probe · live', 'Sonde · en temps réel'),
+    return { title: c.name, subtitle: c.kind === 'leo' ? tx('Satellite · in tempo reale', 'Satellite · live', 'Satellite · en temps réel', 'Satélite · en directo', 'Satellit · live') : tx('Sonda · in tempo reale', 'Probe · live', 'Sonde · en temps réel', 'Sonda · en directo', 'Sonde · live'),
       facts, desc: c.desc, canFly: !!pos, lightSeconds: distKm / C_KMS };
   }
   if (r.kind === 'exo') {
     const p = exoplanets[r.index], hst = exoHosts[p.host];
     const ly = hst.distPc * PC_IN_LY;
     const facts: [string, string][] = [
-      [tx('Stella', 'Star', 'Étoile'), hst.name],
-      [tx('Distanza', 'Distance', 'Distance'), `${fmt(ly, ly < 20 ? 1 : 0)} ${LY()}`],
-      [tx('Raggio', 'Radius', 'Rayon'), `${num(p.radiusEarth, p.radiusEarth < 3 ? 2 : 1)} × ${tx('Terra', 'Earth', 'Terre')}`],
+      [tx('Stella', 'Star', 'Étoile', 'Estrella', 'Stern'), hst.name],
+      [tx('Distanza', 'Distance', 'Distance', 'Distancia', 'Entfernung'), `${fmt(ly, ly < 20 ? 1 : 0)} ${LY()}`],
+      [tx('Raggio', 'Radius', 'Rayon', 'Radio', 'Radius'), `${num(p.radiusEarth, p.radiusEarth < 3 ? 2 : 1)} × ${tx('Terra', 'Earth', 'Terre', 'Tierra', 'Erde')}`],
     ];
-    if (p.massEarth > 0) facts.push([tx('Massa', 'Mass', 'Masse'), p.massEarth > 300 ? `${num(p.massEarth / 317.8, 2)} × ${tx('Giove', 'Jupiter', 'Jupiter')}` : `${num(p.massEarth, 1)} × ${tx('Terra', 'Earth', 'Terre')}`]);
-    facts.push([tx('Anno (orbita)', 'Year (orbit)', 'Année (orbite)'), p.periodD < 2 ? `${num(p.periodD * 24, 1)} ${tx('ore', 'hours', 'heures')}` : p.periodD < 730 ? `${num(p.periodD, 1)} ${tx('giorni', 'days', 'jours')}` : `${num(p.periodD / 365.25, 1)} ${tx('anni', 'years', 'ans')}`]);
-    facts.push([tx('Distanza dalla stella', 'Distance from star', 'Distance à l\'étoile'), `${num(p.aAU, p.aAU < 1 ? 3 : 2)} ${tx('UA', 'AU', 'UA')}`]);
-    facts.push([tx('Temperatura', 'Temperature', 'Température'), `≈ ${fmt(p.eqTempK - 273)} °C`]);
-    if (p.year) facts.push([tx('Scoperto', 'Discovered', 'Découverte'), `${p.year} · ${p.method}`]);
-    return { title: p.name, subtitle: `${tx('Esopianeta', 'Exoplanet', 'Exoplanète')} · ${EXO_CLASS_NAME(p.cls)}`, facts,
-      desc: EXO_CLASS_DESC(p.cls) + ' ' + tx('Render generato dai dati reali (raggio e temperatura).', 'Render generated from real data (radius and temperature).', 'Rendu généré à partir des données réelles (rayon et température).'), lightYears: ly, canFly: true };
+    if (p.massEarth > 0) facts.push([tx('Massa', 'Mass', 'Masse', 'Masa', 'Masse'), p.massEarth > 300 ? `${num(p.massEarth / 317.8, 2)} × ${tx('Giove', 'Jupiter', 'Jupiter', 'Júpiter', 'Jupiter')}` : `${num(p.massEarth, 1)} × ${tx('Terra', 'Earth', 'Terre', 'Tierra', 'Erde')}`]);
+    facts.push([tx('Anno (orbita)', 'Year (orbit)', 'Année (orbite)', 'Año (órbita)', 'Jahr (Umlauf)'), p.periodD < 2 ? `${num(p.periodD * 24, 1)} ${tx('ore', 'hours', 'heures', 'horas', 'Stunden')}` : p.periodD < 730 ? `${num(p.periodD, 1)} ${tx('giorni', 'days', 'jours', 'días', 'Tage')}` : `${num(p.periodD / 365.25, 1)} ${tx('anni', 'years', 'ans', 'años', 'Jahre')}`]);
+    facts.push([tx('Distanza dalla stella', 'Distance from star', 'Distance à l\'étoile', 'Distancia a la estrella', 'Abstand zum Stern'), `${num(p.aAU, p.aAU < 1 ? 3 : 2)} ${tx('UA', 'AU', 'UA', 'UA', 'AE')}`]);
+    facts.push([tx('Temperatura', 'Temperature', 'Température', 'Temperatura', 'Temperatur'), `≈ ${fmt(p.eqTempK - 273)} °C`]);
+    if (p.year) facts.push([tx('Scoperto', 'Discovered', 'Découverte', 'Descubierto', 'Entdeckt'), `${p.year} · ${p.method}`]);
+    return { title: p.name, subtitle: `${tx('Esopianeta', 'Exoplanet', 'Exoplanète', 'Exoplaneta', 'Exoplanet')} · ${EXO_CLASS_NAME(p.cls)}`, facts,
+      desc: EXO_CLASS_DESC(p.cls) + ' ' + tx('Render generato dai dati reali (raggio e temperatura).', 'Render generated from real data (radius and temperature).', 'Rendu généré à partir des données réelles (rayon et température).', 'Imagen generada a partir de datos reales (radio y temperatura).', 'Aus echten Daten erzeugte Darstellung (Radius und Temperatur).'), lightYears: ly, canFly: true };
   }
   if (r.kind === 'deep') {
     const o = deepById(r.id)!;
-    const facts: [string, string][] = [[tx('Distanza', 'Distance', 'Distance'), o.ly >= 1e6 ? `${fmt(o.ly / 1e6, 2)} ${MLY()}` : `${fmt(o.ly)} ${LY()}`]];
-    if (o.id === 'milkyway') facts[0] = [tx('Distanza dal centro', 'Distance to centre', 'Distance au centre'), `${fmt(o.ly)} ${LY()}`];
-    facts.push([o.type === 'blackhole' || o.type === 'quasar' || o.type === 'pulsar' ? tx('Dimensione mostrata', 'Size shown', 'Taille affichée') : tx('Diametro', 'Diameter', 'Diamètre'), `${fmt(o.radiusLy * 2, o.radiusLy < 1 ? 3 : 0)} ${LY()}`]);
-    if (o.mass) facts.push([tx('Massa', 'Mass', 'Masse'), o.mass]);
+    const facts: [string, string][] = [[tx('Distanza', 'Distance', 'Distance', 'Distancia', 'Entfernung'), o.ly >= 1e6 ? `${fmt(o.ly / 1e6, 2)} ${MLY()}` : `${fmt(o.ly)} ${LY()}`]];
+    if (o.id === 'milkyway') facts[0] = [tx('Distanza dal centro', 'Distance to centre', 'Distance au centre', 'Distancia al centro', 'Abstand zum Zentrum'), `${fmt(o.ly)} ${LY()}`];
+    facts.push([o.type === 'blackhole' || o.type === 'quasar' || o.type === 'pulsar' ? tx('Dimensione mostrata', 'Size shown', 'Taille affichée', 'Tamaño mostrado', 'Dargestellte Größe') : tx('Diametro', 'Diameter', 'Diamètre', 'Diámetro', 'Durchmesser'), `${fmt(o.radiusLy * 2, o.radiusLy < 1 ? 3 : 0)} ${LY()}`]);
+    if (o.mass) facts.push([tx('Massa', 'Mass', 'Masse', 'Masa', 'Masse'), o.mass]);
     return { title: o.name, subtitle: DEEP_TYPE_NAME(o.type, o.galaxy), facts, desc: o.desc, lightYears: o.id === 'milkyway' ? undefined : o.ly, canFly: true };
   }
   if (r.kind === 'body') {
@@ -459,15 +459,15 @@ export function info(r: ObjRef, frame: SkyFrame): InfoData {
     const sb = frame.bodies.find((x) => x.id === r.id);
     const facts: [string, string][] = [];
     if (sb) {
-      facts.push([tx('Distanza', 'Distance', 'Distance'), formatDistanceKm(sb.distKm)]);
-      if (sb.mag < 30) facts.push([tx('Magnitudine', 'Magnitude', 'Magnitude'), num(sb.mag, 1, 1)]);
-      facts.push([tx('Diametro apparente', 'Apparent diameter', 'Diamètre apparent'), `${((sb.angRadius * 2 * 180 * 3600) / Math.PI).toFixed(0)}″`]);
+      facts.push([tx('Distanza', 'Distance', 'Distance', 'Distancia', 'Entfernung'), formatDistanceKm(sb.distKm)]);
+      if (sb.mag < 30) facts.push([tx('Magnitudine', 'Magnitude', 'Magnitude', 'Magnitud', 'Helligkeit (mag)'), num(sb.mag, 1, 1)]);
+      facts.push([tx('Diametro apparente', 'Apparent diameter', 'Diamètre apparent', 'Diámetro aparente', 'Scheinbarer Durchmesser'), `${((sb.angRadius * 2 * 180 * 3600) / Math.PI).toFixed(0)}″`]);
     }
-    facts.push([tx('Raggio', 'Radius', 'Rayon'), `${fmt(b.radiusKm)} km`]);
+    facts.push([tx('Raggio', 'Radius', 'Rayon', 'Radio', 'Radius'), `${fmt(b.radiusKm)} km`]);
     if (r.id === 'moon' && state.placeId === 'earth') {
       // atlante: i rilievi lungo il terminatore, dove le ombre lunghe li fanno risaltare
       const term = terminatorHighlights(frame, new Date(state.time));
-      if (term.length) facts.push([tx('Da guardare al terminatore', 'Along the terminator', 'Le long du terminateur'), term.join(', ')]);
+      if (term.length) facts.push([tx('Da guardare al terminatore', 'Along the terminator', 'Le long du terminateur', 'En el terminador', 'Am Terminator'), term.join(', ')]);
     }
     return { title: b.name, subtitle: kindName(b.kind, true), facts, desc: b.desc, lightSeconds: sb ? sb.distKm / C_KMS : undefined, canFly: true };
   }
@@ -479,51 +479,51 @@ export function info(r: ObjRef, frame: SkyFrame): InfoData {
     const { ra, dec } = starRaDec(i);
     const con = constellationById(stars.con[i]);
     const facts: [string, string][] = [
-      [tx('Distanza', 'Distance', 'Distance'), stars.distUnknown[i] ? tx('sconosciuta', 'unknown', 'inconnue') : `${fmt(ly, ly < 20 ? 2 : 0)} ${LY()}`],
-      [tx('Magnitudine', 'Magnitude', 'Magnitude'), num(starAppMag(i), 2, 2)],
-      [tx('Temperatura', 'Temperature', 'Température'), `${fmt(Math.round(ph.T / 100) * 100)} K`],
-      [tx('Luminosità', 'Luminosity', 'Luminosité'), `${fmt(ph.L, ph.L < 10 ? 2 : 0)} × ${tx('Sole', 'Sun', 'Soleil')}`],
-      [tx('Raggio stimato', 'Estimated radius', 'Rayon estimé'), `${fmt(ph.R, ph.R < 10 ? 2 : 0)} × ${tx('Sole', 'Sun', 'Soleil')}`],
-      [tx('Coordinate', 'Coordinates', 'Coordonnées'), `${tx('AR', 'RA', 'AD')} ${(ra / 15).toFixed(2)}h · Dec ${dec.toFixed(1)}°`],
+      [tx('Distanza', 'Distance', 'Distance', 'Distancia', 'Entfernung'), stars.distUnknown[i] ? tx('sconosciuta', 'unknown', 'inconnue', 'desconocido', 'unbekannt') : `${fmt(ly, ly < 20 ? 2 : 0)} ${LY()}`],
+      [tx('Magnitudine', 'Magnitude', 'Magnitude', 'Magnitud', 'Helligkeit (mag)'), num(starAppMag(i), 2, 2)],
+      [tx('Temperatura', 'Temperature', 'Température', 'Temperatura', 'Temperatur'), `${fmt(Math.round(ph.T / 100) * 100)} K`],
+      [tx('Luminosità', 'Luminosity', 'Luminosité', 'Luminosidad', 'Leuchtkraft'), `${fmt(ph.L, ph.L < 10 ? 2 : 0)} × ${tx('Sole', 'Sun', 'Soleil', 'Sol', 'Sonne')}`],
+      [tx('Raggio stimato', 'Estimated radius', 'Rayon estimé', 'Radio estimado', 'Geschätzter Radius'), `${fmt(ph.R, ph.R < 10 ? 2 : 0)} × ${tx('Sole', 'Sun', 'Soleil', 'Sol', 'Sonne')}`],
+      [tx('Coordinate', 'Coordinates', 'Coordonnées', 'Coordenadas', 'Koordinaten'), `${tx('AR', 'RA', 'AD', 'AR', 'RA')} ${(ra / 15).toFixed(2)}h · Dec ${dec.toFixed(1)}°`],
     ];
     const sp = starSpectrum(i);
-    if (sp) facts.splice(2, 0, [tx('Tipo spettrale', 'Spectral type', 'Type spectral'), sp]);
+    if (sp) facts.splice(2, 0, [tx('Tipo spettrale', 'Spectral type', 'Type spectral', 'Tipo espectral', 'Spektraltyp'), sp]);
     return {
-      title: starName(i), subtitle: [tx('Stella', 'Star', 'Étoile'), starSubtitle(i), con ? `${tx('in', 'in', 'dans')} ${con.name}` : ''].filter(Boolean).join(' · '),
+      title: starName(i), subtitle: [tx('Stella', 'Star', 'Étoile', 'Estrella', 'Stern'), starSubtitle(i), con ? `${tx('in', 'in', 'dans', 'en', 'in')} ${con.name}` : ''].filter(Boolean).join(' · '),
       facts, desc: starDescription(ph.T, ph.R), lightYears: stars.distUnknown[i] ? undefined : ly, canFly: !stars.distUnknown[i],
     };
   }
   if (r.kind === 'messier') {
     const m = messier.find((x) => x.id === r.id)!;
     const ex = MESSIER_EXTRA[m.id];
-    const facts: [string, string][] = [[tx('Catalogo', 'Catalogue', 'Catalogue'), m.id], [tx('Magnitudine', 'Magnitude', 'Magnitude'), num(m.mag, 1, 1)]];
-    if (ex) facts.unshift([tx('Distanza', 'Distance', 'Distance'), ex.ly >= 1e6 ? `${fmt(ex.ly / 1e6, 2)} ${MLY()}` : `${fmt(ex.ly)} ${LY()}`]);
-    return { title: messierName(m), subtitle: MESSIER_TYPES[m.type] ?? tx('Oggetto del profondo cielo', 'Deep-sky object', 'Objet du ciel profond'), facts, lightYears: ex?.ly, canFly: !!ex };
+    const facts: [string, string][] = [[tx('Catalogo', 'Catalogue', 'Catalogue', 'Catálogo', 'Katalog'), m.id], [tx('Magnitudine', 'Magnitude', 'Magnitude', 'Magnitud', 'Helligkeit (mag)'), num(m.mag, 1, 1)]];
+    if (ex) facts.unshift([tx('Distanza', 'Distance', 'Distance', 'Distancia', 'Entfernung'), ex.ly >= 1e6 ? `${fmt(ex.ly / 1e6, 2)} ${MLY()}` : `${fmt(ex.ly)} ${LY()}`]);
+    return { title: messierName(m), subtitle: MESSIER_TYPES[m.type] ?? tx('Oggetto del profondo cielo', 'Deep-sky object', 'Objet du ciel profond', 'Objeto de cielo profundo', 'Deep-Sky-Objekt'), facts, lightYears: ex?.ly, canFly: !!ex };
   }
   if (r.kind === 'constellation') {
     const c = constellationById(r.id)!;
-    return { title: c.name, subtitle: `${tx('Costellazione', 'Constellation', 'Constellation')} · ${c.la}`, facts: [[tx('Genitivo', 'Genitive', 'Génitif'), c.gen], [tx('Sigla', 'Abbreviation', 'Abréviation'), c.id]], desc: tx('Le stelle di una costellazione sembrano vicine, ma spesso sono a distanze molto diverse: prova a guardarle dalla navicella.', 'The stars of a constellation look close together, but they are often at very different distances: try viewing them from the spaceship.', 'Les étoiles d\'une constellation semblent proches, mais elles sont souvent à des distances très différentes : essayez de les voir depuis le vaisseau.'), canFly: false };
+    return { title: c.name, subtitle: `${tx('Costellazione', 'Constellation', 'Constellation', 'Constelación', 'Sternbild')} · ${c.la}`, facts: [[tx('Genitivo', 'Genitive', 'Génitif', 'Genitivo', 'Genitiv'), c.gen], [tx('Sigla', 'Abbreviation', 'Abréviation', 'Abreviatura', 'Abkürzung'), c.id]], desc: tx('Le stelle di una costellazione sembrano vicine, ma spesso sono a distanze molto diverse: prova a guardarle dalla navicella.', 'The stars of a constellation look close together, but they are often at very different distances: try viewing them from the spaceship.', 'Les étoiles d\'une constellation semblent proches, mais elles sont souvent à des distances très différentes : essayez de les voir depuis le vaisseau.', 'Las estrellas de una constelación parecen cercanas, pero a menudo están a distancias muy distintas: prueba a verlas desde la nave.', 'Die Sterne eines Sternbilds wirken nah beieinander, liegen aber oft in ganz verschiedenen Entfernungen: Betrachte sie mal vom Raumschiff aus.'), canFly: false };
   }
   return {
-    title: tx('Stazione Spaziale Internazionale', 'International Space Station', 'Station spatiale internationale'),
-    subtitle: tx('Satellite con equipaggio', 'Crewed satellite', 'Satellite habité'),
-    facts: [[tx('Quota', 'Altitude', 'Altitude'), '≈ 420 km'], [tx('Velocità', 'Speed', 'Vitesse'), `${num(27600)} km/h`], [tx('Giro della Terra', 'Orbit of Earth', 'Tour de la Terre'), '≈ 92 min']],
-    desc: tx('Il più grande oggetto costruito dall\'uomo nello spazio. Si vede a occhio nudo come una stella che si muove veloce, senza lampeggiare. Con la navicella puoi raggiungerla e seguirla nella sua orbita.', 'The largest human-made object in space. It is visible to the naked eye as a fast-moving star that does not blink. You can fly the spaceship to it and follow it along its orbit.', 'Le plus grand objet construit par l\'homme dans l\'espace. On la voit à l\'œil nu comme une étoile qui se déplace vite, sans clignoter. Avec le vaisseau, vous pouvez la rejoindre et la suivre sur son orbite.'),
+    title: tx('Stazione Spaziale Internazionale', 'International Space Station', 'Station spatiale internationale', 'Estación Espacial Internacional', 'Internationale Raumstation'),
+    subtitle: tx('Satellite con equipaggio', 'Crewed satellite', 'Satellite habité', 'Satélite tripulado', 'Bemannter Satellit'),
+    facts: [[tx('Quota', 'Altitude', 'Altitude', 'Altitud', 'Höhe'), '≈ 420 km'], [tx('Velocità', 'Speed', 'Vitesse', 'Velocidad', 'Geschwindigkeit'), `${num(27600)} km/h`], [tx('Giro della Terra', 'Orbit of Earth', 'Tour de la Terre', 'Órbita de la Tierra', 'Erdumlaufbahn'), '≈ 92 min']],
+    desc: tx('Il più grande oggetto costruito dall\'uomo nello spazio. Si vede a occhio nudo come una stella che si muove veloce, senza lampeggiare. Con la navicella puoi raggiungerla e seguirla nella sua orbita.', 'The largest human-made object in space. It is visible to the naked eye as a fast-moving star that does not blink. You can fly the spaceship to it and follow it along its orbit.', 'Le plus grand objet construit par l\'homme dans l\'espace. On la voit à l\'œil nu comme une étoile qui se déplace vite, sans clignoter. Avec le vaisseau, vous pouvez la rejoindre et la suivre sur son orbite.', 'El mayor objeto humano en el espacio. Se ve a simple vista como una estrella rápida que no parpadea. Puedes volar con la nave hasta ella y seguirla en su órbita.', 'Das größte von Menschen gebaute Objekt im All. Mit bloßem Auge sieht sie aus wie ein schneller Stern, der nicht blinkt. Du kannst mit dem Raumschiff hinfliegen und ihr auf ihrer Bahn folgen.'),
     canFly: !!craftHelioKm('iss', state.time),
   };
 }
 
 function starDescription(T: number, R: number) {
-  const type = T > 25000 ? tx('blu e caldissima', 'blue and extremely hot', 'bleue et extrêmement chaude')
-    : T > 10000 ? tx('bianco-azzurra', 'blue-white', 'blanc-bleu')
-    : T > 7500 ? tx('bianca', 'white', 'blanche')
-    : T > 6000 ? tx('bianco-gialla', 'yellow-white', 'blanc-jaune')
-    : T > 5000 ? tx('gialla, come il Sole', 'yellow, like the Sun', 'jaune, comme le Soleil')
-    : T > 3700 ? tx('arancione', 'orange', 'orange')
-    : tx('rossa e relativamente fredda', 'red and relatively cool', 'rouge et relativement froide');
+  const type = T > 25000 ? tx('blu e caldissima', 'blue and extremely hot', 'bleue et extrêmement chaude', 'azul y extremadamente caliente', 'blau und extrem heiß')
+    : T > 10000 ? tx('bianco-azzurra', 'blue-white', 'blanc-bleu', 'blanquiazul', 'bläulich weiß')
+    : T > 7500 ? tx('bianca', 'white', 'blanche', 'blanca', 'weiß')
+    : T > 6000 ? tx('bianco-gialla', 'yellow-white', 'blanc-jaune', 'blanco-amarilla', 'gelblich weiß')
+    : T > 5000 ? tx('gialla, come il Sole', 'yellow, like the Sun', 'jaune, comme le Soleil', 'amarilla, como el Sol', 'gelb wie die Sonne')
+    : T > 3700 ? tx('arancione', 'orange', 'orange', 'naranja', 'orange')
+    : tx('rossa e relativamente fredda', 'red and relatively cool', 'rouge et relativement froide', 'roja y relativamente fría', 'rot und relativ kühl');
   const a = /^[aeiou]/i.test(type) ? 'an' : 'a';
-  if (R > 100) return tx(`È una supergigante ${type}.`, `It is ${a} ${type} supergiant.`, `C'est une supergéante ${type}.`);
-  if (R > 10) return tx(`È una gigante ${type}.`, `It is ${a} ${type} giant.`, `C'est une géante ${type}.`);
-  if (R < 0.6) return tx(`È una nana ${type}.`, `It is ${a} ${type} dwarf.`, `C'est une naine ${type}.`);
-  return tx(`È una stella ${type}, di dimensioni simili al Sole.`, `It is ${a} ${type} star, similar in size to the Sun.`, `C'est une étoile ${type}, de taille comparable au Soleil.`);
+  if (R > 100) return tx(`È una supergigante ${type}.`, `It is ${a} ${type} supergiant.`, `C'est une supergéante ${type}.`, `Es una supergigante ${type}.`, `Ein Überriese – ${type}.`);
+  if (R > 10) return tx(`È una gigante ${type}.`, `It is ${a} ${type} giant.`, `C'est une géante ${type}.`, `Es una gigante ${type}.`, `Ein Riesenstern – ${type}.`);
+  if (R < 0.6) return tx(`È una nana ${type}.`, `It is ${a} ${type} dwarf.`, `C'est une naine ${type}.`, `Es una enana ${type}.`, `Ein Zwergstern – ${type}.`);
+  return tx(`È una stella ${type}, di dimensioni simili al Sole.`, `It is ${a} ${type} star, similar in size to the Sun.`, `C'est une étoile ${type}, de taille comparable au Soleil.`, `Es una estrella ${type}, de tamaño parecido al Sol.`, `Ein Stern, etwa so groß wie die Sonne – ${type}.`);
 }

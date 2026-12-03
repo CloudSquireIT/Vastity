@@ -76,8 +76,8 @@ export function shownDist(full: number, radius: number) {
 }
 
 export function formatSpeed(v: number): string {
-  const light = tx('luce', 'light', 'lumière');
-  if (v < 1) return tx('Ferma', 'Stationary', 'À l\'arrêt');
+  const light = tx('luce', 'light', 'lumière', 'luz', 'Licht');
+  if (v < 1) return tx('Ferma', 'Stationary', 'À l\'arrêt', 'Detenida', 'Stillstand');
   if (v < 1000) return `${num(v, v < 10 ? 1 : 0)} km/s`;
   if (v < 0.01 * C_KMS) return `${num(Math.round(v))} km/s`;
   if (v < C_KMS * 0.99995) { const d = v / C_KMS > 0.99 ? 4 : 2; return `${num(v / C_KMS, d, d)} c`; }
@@ -93,11 +93,11 @@ export function formatDuration(s: number): string {
   if (!isFinite(s)) return '—';
   if (s < 60) return `${Math.round(s)} s`;
   if (s < 3600) return `${Math.round(s / 60)} min`;
-  if (s < 86400 * 2) return `${num(s / 3600, 1)} ${tx('ore', 'hours', 'heures')}`;
-  if (s < 86400 * 365 * 2) return `${Math.round(s / 86400)} ${tx('giorni', 'days', 'jours')}`;
+  if (s < 86400 * 2) return `${num(s / 3600, 1)} ${tx('ore', 'hours', 'heures', 'horas', 'Stunden')}`;
+  if (s < 86400 * 365 * 2) return `${Math.round(s / 86400)} ${tx('giorni', 'days', 'jours', 'días', 'Tage')}`;
   const y = s / (86400 * 365.25);
-  if (y < 1e6) return `${num(Math.round(y))} ${tx('anni', 'years', 'ans')}`;
-  return `${num(y / 1e6, 1)} ${tx('milioni di anni', 'million years', 'millions d\'années')}`;
+  if (y < 1e6) return `${num(Math.round(y))} ${tx('anni', 'years', 'ans', 'años', 'Jahre')}`;
+  return `${num(y / 1e6, 1)} ${tx('milioni di anni', 'million years', 'millions d\'années', 'millones de años', 'Millionen Jahre')}`;
 }
 
 export class ShipView {
@@ -414,7 +414,7 @@ export class ShipView {
     const pos = v3.add(c, v3.add(v3.scale(ngp, 26000 * PC_IN_KM), v3.scale(v3.norm(v3.scale(c, -1)), 12000 * PC_IN_KM)));
     this.placeAt(pos, c, v3.norm(v3.scale(c, -1)));
     this.target = null;
-    this.arrived = tx('Sopra la Via Lattea', 'Above the Milky Way', 'Au-dessus de la Voie lactée');
+    this.arrived = tx('Sopra la Via Lattea', 'Above the Milky Way', 'Au-dessus de la Voie lactée', 'Sobre la Vía Láctea', 'Über der Milchstraße');
   }
 
   lookAt(p: V3, up: V3 = [0, 0, 1]) {
@@ -1075,7 +1075,7 @@ export class ShipView {
       return false;
     };
     if (state.settings.labels) {
-      if (sunDist > 2000 * AU_IN_KM && sunDist < 30000 * PC_IN_KM) put(v3.scale(this.pos, -1), tx('Sole', 'Sun', 'Soleil'), 'pill star', true, { kind: 'body', id: 'sun' });
+      if (sunDist > 2000 * AU_IN_KM && sunDist < 30000 * PC_IN_KM) put(v3.scale(this.pos, -1), tx('Sole', 'Sun', 'Soleil', 'Sol', 'Sonne'), 'pill star', true, { kind: 'body', id: 'sun' });
       for (const p of this.planets) {
         const rel = v3.sub(p.pos, this.pos);
         const d = v3.len(rel);
@@ -1112,7 +1112,7 @@ export class ShipView {
       }
       if (sunDist > 3000 * PC_IN_KM) {
         const far = v3.len(v3.sub(GALACTIC_CENTER_PC as V3, obs)) > 40000;
-        put(v3.sub(GALACTIC_CENTER_PC as V3, obs), far ? tx('Via Lattea', 'Milky Way', 'Voie lactée') : tx('Centro galattico', 'Galactic centre', 'Centre galactique'), far ? 'pill' : 'dso', far, { kind: 'deep', id: 'milkyway' });
+        put(v3.sub(GALACTIC_CENTER_PC as V3, obs), far ? tx('Via Lattea', 'Milky Way', 'Voie lactée', 'Vía Láctea', 'Milchstraße') : tx('Centro galattico', 'Galactic centre', 'Centre galactique', 'Centro galáctico', 'Galaktisches Zentrum'), far ? 'pill' : 'dso', far, { kind: 'deep', id: 'milkyway' });
       }
       for (const m of messier) {
         if (!['M31', 'M33', 'M42', 'M45', 'M13', 'M44', 'M1', 'M8', 'M16'].includes(m.id) || deepForMessier(m.id)) continue;
@@ -1183,7 +1183,7 @@ export class ShipView {
   }
 
   telemetry(): Telemetry {
-    let nearest = tx('Sole', 'Sun', 'Soleil'), nd = v3.len(this.pos);
+    let nearest = tx('Sole', 'Sun', 'Soleil', 'Sol', 'Sonne'), nd = v3.len(this.pos);
     for (const p of this.planets) {
       const d = v3.len(v3.sub(p.pos, this.pos)) - p.info.radiusKm;
       if (d < nd) { nd = d; nearest = p.info.name; }
@@ -1207,7 +1207,7 @@ export class ShipView {
       }
     }
     const sd = v3.len(this.pos);
-    const where = sd < 50 * AU_IN_KM ? tx('Sistema Solare', 'Solar System', 'Système solaire') : sd < 0.5 * LY_IN_KM ? tx('Nube di Oort', 'Oort cloud', 'Nuage d\'Oort') : tx(`a ${formatDistanceKm(sd)} dal Sole`, `${formatDistanceKm(sd)} from the Sun`, `à ${formatDistanceKm(sd)} du Soleil`);
+    const where = sd < 50 * AU_IN_KM ? tx('Sistema Solare', 'Solar System', 'Système solaire', 'Sistema Solar', 'Sonnensystem') : sd < 0.5 * LY_IN_KM ? tx('Nube di Oort', 'Oort cloud', 'Nuage d\'Oort', 'Nube de Oort', 'Oortsche Wolke') : tx(`a ${formatDistanceKm(sd)} dal Sole`, `${formatDistanceKm(sd)} from the Sun`, `à ${formatDistanceKm(sd)} du Soleil`, `${formatDistanceKm(sd)} del Sol`, `${formatDistanceKm(sd)} von der Sonne`);
     if (nd > 0.3 * LY_IN_KM) nearest = '';
     return {
       speed: this.speed, beta, warp: this.speed / C_KMS, gamma: beta < 1 ? 1 / Math.sqrt(1 - beta * beta) : Infinity,

@@ -18,7 +18,7 @@ export function badgeUnlocked(b: Badge, secret = false) {
   const card = h('div', { class: 'badge-pop glass-pop' + (secret ? ' secret' : ''), role: 'status' },
     h('div', { class: 'bp-c' }, h('div', { class: 'bp-ring' }), coin),
     h('div', { class: 'bp-t' },
-      h('div', { class: 'bp-k' }, secret ? tx('Achievement segreto', 'Secret achievement', 'Succès secret') : tx('Nuovo badge', 'New badge', 'Nouveau badge')),
+      h('div', { class: 'bp-k' }, secret ? tx('Achievement segreto', 'Secret achievement', 'Succès secret', 'Logro secreto', 'Geheimer Erfolg') : tx('Nuovo badge', 'New badge', 'Nouveau badge', 'Nueva insignia', 'Neues Abzeichen')),
       h('div', { class: 'bp-n' }, b.name),
       h('div', { class: 'bp-d' }, b.desc)));
   // scintille dorate che esplodono dalla moneta
@@ -57,7 +57,7 @@ export function startShootingStars(canShow: () => boolean, onCaught: () => void)
       const x = W * (0.15 + Math.random() * 0.7), y = H * (0.08 + Math.random() * 0.35);
       const ang = (Math.random() < 0.5 ? 1 : -1) * (20 + Math.random() * 30);
       const len = 160 + Math.random() * 200;
-      const s = h('button', { class: 'shooting-star', 'aria-label': tx('Stella cadente', 'Shooting star', 'Étoile filante'),
+      const s = h('button', { class: 'shooting-star', 'aria-label': tx('Stella cadente', 'Shooting star', 'Étoile filante', 'Estrella fugaz', 'Sternschnuppe'),
         style: { left: `${x}px`, top: `${y}px`, '--ang': `${ang}deg`, '--len': `${len}px` } }, h('i', {}));
       let caught = false;
       s.addEventListener('pointerdown', (e) => {
@@ -92,7 +92,7 @@ export function animateIcon(btn: HTMLElement) {
 export function worldTransition(name: string, color: string, swap: () => void, land: () => void) {
   if (reducedMotion()) { swap(); land(); return; }
   const card = h('div', { class: 'world-travel' }, h('div', { class: 'wt-planet', style: { '--c': color } }),
-    h('div', { class: 'wt-k' }, tx('In viaggio verso', 'Travelling to', 'En route vers')), h('div', { class: 'wt-n' }, name));
+    h('div', { class: 'wt-k' }, tx('In viaggio verso', 'Travelling to', 'En route vers', 'Viajando a', 'Unterwegs nach')), h('div', { class: 'wt-n' }, name));
   layer.appendChild(card);
   document.body.classList.add('world-out');
   setTimeout(() => {

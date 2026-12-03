@@ -57,7 +57,7 @@ export async function initCloudSync() {
   try {
     const r = await CloudSync.get();
     cloud.available = r.available;
-    if (r.json) { try { if (applyRemote(JSON.parse(r.json))) bus.emit('toast', tx('Diario aggiornato da iCloud', 'Journal updated from iCloud', 'Journal mis à jour depuis iCloud')); } catch { /* */ } }
+    if (r.json) { try { if (applyRemote(JSON.parse(r.json))) bus.emit('toast', tx('Diario aggiornato da iCloud', 'Journal updated from iCloud', 'Journal mis à jour depuis iCloud', 'Diario actualizado desde iCloud', 'Tagebuch aus iCloud aktualisiert')); } catch { /* */ } }
     pushCloud();
     bus.on('progress-saved', pushCloud);
     CloudSync.addListener('change', (d) => { try { applyRemote(JSON.parse(d.json)); } catch { /* */ } }).catch(() => {});

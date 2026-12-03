@@ -2,6 +2,14 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.8.1
+
+- Spagnolo e tedesco: tutta l'interfaccia, le schede, i racconti, i tour, la macchina del tempo della luce, gli avvisi,
+  i nomi delle costellazioni, delle stelle, delle lune, dei mari e crateri lunari e degli oggetti del profondo cielo.
+  La lingua si sceglie in Impostazioni (o segue quella del telefono). Anche le richieste di permesso su iPhone,
+  le frasi di Siri, il widget e le scorciatoie Android sono tradotti.
+- Ricerca anche con i nomi spagnoli e tedeschi («Osa Mayor», «Großer Bär»).
+
 ## 0.8.0
 
 - Altri satelliti negli avvisi e in «Stanotte»: la stazione cinese Tiangong, il telescopio Hubble e i «treni» di

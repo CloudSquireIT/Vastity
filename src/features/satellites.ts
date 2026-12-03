@@ -56,19 +56,19 @@ export function otherSatPasses(from: Date, days = 3): SatPass[] {
   const add = (id: string, name: string, rec: SatRec | null, minAlt: number, extra: Partial<SatPass>) => {
     for (const p of satPasses(rec, from, days)) if (p.visible && p.maxAlt >= minAlt) out.push({ ...p, id: `${id}-${p.peak.getTime()}`, name, ...extra });
   };
-  add('tiangong', tx('Stazione spaziale Tiangong', 'Tiangong space station', 'Station spatiale Tiangong'), satrecById('tiangong'), 25, { craft: 'tiangong' });
-  add('hubble', tx('Telescopio Hubble', 'Hubble Space Telescope', 'Télescope Hubble'), satrecById('hubble'), 30, { craft: 'hubble' });
-  for (const t of trains) add(`starlink-${t.launch}`, tx('Treno di satelliti Starlink', 'Starlink satellite train', 'Train de satellites Starlink'), t.rec, 30, { train: true });
+  add('tiangong', tx('Stazione spaziale Tiangong', 'Tiangong space station', 'Station spatiale Tiangong', 'Estación espacial Tiangong', 'Raumstation Tiangong'), satrecById('tiangong'), 25, { craft: 'tiangong' });
+  add('hubble', tx('Telescopio Hubble', 'Hubble Space Telescope', 'Télescope Hubble', 'Telescopio espacial Hubble', 'Hubble-Weltraumteleskop'), satrecById('hubble'), 30, { craft: 'hubble' });
+  for (const t of trains) add(`starlink-${t.launch}`, tx('Treno di satelliti Starlink', 'Starlink satellite train', 'Train de satellites Starlink', 'Tren de satélites Starlink', 'Starlink-Satellitenzug'), t.rec, 30, { train: true });
   return out.sort((a, b) => a.start.getTime() - b.start.getTime());
 }
 
 export function satPassDesc(p: SatPass) {
   const a = azName(p.startAz), b = azName(p.endAz), h = Math.round(p.maxAlt);
   const min = Math.max(1, Math.round((p.end.getTime() - p.start.getTime()) / 60000));
-  const base = tx(`Da ${a} verso ${b}, alto fino a ${h}°, per circa ${min} minuti.`, `From ${a} to ${b}, up to ${h}° high, for about ${min} minutes.`, `De ${a} vers ${b}, jusqu'à ${h}° de hauteur, pendant environ ${min} minutes.`);
+  const base = tx(`Da ${a} verso ${b}, alto fino a ${h}°, per circa ${min} minuti.`, `From ${a} to ${b}, up to ${h}° high, for about ${min} minutes.`, `De ${a} vers ${b}, jusqu'à ${h}° de hauteur, pendant environ ${min} minutes.`, `De ${a} a ${b}, hasta ${h}° de altura, durante unos ${min} minutos.`, `Von ${a} nach ${b}, bis ${h}° hoch, etwa ${min} Minuten lang.`);
   return p.train
-    ? base + ' ' + tx('Una fila di puntini che si muovono insieme, visibile nei giorni dopo il lancio.', 'A line of dots moving together, visible in the days after launch.', 'Une file de points qui avancent ensemble, visible les jours suivant le lancement.')
+    ? base + ' ' + tx('Una fila di puntini che si muovono insieme, visibile nei giorni dopo il lancio.', 'A line of dots moving together, visible in the days after launch.', 'Une file de points qui avancent ensemble, visible les jours suivant le lancement.', 'Una fila de puntos que avanzan juntos, visible en los días posteriores al lanzamiento.', 'Eine Reihe von Punkten, die gemeinsam wandern, sichtbar in den Tagen nach dem Start.')
     : p.craft === 'hubble'
-      ? base + ' ' + tx('Debole (circa magnitudine 2): cercalo lontano dalle luci.', 'Faint (about magnitude 2): look for it away from lights.', 'Faible (magnitude 2 environ) : cherchez-le loin des lumières.')
-      : base + ' ' + tx('Brillante come le stelle più luminose.', 'As bright as the brightest stars.', 'Aussi brillante que les étoiles les plus lumineuses.');
+      ? base + ' ' + tx('Debole (circa magnitudine 2): cercalo lontano dalle luci.', 'Faint (about magnitude 2): look for it away from lights.', 'Faible (magnitude 2 environ) : cherchez-le loin des lumières.', 'Débil (magnitud 2 aprox.): búscalo lejos de las luces.', 'Lichtschwach (etwa 2 mag): abseits von Lichtern suchen.')
+      : base + ' ' + tx('Brillante come le stelle più luminose.', 'As bright as the brightest stars.', 'Aussi brillante que les étoiles les plus lumineuses.', 'Tan brillante como las estrellas más brillantes.', 'So hell wie die hellsten Sterne.');
 }

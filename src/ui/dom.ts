@@ -43,7 +43,7 @@ export function initSheet(root: HTMLElement) {
   sheetTitle = h('div', { class: 'sheet-title' });
   sheetBody = h('div', { class: 'sheet-body' });
   sheetEl = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'false' },
-    h('div', { class: 'sheet-head' }, h('div', { class: 'sheet-grip' }), sheetTitle, iconButton('close', tx('Chiudi', 'Close', 'Fermer'), () => closeSheet(), 'ibtn small')),
+    h('div', { class: 'sheet-head' }, h('div', { class: 'sheet-grip' }), sheetTitle, iconButton('close', tx('Chiudi', 'Close', 'Fermer', 'Cerrar', 'Schließen'), () => closeSheet(), 'ibtn small')),
     sheetBody,
   );
   root.appendChild(sheetEl);

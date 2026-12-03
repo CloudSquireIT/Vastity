@@ -429,13 +429,13 @@ export class SkyView {
   /** Descrizione della vista per i lettori di schermo: direzione, altezza e oggetti visibili. */
   describe(): string {
     const az = ((this.yaw / D2R) % 360 + 360) % 360, alt = Math.round(this.pitch / D2R);
-    const pts = [tx('nord', 'north', 'nord'), tx('nord-est', 'north-east', 'nord-est'), tx('est', 'east', 'est'), tx('sud-est', 'south-east', 'sud-est'),
-      tx('sud', 'south', 'sud'), tx('sud-ovest', 'south-west', 'sud-ouest'), tx('ovest', 'west', 'ouest'), tx('nord-ovest', 'north-west', 'nord-ouest')];
+    const pts = [tx('nord', 'north', 'nord', 'norte', 'Norden'), tx('nord-est', 'north-east', 'nord-est', 'noreste', 'Nordosten'), tx('est', 'east', 'est', 'este', 'Osten'), tx('sud-est', 'south-east', 'sud-est', 'sureste', 'Südosten'),
+      tx('sud', 'south', 'sud', 'sur', 'Süden'), tx('sud-ovest', 'south-west', 'sud-ouest', 'suroeste', 'Südwesten'), tx('ovest', 'west', 'ouest', 'oeste', 'Westen'), tx('nord-ovest', 'north-west', 'nord-ouest', 'noroeste', 'Nordwesten')];
     const dir = pts[Math.round(az / 45) % 8];
     const names = this.labels.visibleNames(8);
-    const where = alt > 80 ? tx('verso lo zenit', 'towards the zenith', 'vers le zénith')
-      : tx(`verso ${dir}, ${alt}° sopra l'orizzonte`, `towards the ${dir}, ${alt}° above the horizon`, `vers le ${dir}, ${alt}° au-dessus de l'horizon`);
-    return tx(`Cielo ${where}.`, `Sky ${where}.`, `Ciel ${where}.`) + (names.length ? ' ' + tx('Visibili: ', 'Visible: ', 'Visibles : ') + names.join(', ') + '.' : '');
+    const where = alt > 80 ? tx('verso lo zenit', 'towards the zenith', 'vers le zénith', 'hacia el cénit', 'Richtung Zenit')
+      : tx(`verso ${dir}, ${alt}° sopra l'orizzonte`, `towards the ${dir}, ${alt}° above the horizon`, `vers le ${dir}, ${alt}° au-dessus de l'horizon`, `hacia el ${dir}, ${alt}° sobre el horizonte`, `Richtung ${dir}, ${alt}° über dem Horizont`);
+    return tx(`Cielo ${where}.`, `Sky ${where}.`, `Ciel ${where}.`, `Cielo ${where}.`, `Himmel ${where}.`) + (names.length ? ' ' + tx('Visibili: ', 'Visible: ', 'Visibles : ', 'Visibles: ', 'Sichtbar: ') + names.join(', ') + '.' : '');
   }
 
   /** Allineamento manuale: l'utente ha centrato davvero `ref` nel mirino; la differenza tra dove
@@ -929,7 +929,7 @@ export class SkyView {
     };
     // punti cardinali
     if (this.groundOn() || this.ar) {
-      const card: [number, string][] = [[0, 'N'], [90, 'E'], [180, 'S'], [270, tx('O', 'W', 'O')]];
+      const card: [number, string][] = [[0, 'N'], [90, tx('E', 'E', 'E', 'E', 'O')], [180, 'S'], [270, tx('O', 'W', 'O', 'O', 'W')]];
       for (const [az, t] of card) {
         const h: V3 = [Math.sin(az * D2R), 0.0, -Math.cos(az * D2R)];
         const p = this.tmp.set(...h).multiplyScalar(1000).project(this.camera);
@@ -971,7 +971,7 @@ export class SkyView {
           if (d) put(d, smallName(b, SMALL_LOCAL), 'pill small' + (b.comet ? ' comet' : ''), true, r);
         }
       }
-      if (this.place.exo) put(v3.norm(v3.scale(this.frame.observerPc, -1)), tx('Sole ☉', 'Sun ☉', 'Soleil ☉'), 'body sun-far', true, { kind: 'body', id: 'sun' });
+      if (this.place.exo) put(v3.norm(v3.scale(this.frame.observerPc, -1)), tx('Sole ☉', 'Sun ☉', 'Soleil ☉', 'Sol ☉', 'Sonne ☉'), 'body sun-far', true, { kind: 'body', id: 'sun' });
       // di notte: tutto con la sua luce; di giorno: solo i nomi (tenui) degli oggetti più famosi, comunque toccabili
       const daytime = day >= 0.7;
       const dc = daytime ? ' day' : '';
@@ -1025,7 +1025,7 @@ export class SkyView {
       this.arrow.style.transform = `translate3d(${x}px, ${y}px, 0)`;
       (this.arrow.firstElementChild as HTMLElement).style.transform = `rotate(${ang}deg)`;
       const span = this.arrow.lastElementChild as HTMLElement;
-      const below = p.alt < 0 && this.groundOn() ? ' · ' + tx('sotto l\'orizzonte', 'below the horizon', 'sous l\'horizon') : '';
+      const below = p.alt < 0 && this.groundOn() ? ' · ' + tx('sotto l\'orizzonte', 'below the horizon', 'sous l\'horizon', 'bajo el horizonte', 'unter dem Horizont') : '';
       span.textContent = (sel.kind === 'iss' ? 'ISS' : '') + below;
     }
   }

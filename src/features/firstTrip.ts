@@ -9,14 +9,14 @@ import type { ObjRef } from './objects';
 
 interface Step { title: string; hint: string; done: (ev: string, r: ObjRef | null) => boolean }
 const STEPS: Step[] = [
-  { title: tx('Trova la Luna', 'Find the Moon', 'Trouvez la Lune'),
-    hint: tx('Tocca la lente e cerca «Luna», oppure trascina il cielo e toccala.', 'Tap the lens and search “Moon”, or drag the sky and tap it.', 'Touchez la loupe et cherchez « Lune », ou faites glisser le ciel et touchez-la.'),
+  { title: tx('Trova la Luna', 'Find the Moon', 'Trouvez la Lune', 'Encuentra la Luna', 'Finde den Mond'),
+    hint: tx('Tocca la lente e cerca «Luna», oppure trascina il cielo e toccala.', 'Tap the lens and search “Moon”, or drag the sky and tap it.', 'Touchez la loupe et cherchez « Lune », ou faites glisser le ciel et touchez-la.', 'Toca la lupa y busca «Luna», o arrastra el cielo y tócala.', 'Tippe auf die Lupe und suche „Mond“ oder zieh den Himmel und tippe ihn an.'),
     done: (ev, r) => ev === 'select' && r?.kind === 'body' && r.id === 'moon' },
-  { title: tx('Vola su Saturno', 'Fly to Saturn', 'Volez vers Saturne'),
-    hint: tx('Cerca «Saturno» e nella scheda tocca «Vola»: la navicella ti porta tra gli anelli.', 'Search “Saturn” and tap “Fly” on its card: the ship takes you to the rings.', 'Cherchez « Saturne » et touchez « Voler » sur sa fiche : le vaisseau vous emmène aux anneaux.'),
+  { title: tx('Vola su Saturno', 'Fly to Saturn', 'Volez vers Saturne', 'Vuela a Saturno', 'Flieg zum Saturn'),
+    hint: tx('Cerca «Saturno» e nella scheda tocca «Vola»: la navicella ti porta tra gli anelli.', 'Search “Saturn” and tap “Fly” on its card: the ship takes you to the rings.', 'Cherchez « Saturne » et touchez « Voler » sur sa fiche : le vaisseau vous emmène aux anneaux.', 'Busca «Saturno» y toca «Volar» en su ficha: la nave te lleva a los anillos.', 'Suche „Saturn“ und tippe auf seiner Karte auf „Fliegen“: Das Raumschiff bringt dich zu den Ringen.'),
     done: (ev, r) => ev === 'arrived' && r?.kind === 'body' && r.id === 'saturn' },
-  { title: tx('Esci dalla galassia', 'Leave the galaxy', 'Quittez la galaxie'),
-    hint: tx('Cerca «Via Lattea» e vola: la vedrai dall\'esterno, con tutte le sue braccia.', 'Search “Milky Way” and fly: you will see it from outside, arms and all.', 'Cherchez « Voie lactée » et volez : vous la verrez de l\'extérieur, avec tous ses bras.'),
+  { title: tx('Esci dalla galassia', 'Leave the galaxy', 'Quittez la galaxie', 'Sal de la galaxia', 'Verlasse die Galaxie'),
+    hint: tx('Cerca «Via Lattea» e vola: la vedrai dall\'esterno, con tutte le sue braccia.', 'Search “Milky Way” and fly: you will see it from outside, arms and all.', 'Cherchez « Voie lactée » et volez : vous la verrez de l\'extérieur, avec tous ses bras.', 'Busca «Vía Láctea» y vuela: la verás desde fuera, con todos sus brazos.', 'Suche „Milchstraße“ und flieg los: Du siehst sie von außen, mit allen Armen.'),
     done: (ev, r) => ev === 'arrived' && r?.kind === 'deep' && r.id === 'milkyway' },
 ];
 
@@ -29,10 +29,10 @@ export function startFirstTrip(root: HTMLElement) {
     if (i >= STEPS.length) { card.classList.add('out'); setTimeout(() => card.remove(), 600); return; }
     const s = STEPS[i];
     card.replaceChildren(
-      h('div', { class: 'trip-k' }, tx('Primo viaggio', 'First voyage', 'Premier voyage'), h('span', { class: 'trip-dots' }, ...STEPS.map((_, j) => h('i', { class: j < i ? 'ok' : j === i ? 'now' : '' })))),
+      h('div', { class: 'trip-k' }, tx('Primo viaggio', 'First voyage', 'Premier voyage', 'Primer viaje', 'Erste Reise'), h('span', { class: 'trip-dots' }, ...STEPS.map((_, j) => h('i', { class: j < i ? 'ok' : j === i ? 'now' : '' })))),
       h('div', { class: 'trip-t' }, s.title),
       h('div', { class: 'trip-h' }, s.hint),
-      h('button', { class: 'trip-x', 'aria-label': tx('Chiudi', 'Close', 'Fermer'), onclick: () => { state.settings.firstTrip = STEPS.length; saveSettings(); render(); } }, '×'));
+      h('button', { class: 'trip-x', 'aria-label': tx('Chiudi', 'Close', 'Fermer', 'Cerrar', 'Schließen'), onclick: () => { state.settings.firstTrip = STEPS.length; saveSettings(); render(); } }, '×'));
     if (pulse) { card.classList.remove('pulse'); void card.offsetWidth; card.classList.add('pulse'); }
   };
   const on = (ev: string) => (r: ObjRef | null) => {

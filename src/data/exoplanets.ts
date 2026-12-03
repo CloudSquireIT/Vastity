@@ -39,29 +39,29 @@ export function classify(R: number, T: number): ExoClass {
 }
 
 export const EXO_CLASS_NAME = (c: ExoClass) => ({
-  hotjupiter: tx('Gioviano caldo', 'Hot Jupiter', 'Jupiter chaud'),
-  warmjupiter: tx('Gigante gassoso tiepido', 'Warm gas giant', 'Géante gazeuse tiède'),
-  coldjupiter: tx('Gigante gassoso freddo', 'Cold gas giant', 'Géante gazeuse froide'),
-  hotneptune: tx('Nettuniano caldo', 'Hot Neptune', 'Neptune chaud'),
-  neptune: tx('Mini-Nettuno', 'Mini-Neptune', 'Mini-Neptune'),
-  lava: tx('Mondo di lava', 'Lava world', 'Monde de lave'),
-  desert: tx('Super-Terra rovente', 'Scorching super-Earth', 'Super-Terre brûlante'),
-  temperate: tx('Pianeta roccioso temperato', 'Temperate rocky planet', 'Planète rocheuse tempérée'),
-  ocean: tx('Possibile mondo oceanico', 'Possible ocean world', 'Monde océan possible'),
-  ice: tx('Mondo ghiacciato', 'Icy world', 'Monde glacé'),
+  hotjupiter: tx('Gioviano caldo', 'Hot Jupiter', 'Jupiter chaud', 'Júpiter caliente', 'Heißer Jupiter'),
+  warmjupiter: tx('Gigante gassoso tiepido', 'Warm gas giant', 'Géante gazeuse tiède', 'Gigante gaseoso templado', 'Warmer Gasriese'),
+  coldjupiter: tx('Gigante gassoso freddo', 'Cold gas giant', 'Géante gazeuse froide', 'Gigante gaseoso frío', 'Kalter Gasriese'),
+  hotneptune: tx('Nettuniano caldo', 'Hot Neptune', 'Neptune chaud', 'Neptuno caliente', 'Heißer Neptun'),
+  neptune: tx('Mini-Nettuno', 'Mini-Neptune', 'Mini-Neptune', 'Mini-Neptuno', 'Mini-Neptun'),
+  lava: tx('Mondo di lava', 'Lava world', 'Monde de lave', 'Mundo de lava', 'Lavawelt'),
+  desert: tx('Super-Terra rovente', 'Scorching super-Earth', 'Super-Terre brûlante', 'Supertierra abrasadora', 'Glühend heiße Supererde'),
+  temperate: tx('Pianeta roccioso temperato', 'Temperate rocky planet', 'Planète rocheuse tempérée', 'Planeta rocoso templado', 'Gemäßigter Gesteinsplanet'),
+  ocean: tx('Possibile mondo oceanico', 'Possible ocean world', 'Monde océan possible', 'Posible mundo oceánico', 'Mögliche Ozeanwelt'),
+  ice: tx('Mondo ghiacciato', 'Icy world', 'Monde glacé', 'Mundo helado', 'Eiswelt'),
 })[c];
 
 export const EXO_CLASS_DESC = (c: ExoClass) => ({
-  hotjupiter: tx('Un gigante gassoso così vicino alla sua stella da superare i 1000 °C: il lato diurno brilla di rosso.', 'A gas giant so close to its star that it exceeds 1,000 °C: its day side glows red.', 'Une géante gazeuse si proche de son étoile qu\'elle dépasse 1 000 °C : sa face diurne rougeoie.'),
-  warmjupiter: tx('Un gigante gassoso con nubi di vapori e sali, più caldo di Giove.', 'A gas giant with clouds of vapours and salts, warmer than Jupiter.', 'Une géante gazeuse aux nuages de vapeurs et de sels, plus chaude que Jupiter.'),
-  coldjupiter: tx('Un gigante gassoso lontano dalla sua stella, con bande di nubi come Giove.', 'A gas giant far from its star, with cloud bands like Jupiter.', 'Une géante gazeuse loin de son étoile, avec des bandes nuageuses comme Jupiter.'),
-  hotneptune: tx('Un pianeta di gas e ghiacci molto caldo, la cui atmosfera evapora lentamente.', 'A very hot world of gas and ices whose atmosphere slowly evaporates.', 'Un monde de gaz et de glaces très chaud dont l\'atmosphère s\'évapore lentement.'),
-  neptune: tx('Più piccolo di Nettuno ma con un\'atmosfera densa: il tipo di pianeta più comune nella galassia, assente nel Sistema Solare.', 'Smaller than Neptune but with a thick atmosphere: the most common kind of planet in the galaxy, missing from the Solar System.', 'Plus petit que Neptune mais avec une atmosphère dense : le type de planète le plus courant, absent du Système solaire.'),
-  lava: tx('Un pianeta roccioso così caldo che la superficie è probabilmente un oceano di magma.', 'A rocky planet so hot that its surface is probably an ocean of magma.', 'Une planète rocheuse si chaude que sa surface est sans doute un océan de magma.'),
-  desert: tx('Una roccia arroventata, troppo calda per l\'acqua liquida.', 'A scorching rock, too hot for liquid water.', 'Une roche brûlante, trop chaude pour l\'eau liquide.'),
-  temperate: tx('Un pianeta roccioso a una temperatura che potrebbe permettere acqua liquida.', 'A rocky planet at a temperature that could allow liquid water.', 'Une planète rocheuse à une température qui pourrait permettre l\'eau liquide.'),
-  ocean: tx('Più grande della Terra e temperato: potrebbe essere coperto da un oceano profondo.', 'Larger than Earth and temperate: it could be covered by a deep ocean.', 'Plus grande que la Terre et tempérée : elle pourrait être couverte d\'un océan profond.'),
-  ice: tx('Un mondo freddissimo, coperto di ghiacci.', 'A frigid world covered in ice.', 'Un monde glacial couvert de glaces.'),
+  hotjupiter: tx('Un gigante gassoso così vicino alla sua stella da superare i 1000 °C: il lato diurno brilla di rosso.', 'A gas giant so close to its star that it exceeds 1,000 °C: its day side glows red.', 'Une géante gazeuse si proche de son étoile qu\'elle dépasse 1 000 °C : sa face diurne rougeoie.', 'Un gigante gaseoso tan cerca de su estrella que supera los 1000 °C: su cara diurna brilla en rojo.', 'Ein Gasriese so nah an seinem Stern, dass er über 1.000 °C heiß ist: Seine Tagseite glüht rot.'),
+  warmjupiter: tx('Un gigante gassoso con nubi di vapori e sali, più caldo di Giove.', 'A gas giant with clouds of vapours and salts, warmer than Jupiter.', 'Une géante gazeuse aux nuages de vapeurs et de sels, plus chaude que Jupiter.', 'Un gigante gaseoso con nubes de vapores y sales, más caliente que Júpiter.', 'Ein Gasriese mit Wolken aus Dämpfen und Salzen, wärmer als Jupiter.'),
+  coldjupiter: tx('Un gigante gassoso lontano dalla sua stella, con bande di nubi come Giove.', 'A gas giant far from its star, with cloud bands like Jupiter.', 'Une géante gazeuse loin de son étoile, avec des bandes nuageuses comme Jupiter.', 'Un gigante gaseoso lejos de su estrella, con bandas de nubes como Júpiter.', 'Ein Gasriese fern von seinem Stern, mit Wolkenbändern wie Jupiter.'),
+  hotneptune: tx('Un pianeta di gas e ghiacci molto caldo, la cui atmosfera evapora lentamente.', 'A very hot world of gas and ices whose atmosphere slowly evaporates.', 'Un monde de gaz et de glaces très chaud dont l\'atmosphère s\'évapore lentement.', 'Un mundo muy caliente de gas y hielos cuya atmósfera se evapora lentamente.', 'Eine sehr heiße Welt aus Gas und Eis, deren Atmosphäre langsam verdampft.'),
+  neptune: tx('Più piccolo di Nettuno ma con un\'atmosfera densa: il tipo di pianeta più comune nella galassia, assente nel Sistema Solare.', 'Smaller than Neptune but with a thick atmosphere: the most common kind of planet in the galaxy, missing from the Solar System.', 'Plus petit que Neptune mais avec une atmosphère dense : le type de planète le plus courant, absent du Système solaire.', 'Más pequeño que Neptuno pero con una atmósfera densa: el tipo de planeta más común de la galaxia, ausente en el Sistema Solar.', 'Kleiner als Neptun, aber mit dichter Atmosphäre: die häufigste Planetenart der Galaxie – im Sonnensystem gibt es keinen.'),
+  lava: tx('Un pianeta roccioso così caldo che la superficie è probabilmente un oceano di magma.', 'A rocky planet so hot that its surface is probably an ocean of magma.', 'Une planète rocheuse si chaude que sa surface est sans doute un océan de magma.', 'Un planeta rocoso tan caliente que su superficie es probablemente un océano de magma.', 'Ein Gesteinsplanet, so heiß, dass seine Oberfläche wohl ein Magmaozean ist.'),
+  desert: tx('Una roccia arroventata, troppo calda per l\'acqua liquida.', 'A scorching rock, too hot for liquid water.', 'Une roche brûlante, trop chaude pour l\'eau liquide.', 'Una roca abrasadora, demasiado caliente para el agua líquida.', 'Ein glühend heißer Fels, zu heiß für flüssiges Wasser.'),
+  temperate: tx('Un pianeta roccioso a una temperatura che potrebbe permettere acqua liquida.', 'A rocky planet at a temperature that could allow liquid water.', 'Une planète rocheuse à une température qui pourrait permettre l\'eau liquide.', 'Un planeta rocoso a una temperatura que podría permitir agua líquida.', 'Ein Gesteinsplanet mit einer Temperatur, die flüssiges Wasser erlauben könnte.'),
+  ocean: tx('Più grande della Terra e temperato: potrebbe essere coperto da un oceano profondo.', 'Larger than Earth and temperate: it could be covered by a deep ocean.', 'Plus grande que la Terre et tempérée : elle pourrait être couverte d\'un océan profond.', 'Más grande que la Tierra y templado: podría estar cubierto por un océano profundo.', 'Größer als die Erde und gemäßigt: Er könnte von einem tiefen Ozean bedeckt sein.'),
+  ice: tx('Un mondo freddissimo, coperto di ghiacci.', 'A frigid world covered in ice.', 'Un monde glacial couvert de glaces.', 'Un mundo gélido cubierto de hielo.', 'Eine eisige Welt, mit Eis bedeckt.'),
 })[c];
 
 const PC_IN_AU = 206264.806;

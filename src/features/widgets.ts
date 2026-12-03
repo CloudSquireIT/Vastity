@@ -13,9 +13,9 @@ export const EVENT_SYMBOL: Record<string, string> = {
   planets: 'globe', moon: 'moon.stars', eclipses: 'circle.lefthalf.filled',
 };
 export const ISLAND_LABELS = () => ({
-  startsIn: tx('Inizia tra', 'Starts in', 'Commence dans'),
-  liveNow: tx('In corso', 'Happening now', 'En cours'),
-  finished: tx('Concluso', 'Finished', 'Terminé'),
+  startsIn: tx('Inizia tra', 'Starts in', 'Commence dans', 'Empieza en', 'Beginnt in'),
+  liveNow: tx('In corso', 'Happening now', 'En cours', 'En curso', 'Läuft gerade'),
+  finished: tx('Concluso', 'Finished', 'Terminé', 'Terminado', 'Beendet'),
 });
 export const eventEnd = (e: SkyEvent) => e.end ?? new Date(e.date.getTime() + (e.type === 'meteors' ? 3 : 1) * 3600e3);
 
@@ -35,14 +35,14 @@ export async function updateWidgets(events: SkyEvent[], force = false) {
       moonPhase: t.moon.phase, moonIllum: Math.round(t.moon.illum * 100),
       next: next ? { title: next.title, detail: next.desc, at: next.date.getTime(), end: eventEnd(next).getTime(), symbol: EVENT_SYMBOL[next.type] ?? 'sparkles' } : null,
       iss: iss ? {
-        title: tx('Passaggio della ISS', 'ISS pass', 'Passage de l\'ISS'),
-        detail: tx(`da ${azName(iss.startAz)} a ${azName(iss.endAz)} · max ${Math.round(iss.maxAlt)}°`, `from ${azName(iss.startAz)} to ${azName(iss.endAz)} · max ${Math.round(iss.maxAlt)}°`, `de ${azName(iss.startAz)} à ${azName(iss.endAz)} · max ${Math.round(iss.maxAlt)}°`),
+        title: tx('Passaggio della ISS', 'ISS pass', 'Passage de l\'ISS', 'Paso de la ISS', 'ISS-Überflug'),
+        detail: tx(`da ${azName(iss.startAz)} a ${azName(iss.endAz)} · max ${Math.round(iss.maxAlt)}°`, `from ${azName(iss.startAz)} to ${azName(iss.endAz)} · max ${Math.round(iss.maxAlt)}°`, `de ${azName(iss.startAz)} à ${azName(iss.endAz)} · max ${Math.round(iss.maxAlt)}°`, `de ${azName(iss.startAz)} a ${azName(iss.endAz)} · máx. ${Math.round(iss.maxAlt)}°`, `von ${azName(iss.startAz)} nach ${azName(iss.endAz)} · max. ${Math.round(iss.maxAlt)}°`),
         at: iss.start.getTime(), end: iss.end.getTime(), symbol: EVENT_SYMBOL.iss,
       } : null,
       labels: {
-        tonight: tx('Stanotte', 'Tonight', 'Cette nuit'), next: tx('Prossimo', 'Next', 'Prochain'), iss: 'ISS',
-        open: tx('Apri Vastity', 'Open Vastity', 'Ouvrir Vastity'), moon: tx('Luna', 'Moon', 'Lune'),
-        best: tx('Ora migliore', 'Best time', 'Meilleure heure'), now: tx('In corso', 'Happening now', 'En cours'),
+        tonight: tx('Stanotte', 'Tonight', 'Cette nuit', 'Esta noche', 'Heute Nacht'), next: tx('Prossimo', 'Next', 'Prochain', 'Próximo', 'Nächstes'), iss: 'ISS',
+        open: tx('Apri Vastity', 'Open Vastity', 'Ouvrir Vastity', 'Abrir Vastity', 'Vastity öffnen'), moon: tx('Luna', 'Moon', 'Lune', 'Luna', 'Mond'),
+        best: tx('Ora migliore', 'Best time', 'Meilleure heure', 'Mejor momento', 'Beste Zeit'), now: tx('In corso', 'Happening now', 'En cours', 'En curso', 'Läuft gerade'),
       },
     };
     await Widgets.update({ json: JSON.stringify(data) });

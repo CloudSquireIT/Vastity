@@ -38,7 +38,7 @@ async function getJSON(url: string, signal?: AbortSignal) {
   return r.json();
 }
 
-const photonLang = () => (lang === 'en' || lang === 'fr' || lang === 'it' ? lang : 'default');
+const photonLang = () => (lang === 'en' || lang === 'fr' || lang === 'it' || lang === 'de' ? lang : 'default');
 
 function fromPhoton(f: any): PlaceResult | null {
   const p = f?.properties, c = f?.geometry?.coordinates;

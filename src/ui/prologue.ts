@@ -57,12 +57,12 @@ export function startPrologue(o: {
   const { ship, sky } = o;
   const place = state.location.name;
   const caps: Caption[] = [
-    { at: 0.6, k: tx('Due milioni di anni luce da casa', 'Two million light years from home', 'À deux millions d\'années-lumière de chez vous'), n: tx('Il Gruppo Locale', 'The Local Group', 'Le Groupe local') },
-    { at: 6.4, k: tx('Duecento miliardi di stelle. Una è la nostra.', 'Two hundred billion stars. One of them is ours.', 'Deux cents milliards d\'étoiles. L\'une d\'elles est la nôtre.'), n: tx('La Via Lattea', 'The Milky Way', 'La Voie lactée') },
-    { at: 15.2, k: tx('Otto pianeti attorno a una stella', 'Eight planets around one star', 'Huit planètes autour d\'une étoile'), n: tx('Il Sistema Solare', 'The Solar System', 'Le Système solaire') },
-    { at: 19.6, k: tx('Ogni secondo trasforma 4 milioni di tonnellate di materia in luce', 'Every second it turns 4 million tonnes of matter into light', 'Chaque seconde, il transforme 4 millions de tonnes de matière en lumière'), n: tx('Il Sole', 'The Sun', 'Le Soleil') },
-    { at: 27.6, k: tx('Un puntino azzurro, il nostro', 'A pale blue dot, our own', 'Un point bleu pâle, le nôtre'), n: tx('La Terra', 'Earth', 'La Terre') },
-    { at: 31.2, k: place ? `${place} · ${tx('adesso', 'right now', 'maintenant')}` : tx('adesso', 'right now', 'maintenant'), n: tx('Ecco il tuo cielo', 'This is your sky', 'Voici votre ciel') },
+    { at: 0.6, k: tx('Due milioni di anni luce da casa', 'Two million light years from home', 'À deux millions d\'années-lumière de chez vous', 'A dos millones de años luz de casa', 'Zwei Millionen Lichtjahre von zu Hause'), n: tx('Il Gruppo Locale', 'The Local Group', 'Le Groupe local', 'El Grupo Local', 'Die Lokale Gruppe') },
+    { at: 6.4, k: tx('Duecento miliardi di stelle. Una è la nostra.', 'Two hundred billion stars. One of them is ours.', 'Deux cents milliards d\'étoiles. L\'une d\'elles est la nôtre.', 'Doscientos mil millones de estrellas. Una de ellas es la nuestra.', 'Zweihundert Milliarden Sterne. Einer davon ist unserer.'), n: tx('La Via Lattea', 'The Milky Way', 'La Voie lactée', 'La Vía Láctea', 'Die Milchstraße') },
+    { at: 15.2, k: tx('Otto pianeti attorno a una stella', 'Eight planets around one star', 'Huit planètes autour d\'une étoile', 'Ocho planetas alrededor de una estrella', 'Acht Planeten um einen Stern'), n: tx('Il Sistema Solare', 'The Solar System', 'Le Système solaire', 'El Sistema Solar', 'Das Sonnensystem') },
+    { at: 19.6, k: tx('Ogni secondo trasforma 4 milioni di tonnellate di materia in luce', 'Every second it turns 4 million tonnes of matter into light', 'Chaque seconde, il transforme 4 millions de tonnes de matière en lumière', 'Cada segundo convierte 4 millones de toneladas de materia en luz', 'Jede Sekunde verwandelt sie 4 Millionen Tonnen Materie in Licht'), n: tx('Il Sole', 'The Sun', 'Le Soleil', 'El Sol', 'Die Sonne') },
+    { at: 27.6, k: tx('Un puntino azzurro, il nostro', 'A pale blue dot, our own', 'Un point bleu pâle, le nôtre', 'Un punto azul pálido, el nuestro', 'Ein blassblauer Punkt, unserer'), n: tx('La Terra', 'Earth', 'La Terre', 'Tierra', 'Erde') },
+    { at: 31.2, k: place ? `${place} · ${tx('adesso', 'right now', 'maintenant', 'ahora mismo', 'genau jetzt')}` : tx('adesso', 'right now', 'maintenant', 'ahora mismo', 'genau jetzt'), n: tx('Ecco il tuo cielo', 'This is your sky', 'Voici votre ciel', 'Este es tu cielo', 'Das ist dein Himmel') },
   ];
 
   // geometria: tutto in km eliocentrici EQJ
@@ -92,7 +92,7 @@ export function startPrologue(o: {
   let finished = false;
   const layer = h('div', { class: 'prologue' });
   const capEl = h('div', { class: 'pro-cap' });
-  const skipBtn = h('button', { class: 'pro-skip', onclick: (e: Event) => { e.stopPropagation(); skip(); } }, tx('Salta', 'Skip', 'Passer'), ' ›');
+  const skipBtn = h('button', { class: 'pro-skip', onclick: (e: Event) => { e.stopPropagation(); skip(); } }, tx('Salta', 'Skip', 'Passer', 'Saltar', 'Überspringen'), ' ›');
   const bar = h('div', { class: 'pro-bar' }, h('i', {}));
   layer.append(capEl, bar, skipBtn);
   // blocca i gesti sulla scena (la navicella non deve girare durante l'apertura)

@@ -141,7 +141,7 @@ export const native = {
   /** Avvia il conto alla rovescia nella Dynamic Island (sostituisce quello precedente). */
   async startLiveActivity(spec: LiveActivitySpec, labels: { startsIn: string; liveNow: string; finished: string }): Promise<boolean> {
     if (!(await this.liveActivityAvailable())) return false;
-    try { await LiveActivity.start({ ...spec, ...labels, channel: tx('Conto alla rovescia', 'Countdown', 'Compte à rebours') }); return true; } catch { return false; }
+    try { await LiveActivity.start({ ...spec, ...labels, channel: tx('Conto alla rovescia', 'Countdown', 'Compte à rebours', 'Cuenta atrás', 'Countdown') }); return true; } catch { return false; }
   },
   async endLiveActivity() { if (isNative) await LiveActivity.end().catch(() => {}); },
 

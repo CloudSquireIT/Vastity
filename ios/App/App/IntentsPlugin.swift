@@ -107,14 +107,14 @@ struct NextEventIntent: AppIntent {
         guard let s = UserDefaults(suiteName: WidgetsPlugin.group)?.string(forKey: "tonight"),
               let d = s.data(using: .utf8),
               let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else {
-            return .result(dialog: IntentDialog(stringLiteral: lang == "it" ? "Apri Vastity una volta per calcolare il cielo." : lang == "fr" ? "Ouvrez Vastity une fois pour calculer le ciel." : "Open Vastity once to work out the sky."))
+            return .result(dialog: IntentDialog(stringLiteral: lang == "it" ? "Apri Vastity una volta per calcolare il cielo." : lang == "fr" ? "Ouvrez Vastity une fois pour calculer le ciel." : lang == "es" ? "Abre Vastity una vez para calcular el cielo." : lang == "de" ? "Öffne Vastity einmal, um den Himmel zu berechnen." : "Open Vastity once to work out the sky."))
         }
         let now = Date().timeIntervalSince1970 * 1000
         let events = [o["iss"], o["next"]].compactMap { $0 as? [String: Any] }.filter { (($0["end"] as? Double) ?? 0) > now }
             .sorted { (($0["at"] as? Double) ?? 0) < (($1["at"] as? Double) ?? 0) }
         let score = o["score"] as? Int ?? 0
         guard let e = events.first, let at = e["at"] as? Double, let title = e["title"] as? String else {
-            return .result(dialog: IntentDialog(stringLiteral: lang == "it" ? "Stanotte: \(score) su 100. Nessun evento in arrivo." : lang == "fr" ? "Cette nuit : \(score) sur 100. Aucun événement à venir." : "Tonight: \(score) out of 100. No upcoming events."))
+            return .result(dialog: IntentDialog(stringLiteral: lang == "it" ? "Stanotte: \(score) su 100. Nessun evento in arrivo." : lang == "fr" ? "Cette nuit : \(score) sur 100. Aucun événement à venir." : lang == "es" ? "Esta noche: \(score) sobre 100. No hay eventos próximos." : lang == "de" ? "Heute Nacht: \(score) von 100. Keine anstehenden Ereignisse." : "Tonight: \(score) out of 100. No upcoming events."))
         }
         let f = DateFormatter()
         f.locale = Locale(identifier: Locale.preferredLanguages.first ?? "en")
@@ -134,6 +134,8 @@ struct VastityShortcuts: AppShortcutsProvider {
             "Tonight's sky in \(.applicationName)",
             "Com'è il cielo stasera con \(.applicationName)",
             "Le ciel de ce soir avec \(.applicationName)",
+            "El cielo de esta noche en \(.applicationName)",
+            "Der Himmel heute Nacht in \(.applicationName)",
         ], shortTitle: "Tonight", systemImageName: "moon.stars")
         AppShortcut(intent: NextEventIntent(), phrases: [
             "Next sky event in \(.applicationName)",
@@ -141,11 +143,17 @@ struct VastityShortcuts: AppShortcutsProvider {
             "Prossimo evento del cielo con \(.applicationName)",
             "Quando passa la ISS con \(.applicationName)",
             "Prochain événement du ciel avec \(.applicationName)",
+            "Próximo evento del cielo en \(.applicationName)",
+            "Cuándo pasa la ISS con \(.applicationName)",
+            "Nächstes Himmelsereignis in \(.applicationName)",
+            "Wann kommt die ISS mit \(.applicationName)",
         ], shortTitle: "Next event", systemImageName: "sparkles")
         AppShortcut(intent: SearchSkyIntent(), phrases: [
             "Find in the sky with \(.applicationName)",
             "Cerca nel cielo con \(.applicationName)",
             "Chercher dans le ciel avec \(.applicationName)",
+            "Buscar en el cielo con \(.applicationName)",
+            "Am Himmel suchen mit \(.applicationName)",
         ], shortTitle: "Find", systemImageName: "magnifyingglass")
     }
 }

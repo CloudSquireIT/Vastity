@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="widget_name">Heute Nacht</string>
+    <string name="widget_desc">Die Bewertung der Nacht, der Mond und das nächste Himmelsereignis.</string>
+    <string name="sc_tonight">Heute Nacht</string>
+    <string name="sc_tonight_long">Lohnt sich die Nacht?</string>
+    <string name="sc_search">Am Himmel suchen</string>
+    <string name="sc_alerts">Himmelshinweise</string>
+</resources>

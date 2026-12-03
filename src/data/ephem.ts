@@ -22,29 +22,33 @@ export interface Craft {
 }
 
 export const CRAFT: Craft[] = [
-  { id: 'iss', name: tx('Stazione Spaziale Internazionale', 'International Space Station', 'Station spatiale internationale'), kind: 'leo', sizeKm: 0.109, catnr: 25544,
-    desc: tx('Il laboratorio orbitante abitato dal 2000: gira intorno alla Terra in 92 minuti a 420 km di quota.', 'The orbiting laboratory inhabited since 2000: it circles Earth every 92 minutes, 420 km up.', 'Le laboratoire orbital habité depuis 2000 : il fait le tour de la Terre en 92 minutes, à 420 km d\'altitude.') },
+  { id: 'iss', name: tx('Stazione Spaziale Internazionale', 'International Space Station', 'Station spatiale internationale', 'Estación Espacial Internacional', 'Internationale Raumstation'), kind: 'leo', sizeKm: 0.109, catnr: 25544,
+    desc: tx('Il laboratorio orbitante abitato dal 2000: gira intorno alla Terra in 92 minuti a 420 km di quota.', 'The orbiting laboratory inhabited since 2000: it circles Earth every 92 minutes, 420 km up.', 'Le laboratoire orbital habité depuis 2000 : il fait le tour de la Terre en 92 minutes, à 420 km d\'altitude.', 'El laboratorio orbital habitado desde 2000: da la vuelta a la Tierra cada 92 minutos, a 420 km de altura.', 'Das seit 2000 bewohnte Labor im Orbit: Es umrundet die Erde alle 92 Minuten in 420 km Höhe.') },
   { id: 'tiangong', name: 'Tiangong', kind: 'leo', sizeKm: 0.055, catnr: 48274,
-    desc: tx('La stazione spaziale cinese, abitata dal 2021, in orbita a circa 390 km.', 'The Chinese space station, inhabited since 2021, orbiting about 390 km up.', 'La station spatiale chinoise, habitée depuis 2021, en orbite à environ 390 km.') },
-  { id: 'hubble', name: tx('Telescopio Hubble', 'Hubble Space Telescope', 'Télescope Hubble'), kind: 'leo', sizeKm: 0.0132, catnr: 20580,
-    desc: tx('In orbita dal 1990 a circa 530 km: ha misurato l\'età dell\'universo e fotografato galassie lontanissime.', 'In orbit since 1990, about 530 km up: it measured the age of the universe and imaged extremely distant galaxies.', 'En orbite depuis 1990 à environ 530 km : il a mesuré l\'âge de l\'univers et photographié des galaxies très lointaines.') },
-  { id: 'jwst', name: tx('Telescopio James Webb', 'James Webb Space Telescope', 'Télescope James Webb'), kind: 'deep', sizeKm: 0.021,
-    desc: tx('Il più grande telescopio spaziale, a 1,5 milioni di km dalla Terra nel punto L2, dietro uno scudo grande come un campo da tennis.', 'The largest space telescope, 1.5 million km from Earth at L2, behind a sunshield the size of a tennis court.', 'Le plus grand télescope spatial, à 1,5 million de km de la Terre au point L2, derrière un pare-soleil grand comme un court de tennis.') },
+    desc: tx('La stazione spaziale cinese, abitata dal 2021, in orbita a circa 390 km.', 'The Chinese space station, inhabited since 2021, orbiting about 390 km up.', 'La station spatiale chinoise, habitée depuis 2021, en orbite à environ 390 km.', 'La estación espacial china, habitada desde 2021, en órbita a unos 390 km.', 'Die chinesische Raumstation, seit 2021 bewohnt, in etwa 390 km Höhe.') },
+  { id: 'hubble', name: tx('Telescopio Hubble', 'Hubble Space Telescope', 'Télescope Hubble', 'Telescopio espacial Hubble', 'Hubble-Weltraumteleskop'), kind: 'leo', sizeKm: 0.0132, catnr: 20580,
+    desc: tx('In orbita dal 1990 a circa 530 km: ha misurato l\'età dell\'universo e fotografato galassie lontanissime.', 'In orbit since 1990, about 530 km up: it measured the age of the universe and imaged extremely distant galaxies.', 'En orbite depuis 1990 à environ 530 km : il a mesuré l\'âge de l\'univers et photographié des galaxies très lointaines.', 'En órbita desde 1990, a unos 530 km: midió la edad del universo y fotografió galaxias lejanísimas.', 'Seit 1990 in etwa 530 km Höhe: Es bestimmte das Alter des Universums und fotografierte extrem ferne Galaxien.') },
+  { id: 'jwst', name: tx('Telescopio James Webb', 'James Webb Space Telescope', 'Télescope James Webb', 'Telescopio espacial James Webb', 'James-Webb-Weltraumteleskop'), kind: 'deep', sizeKm: 0.021,
+    desc: tx('Il più grande telescopio spaziale, a 1,5 milioni di km dalla Terra nel punto L2, dietro uno scudo grande come un campo da tennis.', 'The largest space telescope, 1.5 million km from Earth at L2, behind a sunshield the size of a tennis court.', 'Le plus grand télescope spatial, à 1,5 million de km de la Terre au point L2, derrière un pare-soleil grand comme un court de tennis.', 'El mayor telescopio espacial, a 1,5 millones de km de la Tierra en L2, tras un parasol del tamaño de una pista de tenis.', 'Das größte Weltraumteleskop, 1,5 Millionen km von der Erde in L2, hinter einem Sonnenschild so groß wie ein Tennisplatz.') },
   { id: 'tesla', name: 'Tesla Roadster', kind: 'deep', sizeKm: 0.004,
-    desc: tx('L\'auto lanciata nel 2018 dal primo Falcon Heavy, con il manichino «Starman» al volante: gira intorno al Sole tra la Terra e Marte.', 'The car launched in 2018 on the first Falcon Heavy, with the “Starman” mannequin at the wheel: it orbits the Sun between Earth and Mars.', 'La voiture lancée en 2018 par le premier Falcon Heavy, avec le mannequin « Starman » au volant : elle tourne autour du Soleil entre la Terre et Mars.') },
+    desc: tx('L\'auto lanciata nel 2018 dal primo Falcon Heavy, con il manichino «Starman» al volante: gira intorno al Sole tra la Terra e Marte.', 'The car launched in 2018 on the first Falcon Heavy, with the “Starman” mannequin at the wheel: it orbits the Sun between Earth and Mars.', 'La voiture lancée en 2018 par le premier Falcon Heavy, avec le mannequin « Starman » au volant : elle tourne autour du Soleil entre la Terre et Mars.', 'El coche lanzado en 2018 en el primer Falcon Heavy, con el maniquí «Starman» al volante: orbita el Sol entre la Tierra y Marte.', 'Das 2018 mit der ersten Falcon Heavy gestartete Auto, mit der Puppe „Starman“ am Steuer: Es umkreist die Sonne zwischen Erde und Mars.') },
   { id: 'voyager1', name: 'Voyager 1', kind: 'deep', sizeKm: 0.013,
-    desc: tx('Lanciata nel 1977, è l\'oggetto umano più lontano: dal 2012 viaggia nello spazio interstellare.', 'Launched in 1977, it is the most distant human-made object: it has been in interstellar space since 2012.', 'Lancée en 1977, c\'est l\'objet humain le plus lointain : elle voyage dans l\'espace interstellaire depuis 2012.') },
+    desc: tx('Lanciata nel 1977, è l\'oggetto umano più lontano: dal 2012 viaggia nello spazio interstellare.', 'Launched in 1977, it is the most distant human-made object: it has been in interstellar space since 2012.', 'Lancée en 1977, c\'est l\'objet humain le plus lointain : elle voyage dans l\'espace interstellaire depuis 2012.', 'Lanzada en 1977, es el objeto humano más lejano: está en el espacio interestelar desde 2012.', '1977 gestartet, das fernste von Menschen gebaute Objekt: seit 2012 im interstellaren Raum.') },
   { id: 'voyager2', name: 'Voyager 2', kind: 'deep', sizeKm: 0.013,
-    desc: tx('L\'unica sonda ad aver visitato Urano e Nettuno; nello spazio interstellare dal 2018.', 'The only probe to have visited Uranus and Neptune; in interstellar space since 2018.', 'La seule sonde à avoir visité Uranus et Neptune ; dans l\'espace interstellaire depuis 2018.') },
+    desc: tx('L\'unica sonda ad aver visitato Urano e Nettuno; nello spazio interstellare dal 2018.', 'The only probe to have visited Uranus and Neptune; in interstellar space since 2018.', 'La seule sonde à avoir visité Uranus et Neptune ; dans l\'espace interstellaire depuis 2018.', 'La única sonda que ha visitado Urano y Neptuno; en el espacio interestelar desde 2018.', 'Die einzige Sonde, die Uranus und Neptun besucht hat; seit 2018 im interstellaren Raum.') },
   { id: 'newhorizons', name: 'New Horizons', kind: 'deep', sizeKm: 0.003,
-    desc: tx('Ha sorvolato Plutone nel 2015 e Arrokoth nel 2019; ora esplora la fascia di Kuiper.', 'It flew past Pluto in 2015 and Arrokoth in 2019; it is now exploring the Kuiper belt.', 'Elle a survolé Pluton en 2015 et Arrokoth en 2019 ; elle explore maintenant la ceinture de Kuiper.') },
+    desc: tx('Ha sorvolato Plutone nel 2015 e Arrokoth nel 2019; ora esplora la fascia di Kuiper.', 'It flew past Pluto in 2015 and Arrokoth in 2019; it is now exploring the Kuiper belt.', 'Elle a survolé Pluton en 2015 et Arrokoth en 2019 ; elle explore maintenant la ceinture de Kuiper.', 'Pasó junto a Plutón en 2015 y Arrokoth en 2019; ahora explora el cinturón de Kuiper.', 'Sie flog 2015 an Pluto und 2019 an Arrokoth vorbei; jetzt erkundet sie den Kuipergürtel.') },
 ];
 export const craftById = (id: string) => CRAFT.find((c) => c.id === id);
 
-const MOON_NAMES: Record<string, [string, string]> = {
-  phobos: ['Fobos', 'Phobos'], deimos: ['Deimos', 'Deimos'], io: ['Io', 'Io'], europa: ['Europa', 'Europe'], ganymede: ['Ganimede', 'Ganymède'], callisto: ['Callisto', 'Callisto'],
-  mimas: ['Mimas', 'Mimas'], enceladus: ['Encelado', 'Encelade'], tethys: ['Teti', 'Téthys'], dione: ['Dione', 'Dioné'], rhea: ['Rea', 'Rhéa'], titan: ['Titano', 'Titan'], iapetus: ['Giapeto', 'Japet'],
-  miranda: ['Miranda', 'Miranda'], ariel: ['Ariel', 'Ariel'], umbriel: ['Umbriel', 'Umbriel'], titania: ['Titania', 'Titania'], oberon: ['Oberon', 'Obéron'], triton: ['Tritone', 'Triton'], charon: ['Caronte', 'Charon'],
+// [italiano, francese, spagnolo, tedesco]
+const MOON_NAMES: Record<string, [string, string, string, string]> = {
+  phobos: ['Fobos', 'Phobos', 'Fobos', 'Phobos'], deimos: ['Deimos', 'Deimos', 'Deimos', 'Deimos'], io: ['Io', 'Io', 'Ío', 'Io'], europa: ['Europa', 'Europe', 'Europa', 'Europa'],
+  ganymede: ['Ganimede', 'Ganymède', 'Ganímedes', 'Ganymed'], callisto: ['Callisto', 'Callisto', 'Calisto', 'Kallisto'],
+  mimas: ['Mimas', 'Mimas', 'Mimas', 'Mimas'], enceladus: ['Encelado', 'Encelade', 'Encélado', 'Enceladus'], tethys: ['Teti', 'Téthys', 'Tetis', 'Tethys'], dione: ['Dione', 'Dioné', 'Dione', 'Dione'],
+  rhea: ['Rea', 'Rhéa', 'Rea', 'Rhea'], titan: ['Titano', 'Titan', 'Titán', 'Titan'], iapetus: ['Giapeto', 'Japet', 'Jápeto', 'Iapetus'],
+  miranda: ['Miranda', 'Miranda', 'Miranda', 'Miranda'], ariel: ['Ariel', 'Ariel', 'Ariel', 'Ariel'], umbriel: ['Umbriel', 'Umbriel', 'Umbriel', 'Umbriel'], titania: ['Titania', 'Titania', 'Titania', 'Titania'],
+  oberon: ['Oberon', 'Obéron', 'Oberón', 'Oberon'], triton: ['Tritone', 'Triton', 'Tritón', 'Triton'], charon: ['Caronte', 'Charon', 'Caronte', 'Charon'],
 };
 
 /** Nomi di una luna in tutte le lingue (per la ricerca). */
@@ -61,7 +65,7 @@ export function loadEphem(): Promise<void> {
     try {
       const d = await (await dataFetch('data/ephem.json')).json();
       epochMs = Date.parse(d.epoch);
-      moons = d.moons.map((m: MoonEl) => ({ ...m, name: tx(MOON_NAMES[m.id]?.[0] ?? m.name, m.name, MOON_NAMES[m.id]?.[1] ?? m.name) }));
+      moons = d.moons.map((m: MoonEl) => ({ ...m, name: tx(MOON_NAMES[m.id]?.[0] ?? m.name, m.name, MOON_NAMES[m.id]?.[1] ?? m.name, MOON_NAMES[m.id]?.[2], MOON_NAMES[m.id]?.[3]) }));
       tabs = d.craft;
     } catch { /* senza dati: niente lune extra e niente veicoli lontani */ }
     loadTLEs();
