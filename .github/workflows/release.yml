@@ -1,8 +1,8 @@
 # Release di Vastity: si avvia pubblicando un tag "v*" (es. v1.0.0) o a mano da Actions.
 # - web: build e pubblicazione su GitHub Pages (Settings → Pages → Source: GitHub Actions)
 # - android: APK installabile e AAB per il Play Store, firmati se sono presenti i secret ANDROID_*
-# - ios: verifica che il progetto Xcode compili (la firma e l'invio a TestFlight richiedono
-#   i certificati Apple: vedi RELEASE.md)
+# - ios: .ipa non firmata da installare sul telefono (es. con Sideloadly/AltStore) e .app per il simulatore;
+#   la firma e l'invio a TestFlight richiedono i certificati Apple: vedi RELEASE.md
 name: Release
 
 on:
@@ -81,7 +81,10 @@ jobs:
         with: { name: android, path: out/* }
 
   ios:
-    runs-on: macos-latest
+    # i runner macOS arm64 (macos-latest) sono spesso esauriti e il job resta in coda finché GitHub lo annulla
+    # («not acquired by Runner … capacity constraints»): quelli Intel hanno posto
+    runs-on: macos-15-intel
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
