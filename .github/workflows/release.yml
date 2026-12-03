@@ -94,21 +94,23 @@ jobs:
       - run: VASTITY_NATIVE=1 npm run build && npx cap sync ios
       - name: Compila per iPhone (senza firma) e crea il .ipa
         run: |
-          set -o pipefail
           cd ios/App
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -15
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > xcode-device.log 2>&1 \
+            || { grep -E "error:|BUILD FAILED" xcode-device.log | sort -u | head -80; exit 1; }
+          tail -5 xcode-device.log
           APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
           mkdir -p Payload && cp -R "$APP" Payload/
           zip -qry "$GITHUB_WORKSPACE/vastity-$VER-unsigned.ipa" Payload
       - name: Compila per il simulatore iOS (verifica)
         run: |
-          set -o pipefail
           cd ios/App
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath simbuild \
-            CODE_SIGNING_ALLOWED=NO build | tail -5
+            CODE_SIGNING_ALLOWED=NO build > xcode-sim.log 2>&1 \
+            || { grep -E "error:|BUILD FAILED" xcode-sim.log | sort -u | head -80; exit 1; }
+          tail -5 xcode-sim.log
           cd simbuild/Build/Products/Release-iphonesimulator && zip -qry "$GITHUB_WORKSPACE/vastity-$VER-simulator.app.zip" App.app
       - uses: actions/upload-artifact@v4
         with: { name: ios, path: 'vastity-*' }
