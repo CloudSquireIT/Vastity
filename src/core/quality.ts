@@ -55,9 +55,32 @@ const TIERS: Record<Tier, Omit<Quality, 'tier'>> = {
 
 /** Livello consigliato per questo dispositivo. */
 export const detectedTier: Tier = detectTier();
+
+// Ogni sessione parte con il massimo dettaglio e la qualità non scende mai da sola. Se l'app rallenta, si chiede
+// all'utente se vuole alleggerirla: la risposta vale 48 ore (in quel periodo non si chiede più).
+const LAG_KEY = 'vastity.lagChoice.v1';
+const LAG_TTL = 48 * 3600e3;
+export type LagChoice = 'reduce' | 'keep';
+export function lagChoice(): LagChoice | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(LAG_KEY) || 'null') as { t: number; c: LagChoice } | null;
+    if (v && Date.now() - v.t < LAG_TTL && (v.c === 'reduce' || v.c === 'keep')) return v.c;
+  } catch { /* */ }
+  return null;
+}
+export function rememberLagChoice(c: LagChoice) {
+  try { localStorage.setItem(LAG_KEY, JSON.stringify({ t: Date.now(), c })); } catch { /* */ }
+}
+
 const choice = userChoice();
-const tier: Tier = choice === 'auto' ? detectedTier : choice;
-export const quality: Quality & { auto: boolean } = { tier, auto: choice === 'auto', ...TIERS[tier] };
+const reduced = lagChoice() === 'reduce';
+// automatica: massimo dettaglio; quella del dispositivo solo se l'utente ha chiesto di alleggerire
+const tier: Tier = choice === 'auto' ? (reduced ? detectedTier : 'ultra') : choice;
+export const quality: Quality & { auto: boolean; adaptive: boolean } = {
+  tier, auto: choice === 'auto', ...TIERS[tier],
+  /** riduzioni automatiche (risoluzione, risparmio energetico) solo se l'utente le ha accettate */
+  adaptive: reduced,
+};
 
 /**
  * Risoluzione adattiva: misura il tempo medio dei fotogrammi e abbassa o alza la
@@ -68,17 +91,21 @@ export class AdaptiveResolution {
   private acc = 0;
   private frames = 0;
   private minDelta = 1 / 60;
-  private cooldown = 2;
+  private cooldown = 8;
   private slowChecks = 0;
+  private hitches = 0;
+  /** Avvio e filmato: non si misura (caricamenti di texture e shader). */
+  hold(seconds: number) { this.cooldown = Math.max(this.cooldown, seconds); this.slowChecks = 0; }
   /** Risparmio energetico/temperatura: 0 nessuno, 1 leggero, 2 forte (risoluzione al minimo). */
   saver = 0;
   setSaver(level: number) {
+    if (!quality.adaptive) level = 0;
     this.saver = level;
     if (level >= 2) { this.scale = 1; this.renderer.setPixelRatio(1); }
     else if (level === 1) { const cap = Math.min(this.scale, 1.5); if (cap !== this.scale) { this.scale = cap; this.renderer.setPixelRatio(cap); } }
     this.cooldown = 3;
   }
-  /** Chiamata una volta se il dispositivo resta lento anche alla risoluzione minima. */
+  /** Chiamata quando l'app resta lenta o scattosa per qualche secondo. */
   onStruggle: (() => void) | null = null;
 
   constructor(private renderer: THREE.WebGLRenderer) {
@@ -94,22 +121,24 @@ export class AdaptiveResolution {
     this.minDelta = Math.min(this.minDelta * 1.0005, Math.max(1 / 144, dt));
     this.acc += dt;
     this.frames++;
+    if (dt > 0.08) this.hitches++;
     this.cooldown -= dt;
     if (this.acc < 1.5) return;
-    const avg = this.acc / this.frames;
+    const avg = this.acc / this.frames, hitches = this.hitches;
     this.acc = 0;
     this.frames = 0;
+    this.hitches = 0;
     if (this.cooldown > 0) return;
-    // obiettivo: almeno ~50 fps; non scendere mai sotto una nitidezza minima
+    // rallentamenti: sotto i ~30 fps o con scatti frequenti per circa 5 secondi di fila
+    if (avg > 1 / 30 || hitches >= 4) {
+      if (++this.slowChecks === 3) this.onStruggle?.();
+    } else this.slowChecks = 0;
+    // senza il consenso dell'utente la qualità resta quella scelta: nessuna riduzione automatica
+    if (!quality.adaptive) return;
     const maxS = Math.min(window.devicePixelRatio || 1, quality.maxDpr, this.saver >= 2 ? 1 : this.saver === 1 ? 1.5 : 99);
     if (this.saver >= 2) return;
     const minS = Math.min(maxS, (window.devicePixelRatio || 1) >= 2 ? 1.5 : 1);
     let next = this.scale;
-    // regolatore: se resta sotto i ~30 fps anche alla risoluzione minima, si alleggeriscono gli effetti
-    if (quality.tier !== 'ultra' && avg > 1 / 30 && this.scale <= minS + 0.01) {
-      if (++this.slowChecks === 3) this.onStruggle?.();
-    } else this.slowChecks = 0;
-    if (quality.tier === 'ultra') return;
     // in risparmio si punta a 30 fps (i fotogrammi in più vengono saltati di proposito)
     const slow = this.saver ? 1 / 26 : 1 / 45, fast = this.saver ? 1 / 29 : 1 / 56;
     if (avg > slow) next = Math.max(minS, this.scale * 0.88);

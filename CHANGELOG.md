@@ -2,6 +2,17 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.8.3
+
+- Animazione «VASTITY» all'avvio più rapida del 30%.
+- Ogni sessione parte con il massimo dettaglio e la grafica non si riduce più da sola. Se l'app rallenta o
+  scatta, chiede se alleggerirla: la risposta (sì o no) vale 48 ore e in quel periodo non lo chiede più.
+- Filmato iniziale: il Gruppo Locale è più popolato (20 galassie nane in più, tra cui M32, M110, Draco,
+  Ursa Minor, Carina, Sextans, Leo A e B, NGC 3109, Andromeda I–III) e la Via Lattea, Andromeda e il
+  Triangolo appaiono molto più grandi. Il passaggio dal Sistema Solare alla Terra non ruota più su se
+  stesso: la camera scende dall'alto del sistema verso la Terra senza giri.
+- iPhone: la build .ipa torna a essere compilata su GitHub (runner macOS Intel) e allegata a ogni release.
+
 ## 0.8.2
 
 - Buchi neri nuovi: il disco di accrescimento è la simulazione della NASA (Goddard), animata. Schema fisso: i

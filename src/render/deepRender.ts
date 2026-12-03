@@ -509,8 +509,12 @@ export class DeepRenderer {
       const far = g.hasParticles ? smooth(0.45 * g.R, 1.25 * g.R, d) : smooth(0.3 * g.R, 0.9 * g.R, d);
       let px = (g.R / d) * pixPerRad;
       let grow = 1;
-      if (this.localBoost > 0 && g.obj.id !== 'milkyway' && g.center.length() < 1.9e6) {
-        grow = 1 + (Math.min(14, Math.max(1, (9 * this.localBoost) / Math.max(px, 1e-3))) - 1) * this.localBoost;
+      if (this.localBoost > 0 && g.center.length() < 1.9e6) {
+        // Via Lattea grandissima, Andromeda e Triangolo ben riconoscibili, le nane almeno qualche pixel; da vicino
+        // vale la dimensione vera (si prende la maggiore), così avvicinandosi le galassie non si rimpiccioliscono
+        const minPx = g.obj.id === 'milkyway' ? 0.27 * pixPerRad : g.obj.id === 'm31g' ? 0.15 * pixPerRad : g.obj.id === 'm33g' ? 0.055 * pixPerRad : 11;
+        const cap = g.obj.id === 'milkyway' || g.obj.id === 'm31g' ? 60 : 18;
+        grow = 1 + (Math.min(cap, Math.max(1, minPx / Math.max(px, 1e-3))) - 1) * this.localBoost;
         px *= grow;
       }
       (g.disk.material as THREE.ShaderMaterial).uniforms.uR.value = g.R * grow;

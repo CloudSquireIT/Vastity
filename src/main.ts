@@ -28,7 +28,7 @@ import { deepById } from './data/deep';
 import { animateIcon, badgeUnlocked, initFx, rippleAtLastTap, startShootingStars, trackPointer } from './ui/fx';
 import { loadISS } from './features/iss';
 import { AU_IN_KM, C_KMS, setLoadProgress, stars } from './data/catalog';
-import { AdaptiveResolution } from './core/quality';
+import { AdaptiveResolution, lagChoice, quality, rememberLagChoice } from './core/quality';
 import { feel, haptic, reducedMotion } from './core/feel';
 import { initDiagnostics } from './core/diagnostics';
 import { initTextures } from './core/textures';
@@ -59,13 +59,13 @@ const loader = document.getElementById('loader');
 
 /**
  * Caricamento: le sette lettere V A S T I T Y si accendono una dopo l'altra e fanno da indicatore.
- * L'avanzamento mostrato è il minore tra il tempo (4 s in tutto) e il caricamento reale, così la Y si
- * accende solo quando l'app è davvero pronta (7 s in tutto); a quel punto si entra.
+ * L'avanzamento mostrato è il minore tra il tempo e il caricamento reale, così la Y si accende solo quando
+ * l'app è davvero pronta (4,9 s in tutto); a quel punto si entra.
  */
 // ripresa dopo che il sistema ha chiuso l'app in background: caricamento breve
-const LOAD_MS = resumeSnapshot ? 1400 : 7000;
+const LOAD_MS = resumeSnapshot ? 1400 : 4900;
 // le lettere cominciano ad accendersi quando la scritta è comparsa (dopo il cielo stellato)
-const LETTERS_FROM = resumeSnapshot ? 0 : 2000;
+const LETTERS_FROM = resumeSnapshot ? 0 : 1400;
 let loadReal = 0;
 const loaderReady = new Promise<void>((resolve) => {
   const letters = [...document.querySelectorAll<HTMLElement>('#loader .loader-n span')];
@@ -496,11 +496,35 @@ async function main() {
   // suoni e vibrazioni: l'audio si sblocca al primo tocco; un "tic" discreto sui pulsanti
   window.addEventListener('pointerdown', () => feel.unlock(), { once: true, capture: true });
   document.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button')) feel.tick(); }, { capture: true });
-  // regolatore di prestazioni: se il dispositivo fatica, si spengono gli effetti più costosi
-  adaptive.onStruggle = () => {
-    bg.lite = true;
-    toast(tx('Ho alleggerito alcuni effetti per mantenere la fluidità (Impostazioni → Grafica)', 'I lightened some effects to keep things smooth (Settings → Graphics)', 'J\'ai allégé certains effets pour rester fluide (Réglages → Graphismes)', 'He aligerado algunos efectos para que todo vaya fluido (Ajustes → Gráficos)', 'Ich habe einige Effekte reduziert, damit alles flüssig läuft (Einstellungen → Grafik)'));
+  // prestazioni: si parte sempre al massimo e non si riduce nulla da soli. Se l'app rallenta o scatta, si chiede
+  // all'utente se vuole alleggerire la grafica; la risposta vale 48 ore e in quel periodo non si chiede più.
+  let lagAsked = false;
+  const askLag = () => {
+    if (lagAsked || quality.adaptive || lagChoice() || !quality.auto) return;
+    // durante filmato, benvenuto, tutorial o un pannello aperto si rimanda (e si torna a misurare dopo)
+    if (prologue || !state.settings.welcomeDone || sheetOpen() || document.querySelector('.tutorial, .welcome')) { adaptive.hold(10); return; }
+    lagAsked = true;
+    const reduce = () => {
+      rememberLagChoice('reduce');
+      quality.adaptive = true;
+      bg.lite = true;
+      adaptive.setSaver(power.saver);
+      closeSheet();
+      toast(tx('Grafica alleggerita per 48 ore (Impostazioni → Grafica per cambiarla)', 'Lighter graphics for 48 hours (Settings → Graphics to change it)', 'Graphismes allégés pendant 48 heures (Réglages → Graphismes pour changer)', 'Gráficos más ligeros durante 48 horas (Ajustes → Gráficos para cambiarlo)', 'Leichtere Grafik für 48 Stunden (Einstellungen → Grafik zum Ändern)'));
+    };
+    const keep = () => { rememberLagChoice('keep'); closeSheet(); };
+    openSheet('lag', tx('Qualche rallentamento?', 'Some lag?', 'Quelques ralentissements ?', '¿Va un poco lento?', 'Etwas ruckelig?'), h('div', {},
+      h('p', { class: 'muted' }, tx(
+        'Vastity usa il massimo dettaglio e su questo dispositivo sembra faticare un po\'. Vuoi alleggerire la grafica per renderla più fluida? Ricorderò la tua scelta per 48 ore.',
+        'Vastity runs at maximum detail and this device seems to be struggling a little. Would you like lighter graphics to make it smoother? I will remember your choice for 48 hours.',
+        'Vastity tourne au maximum de détails et cet appareil semble un peu peiner. Voulez-vous des graphismes allégés pour plus de fluidité ? Je retiendrai votre choix pendant 48 heures.',
+        'Vastity usa el máximo detalle y este dispositivo parece ir algo justo. ¿Quieres gráficos más ligeros para que vaya más fluido? Recordaré tu elección durante 48 horas.',
+        'Vastity läuft mit maximalen Details, und dieses Gerät scheint etwas zu kämpfen. Möchtest du eine leichtere Grafik für mehr Flüssigkeit? Ich merke mir deine Wahl 48 Stunden lang.')),
+      h('div', { class: 'actions' },
+        h('button', { class: 'btn primary', onclick: reduce }, tx('Riduci la qualità', 'Reduce quality', 'Réduire la qualité', 'Reducir la calidad', 'Qualität reduzieren')),
+        h('button', { class: 'btn', onclick: keep }, tx('Mantieni il massimo', 'Keep maximum', 'Garder le maximum', 'Mantener el máximo', 'Maximum behalten')))));
   };
+  adaptive.onStruggle = askLag;
   bus.on('arrived', (r: ObjRef) => {
     feel.arrive();
     toast(`${tx('Arrivato', 'Arrived', 'Arrivé', 'Has llegado', 'Angekommen')}: ${refName(r)}`);
@@ -706,6 +730,8 @@ async function main() {
   bus.on('power', (lvl: number, before: number) => {
     adaptive.setSaver(lvl);
     applyAccessibility();
+    // senza consenso non si alleggerisce nulla: con il telefono caldo si chiede, come per i rallentamenti
+    if (!quality.adaptive) { if (lvl >= 2 && lvl > before) askLag(); return; }
     if (lvl > before) toast(lvl >= 2
       ? tx('Il telefono è caldo: grafica alleggerita per farlo raffreddare', 'Your phone is warm: lighter graphics to let it cool down', 'Le téléphone chauffe : graphismes allégés pour le refroidir', 'Tu teléfono está caliente: gráficos más ligeros para que se enfríe', 'Dein Handy ist warm: leichtere Grafik, damit es abkühlt')
       : tx('Risparmio energetico: grafica alleggerita', 'Low Power Mode: lighter graphics', 'Économie d\'énergie : graphismes allégés', 'Modo de bajo consumo: gráficos más ligeros', 'Stromsparmodus: leichtere Grafik'));
@@ -779,7 +805,7 @@ async function main() {
   var quietZoomUntil = 0;
   function frame(now: number) {
     // risparmio energetico o telefono caldo: circa 30 fotogrammi al secondo
-    if (power.saver && now - last < 30) return;
+    if (power.saver && quality.adaptive && now - last < 30) return;
     const raw = (now - last) / 1000;
     const dt = Math.min(0.1, raw);
     last = now;
@@ -854,7 +880,7 @@ async function main() {
     } catch (e) { console.warn('resume', e); }
   }
   renderer.setAnimationLoop(frame);
-  // si entra quando la Y è accesa (4 s in tutto, o di più se il dispositivo è lento); i menu restano nascosti
+  // si entra quando la Y è accesa (4,9 s in tutto, o di più se il dispositivo è lento); i menu restano nascosti
   loadReal = 1;
   await loaderReady;
   document.body.classList.remove('loading');
@@ -863,7 +889,7 @@ async function main() {
   document.body.classList.add('intro');
   setTimeout(() => bg.drawConstellations(), 500);
   loader?.classList.add('done');
-  setTimeout(() => document.body.classList.remove('intro'), 1600);
+  setTimeout(() => document.body.classList.remove('intro'), 1100);
   // dopo il filmato: tutorial dell'interfaccia (saltabile), poi la prima missione e il suo tutorial
   const afterOpening = () => {
     const missions = () => {
@@ -881,7 +907,7 @@ async function main() {
     showWelcome({ root: app, locate: () => locate(false, true), motion: () => sky.requestMotion(), onStart: () => playOpening(afterOpening) });
   } else if (!state.settings.prologueDone && !location.hash) playOpening(afterOpening);
   else if (!location.hash) afterOpening();
-  setTimeout(() => loader?.remove(), 1300);
+  setTimeout(() => loader?.remove(), 950);
 
   // dati di rete in secondo piano; aggiornamenti del catalogo dal sito (usati al prossimo avvio)
   setTimeout(() => checkDataUpdates().then((g) => { if (g.length) console.info('Vastity: dati aggiornati', g); }), 9000);
@@ -897,7 +923,7 @@ async function main() {
 
   if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('sw.js').catch(() => {});
   (window as any).vastity = {
-    sky, ship, state, bus, setMode, setTime, playOpening: () => playOpening(), get prologue() { return prologue; }, feel,
+    sky, ship, state, bus, setMode, setTime, playOpening: () => playOpening(), get prologue() { return prologue; }, feel, adaptive,
     /** Test: disegna un fotogramma e restituisce l'alfa minimo del canvas (deve essere 255: niente "buchi" trasparenti). */
     debugAlpha() {
       if (state.mode === 'sky') { sky.update(0.016); sky.render(renderer); } else { ship.update(0.016); ship.render(renderer); }

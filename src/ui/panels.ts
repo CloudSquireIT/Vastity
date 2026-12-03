@@ -14,7 +14,7 @@ import { closeSheet, fmtTime, h, icon, iconButton, openSheet, sheetOpen, toast }
 import { galaxyPhotos, stars } from '../data/catalog';
 import { feel, reducedMotion } from '../core/feel';
 import { diagnosticsReport, issueCount } from '../core/diagnostics';
-import { detectedTier } from '../core/quality';
+import { quality } from '../core/quality';
 import { Category, ObjRef, SearchItem, SortKey, categories, filterItems, sortItems, info, refName, search, searchEx } from '../features/objects';
 import { formatLightTime, formatYear, lightJourney, nearestEvent, parallelAt, timelineEvents, timelinePos, timelineYears } from '../features/history';
 import { computeTonight } from '../features/tonight';
@@ -819,10 +819,11 @@ function qualityControl() {
   const lbl = h('b', {});
   const hint = h('p', { class: 'muted small' });
   const paint = (id: string) => {
-    lbl.textContent = id === 'auto' ? `${tx('Automatica', 'Automatic', 'Automatique', 'Automática', 'Automatisch')} · ${names[detectedTier]}` : names[id];
+    const autoTier = quality.auto ? quality.tier : 'ultra';
+    lbl.textContent = id === 'auto' ? `${tx('Automatica', 'Automatic', 'Automatique', 'Automática', 'Automatisch')} · ${names[autoTier]}` : names[id];
     hint.textContent = id === 'ultra'
       ? tx('Tutto al massimo, senza riduzioni automatiche: più bello, ma può scaldare il telefono e consumare batteria.', 'Everything maxed out with no automatic reductions: prettier, but it may heat up your phone and use more battery.', 'Tout au maximum, sans réduction automatique : plus beau, mais le téléphone peut chauffer et consommer plus.', 'Todo al máximo sin reducciones automáticas: más bonito, pero puede calentar el teléfono y gastar más batería.', 'Alles auf Maximum ohne automatische Reduzierung: schöner, aber das Handy kann warm werden und mehr Akku verbrauchen.')
-      : id === 'auto' ? tx(`Scelta in base al tuo dispositivo (${names[detectedTier]}). L'app si adatta da sola per restare fluida.`, `Chosen for your device (${names[detectedTier]}). The app adapts itself to stay smooth.`, `Choisie selon votre appareil (${names[detectedTier]}). L'app s'adapte pour rester fluide.`, `Elegida para tu dispositivo (${names[detectedTier]}). La app se adapta sola para ir fluida.`, `Für dein Gerät gewählt (${names[detectedTier]}). Die App passt sich selbst an, um flüssig zu bleiben.`)
+      : id === 'auto' ? tx('Massimo dettaglio a ogni avvio, senza riduzioni automatiche. Se l\'app rallenta ti chiedo se alleggerire la grafica (la scelta vale 48 ore).', 'Maximum detail at every launch, with no automatic reductions. If the app lags I will ask whether to lighten the graphics (your choice lasts 48 hours).', 'Détails maximum à chaque lancement, sans réduction automatique. Si l\'app ralentit, je vous demande s\'il faut alléger (le choix dure 48 heures).', 'Máximo detalle en cada inicio, sin reducciones automáticas. Si la app va lenta te pregunto si aligerar los gráficos (la elección dura 48 horas).', 'Maximale Details bei jedem Start, ohne automatische Reduzierung. Wenn die App ruckelt, frage ich, ob die Grafik leichter werden soll (die Wahl gilt 48 Stunden).')
       : tx('Più alta è la qualità, più stelle, polveri e dettagli; meno fluidità sui dispositivi lenti.', 'Higher quality means more stars, dust and detail, and less smoothness on slow devices.', 'Plus la qualité est haute, plus il y a d\'étoiles, de poussières et de détails ; moins de fluidité sur les appareils lents.', 'Más calidad significa más estrellas, polvo y detalle, y menos fluidez en dispositivos lentos.', 'Höhere Qualität bedeutet mehr Sterne, Staub und Details – und weniger Flüssigkeit auf langsamen Geräten.');
   };
   const range = h('input', { type: 'range', min: '0', max: '4', step: '1', value: String(ids.indexOf(cur)), class: 'range', 'aria-label': tx('Qualità grafica', 'Graphics quality', 'Qualité graphique', 'Calidad gráfica', 'Grafikqualität') }) as HTMLInputElement;

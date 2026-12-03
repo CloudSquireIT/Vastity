@@ -47,7 +47,7 @@
         c: COL[i % COL.length], f1: 1.5 + Math.random() * 5, f2: 4 + Math.random() * 9, p: Math.random() * 6.283 });
       var T0 = performance.now();
       // stelle cadenti: attraversano tutto lo schermo, dietro la scritta
-      var SH = still ? [] : [{ t: 2.4, d: 1.3, a: [-0.12, 0.16], b: [1.12, 0.7], w: 1 }, { t: 4.6, d: 1.0, a: [1.08, 0.08], b: [0.18, 0.42], w: 0.6 }];
+      var SH = still ? [] : [{ t: 1.7, d: 0.9, a: [-0.12, 0.16], b: [1.12, 0.7], w: 1 }, { t: 3.2, d: 0.7, a: [1.08, 0.08], b: [0.18, 0.42], w: 0.6 }];
       function frame(now) {
         if (!document.getElementById('loader')) return;
         var t = (now - T0) / 1000;
@@ -55,13 +55,13 @@
         g.setTransform(dpr, 0, 0, dpr, 0, 0);
         g.clearRect(0, 0, W, H);
         // tutto entra in dissolvenza lenta (niente lampi): velo appena percettibile, poi le stelle
-        var fade = Math.min(1, t / 1.4); fade = fade * fade * (3 - 2 * fade);
+        var fade = Math.min(1, t / 0.98); fade = fade * fade * (3 - 2 * fade);
         var neb = g.createRadialGradient(W / 2, H * 0.58, 0, W / 2, H * 0.58, Math.max(W, H) * 0.7);
         neb.addColorStop(0, 'rgba(18,30,70,' + (0.5 * fade).toFixed(3) + ')'); neb.addColorStop(1, 'rgba(3,5,12,0)');
         g.fillStyle = neb; g.fillRect(0, 0, W, H);
-        // la scritta compare dopo il cielo (da 1,2 s, in 1 s)
+        // la scritta compare dopo il cielo (da 0,84 s, in 0,7 s)
         var tn = document.querySelector('#loader .loader-n');
-        if (tn && !document.getElementById('loader').classList.contains('done')) { var k = Math.max(0, Math.min(1, (t - 1.2) / 1.0)); tn.style.opacity = (k * k * (3 - 2 * k)).toFixed(3); }
+        if (tn && !document.getElementById('loader').classList.contains('done')) { var k = Math.max(0, Math.min(1, (t - 0.84) / 0.7)); tn.style.opacity = (k * k * (3 - 2 * k)).toFixed(3); }
         var drift = still ? 0 : t * 0.05, cx = W / 2, cy = H / 2, F = Math.max(W, H) * 0.5;
         for (var i = 0; i < S.length; i++) {
           var s = S[i], z = ((s.z - drift - 0.06) % 0.94 + 0.94) % 0.94 + 0.06;

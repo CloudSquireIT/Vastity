@@ -16,9 +16,10 @@ const R_EARTH = 6371;
 // [tempo s, log10 distanza dal punto inquadrato in km]. Il volo è una sola carrellata in avanti, come gli
 // "zoom dell'universo": la camera guarda sempre dove sta andando e la distanza scorre senza strappi.
 //   0-6 Gruppo Locale · 6-10.5 Via Lattea · 10.5-15 tuffo verso il Sole · 15-19 Sistema Solare ·
-//   19-23.5 il Sole da vicino · 23.5-28.5 dal Sole alla Terra (passando di lato) · 28.5-33 discesa su casa
+//   19-23.5 il Sole da vicino · 23.5-27 ci si allontana finché Sole e Terra stanno insieme nell'inquadratura ·
+//   27-33 discesa dritta su casa. La camera guarda sempre dalla stessa parte (lo zenit di casa): niente giravolte.
 const KEYS: [number, number][] = [
-  [0, 19.33], [6, 18.4], [10.5, 17.97], [15, 10.4], [19, 9.15], [23.5, 6.95], [26, 6.85], [29, 6.1], [33, Math.log10(R_EARTH + 260)],
+  [0, 19.5], [6, 18.4], [10.5, 17.97], [15, 10.4], [19, 9.15], [23.5, 6.95], [26.8, 8.2], [29.6, 6.4], [33, Math.log10(R_EARTH + 260)],
 ];
 const END = KEYS[KEYS.length - 1][0];
 
@@ -61,7 +62,7 @@ export function startPrologue(o: {
     { at: 6.4, k: tx('Duecento miliardi di stelle. Una è la nostra.', 'Two hundred billion stars. One of them is ours.', 'Deux cents milliards d\'étoiles. L\'une d\'elles est la nôtre.', 'Doscientos mil millones de estrellas. Una de ellas es la nuestra.', 'Zweihundert Milliarden Sterne. Einer davon ist unserer.'), n: tx('La Via Lattea', 'The Milky Way', 'La Voie lactée', 'La Vía Láctea', 'Die Milchstraße') },
     { at: 15.2, k: tx('Otto pianeti attorno a una stella', 'Eight planets around one star', 'Huit planètes autour d\'une étoile', 'Ocho planetas alrededor de una estrella', 'Acht Planeten um einen Stern'), n: tx('Il Sistema Solare', 'The Solar System', 'Le Système solaire', 'El Sistema Solar', 'Das Sonnensystem') },
     { at: 19.6, k: tx('Ogni secondo trasforma 4 milioni di tonnellate di materia in luce', 'Every second it turns 4 million tonnes of matter into light', 'Chaque seconde, il transforme 4 millions de tonnes de matière en lumière', 'Cada segundo convierte 4 millones de toneladas de materia en luz', 'Jede Sekunde verwandelt sie 4 Millionen Tonnen Materie in Licht'), n: tx('Il Sole', 'The Sun', 'Le Soleil', 'El Sol', 'Die Sonne') },
-    { at: 27.6, k: tx('Un puntino azzurro, il nostro', 'A pale blue dot, our own', 'Un point bleu pâle, le nôtre', 'Un punto azul pálido, el nuestro', 'Ein blassblauer Punkt, unserer'), n: tx('La Terra', 'Earth', 'La Terre', 'Tierra', 'Erde') },
+    { at: 26.4, k: tx('Un puntino azzurro, il nostro', 'A pale blue dot, our own', 'Un point bleu pâle, le nôtre', 'Un punto azul pálido, el nuestro', 'Ein blassblauer Punkt, unserer'), n: tx('La Terra', 'Earth', 'La Terre', 'Tierra', 'Erde') },
     { at: 31.2, k: place ? `${place} · ${tx('adesso', 'right now', 'maintenant', 'ahora mismo', 'genau jetzt')}` : tx('adesso', 'right now', 'maintenant', 'ahora mismo', 'genau jetzt'), n: tx('Ecco il tuo cielo', 'This is your sky', 'Voici votre ciel', 'Este es tu cielo', 'Das ist dein Himmel') },
   ];
 
@@ -75,17 +76,19 @@ export function startPrologue(o: {
   // Triangolo, Nubi di Magellano e le nane attorno; si guarda il baricentro, poi la Via Lattea
   const m31Km = v3.scale((refPosPc({ kind: 'deep', id: 'm31g' }) as V3) ?? v3.scale(m31, 778000), PC_IN_KM);
   const dLG = v3.norm(v3.sub(dGal, v3.scale(m31, v3.dot(dGal, m31) + 0.25)));
-  const lgMid = v3.scale(m31Km, 0.42);
-  // Via Lattea e Andromeda affiancate in orizzontale
-  const upLG = v3.norm(v3.cross(dLG, m31));
+  const lgMid = v3.scale(m31Km, 0.45);
+  // Via Lattea e Andromeda affiancate in orizzontale; sul telefono in verticale una sopra l'altra, così entrano tutte e due
+  const portrait = window.innerHeight > window.innerWidth;
+  const upLG = portrait ? v3.norm(v3.sub(m31, v3.scale(dLG, v3.dot(m31, dLG)))) : v3.norm(v3.cross(dLG, m31));
   const earth = () => ship.bodyPosKm('earth');
   // vista del Sistema Solare: di tre quarti sopra l'eclittica, con la Terra oltre il Sole ma di lato,
   // così il viaggio Sole → Terra scorre accanto al Sole invece di attraversarlo
   const nEcl: V3 = [0, -0.3978, 0.9175];
-  const eDir = v3.norm(earth());
-  const side = v3.norm(v3.cross(nEcl, eDir));
-  const dSS = v3.norm(v3.add(v3.add(v3.scale(eDir, -0.5), v3.scale(nEcl, 0.55)), v3.scale(side, 0.67)));
   const zenith = (): V3 => (sky.place.id === 'earth' && sky.frame?.rows ? (sky.frame.rows[1] as V3) : ngp);
+  // si guarda il Sistema Solare e il Sole dalla stessa parte da cui alla fine si scende su casa (lo zenit),
+  // un po' sollevati sull'eclittica per vedere le orbite: così dal Sole alla Terra la camera non deve girarsi
+  const z0 = zenith();
+  const dSS = v3.norm(v3.add(z0, v3.scale(nEcl, (v3.dot(z0, nEcl) >= 0 ? 1 : -1) * 0.6)));
 
   let t = 0;
   let running = true;
@@ -155,13 +158,14 @@ export function startPrologue(o: {
       const E = earth();
       ship.setLocalBoost(1 - sm(4.5, 8.5, t));
       const up = zenith();
-      // punto inquadrato: il Sole (a queste scale coincide con casa), poi si scivola verso la Terra
-      const focus = mix([0, 0, 0], E, sm(24, 29, t));
+      // punto inquadrato: il Sole (a queste scale coincide con casa), poi si scivola verso la Terra mentre ci si
+      // allontana (Sole e Terra restano entrambi nell'inquadratura) e infine si scende
+      const focus = mix([0, 0, 0], E, sm(23.6, 28.8, t));
       // direzione da cui si guarda: Andromeda alle spalle → galassia di tre quarti (poi dritti nel tuffo)
       // → Sistema Solare di tre quarti → zenit di casa. Cambia solo quando si è lontani dal soggetto.
       let dir = v3.norm(mix(dLG, dGal, sm(3.5, 10.5, t)));
       dir = v3.norm(mix(dir, dSS, sm(14.6, 19.5, t)));
-      dir = v3.norm(mix(dir, up, sm(27, 31.5, t)));
+      dir = v3.norm(mix(dir, up, sm(24.5, 30.5, t)));
       const pos = v3.add(focus, v3.scale(dir, D));
       // negli ultimi istanti lo sguardo scivola dal pianeta verso l'orizzonte
       const horizonK = sm(4.6, 3.83, ld) * 0.55;
@@ -171,7 +175,8 @@ export function startPrologue(o: {
       // sguardo: centro galattico da lontano, poi il Sole (quando la differenza è di pochi gradi), poi la Terra
       let lookAtP = mix(lgMid, gc, sm(2.5, 7.5, t));
       lookAtP = mix(lookAtP, [0, 0, 0], sm(6.8, 10.2, t));
-      lookAtP = mix(lookAtP, E, sm(24.2, 27.6, t));
+      // dal Sole alla Terra lo sguardo segue lo stesso punto della camera: ruota solo di pochi gradi
+      lookAtP = mix(lookAtP, focus, sm(23, 23.6, t));
       const lookTarget = v3.norm(v3.add(v3.scale(v3.norm(v3.sub(lookAtP, pos)), 1 - horizonK), v3.scale(north, horizonK)));
       // sguardo e "alto" della camera inseguono il bersaglio con dolcezza: niente scatti né ribaltamenti
       const kk = 1 - Math.exp(-Math.min(dt, 0.05) * 3.2);
@@ -179,7 +184,7 @@ export function startPrologue(o: {
       // "alto": nord celeste nello spazio profondo, nord dell'eclittica nel Sistema Solare, nord di casa alla fine
       let upGoal: V3 = v3.norm(mix(upLG, [0, 0, 1], sm(4, 10, t)));
       upGoal = v3.norm(mix(upGoal, nEcl, sm(13, 18, t)));
-      upGoal = v3.norm(mix(upGoal, north, sm(28.5, 32, t)));
+      upGoal = v3.norm(mix(upGoal, north, sm(25.5, 31.5, t)));
       let u0: V3 = camUp ?? upGoal;
       u0 = v3.norm(mix(u0, upGoal, kk * 0.6));
       const ortho = v3.sub(u0, v3.scale(lookDir, v3.dot(u0, lookDir)));
