@@ -819,7 +819,7 @@ export class ShipView {
       u.uTime.value = this.time;
       u.uCloudOffset.value = this.cloudOffset;
       // texture 4K solo quando il corpo è grande sullo schermo
-      if (visibleMesh && disc > 260) { wantHiRes(u.uMap.value); if (b.id === 'earth') wantHiRes(u.uSCL.value); }
+      if (visibleMesh && disc > 260) { u.uMap.value = wantHiRes(u.uMap.value); if (b.id === 'earth') u.uSCL.value = wantHiRes(u.uSCL.value); }
       if (p.corona) {
         p.corona.mesh.visible = visibleMesh && disc > 5;
         p.corona.mesh.position.copy(p.mesh.position);

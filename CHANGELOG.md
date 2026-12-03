@@ -2,6 +2,19 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.8.4
+
+- Galassie (e pianeti) di nuovo nitide: ogni texture arriva prima in anteprima e poi a piena risoluzione, ma la
+  memoria sulla GPU restava della misura dell'anteprima e l'immagine grande non ci stava («Offset overflows
+  texture dimensions»), lasciando texture rovinate su alcune schede grafiche. Ora, se la misura cambia, la
+  texture si ricrea della misura giusta. Con la qualità massima per tutti (0.8.3) il problema era diventato visibile.
+- Navicella: niente più scatto (e «sfondo che si ricarica») poco prima di arrivare a un pianeta. Le texture 4K
+  si caricano sulla GPU a strisce, una per fotogramma, e sostituiscono quelle 2K solo quando sono complete;
+  gli shader di atmosfere, anelli e corone si preparano durante il caricamento invece che all'arrivo.
+- ISS di nuovo raggiungibile, dalla navicella e con «Vola fin lì» dal cielo: gli elementi orbitali arrivano da
+  tre fonti (con limite di tempo), la cache è condivisa tra cielo e navicella, se sono vecchi di settimane si
+  calcola l'orbita senza attrito invece di perdere la Stazione, e senza rete né cache c'è un'orbita di riserva.
+
 ## 0.8.3
 
 - Animazione «VASTITY» all'avvio più rapida del 30%.

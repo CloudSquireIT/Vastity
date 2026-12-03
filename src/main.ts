@@ -32,6 +32,7 @@ import { AdaptiveResolution, lagChoice, quality, rememberLagChoice } from './cor
 import { feel, haptic, reducedMotion } from './core/feel';
 import { initDiagnostics } from './core/diagnostics';
 import { initTextures } from './core/textures';
+import { warmShaders } from './core/warmup';
 import { azName } from './features/iss';
 import { checkDataUpdates } from './core/remote';
 import { startTutorial } from './ui/tutorial';
@@ -879,6 +880,9 @@ async function main() {
       }
     } catch (e) { console.warn('resume', e); }
   }
+  // shader di tutto ciò che è ancora nascosto (atmosfere, anelli, corone…), mentre c'è ancora il caricamento
+  warmShaders(renderer, ship.scene, ship.camera);
+  warmShaders(renderer, sky.scene, sky.camera);
   renderer.setAnimationLoop(frame);
   // si entra quando la Y è accesa (4,9 s in tutto, o di più se il dispositivo è lento); i menu restano nascosti
   loadReal = 1;

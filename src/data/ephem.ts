@@ -123,36 +123,77 @@ function craftTabKm(tab: CraftTab, t: number): V3 | null {
 // ------------------------------------------------------------------ satelliti in orbita terrestre (TLE)
 const TLE_KEY = 'vastity.tle.v1';
 const satrecs: Record<string, satTypes.SatRec> = {};
-// elementi di riserva (novembre 2026, solo se mancano rete e cache: la posizione si degrada col tempo)
-const FALLBACK: Record<string, [string, string]> = {};
-async function fetchTLE(catnr: number): Promise<[string, string] | null> {
+// Elementi di riserva, solo se non ci sono né rete né cache: orbita della ISS (51,6°, ~420 km) senza attrito,
+// così la Stazione resta sempre raggiungibile in navicella; la posizione lungo l'orbita è approssimata.
+const FALLBACK: Record<string, [string, string]> = {
+  iss: ['1 25544U 98067A   26337.50000000  .00000000  00000-0  00000-0 0  9990', '2 25544  51.6400 208.9163 0006317  69.9862  25.2906 15.50000000000000'],
+};
+const tleLines: Record<string, [string, string]> = {};
+const noDrag: Record<string, satTypes.SatRec | null> = {};
+/** Richiesta con limite di tempo: una fonte che non risponde non deve bloccare le altre. */
+async function getText(url: string, ms = 8000): Promise<string> {
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const id = ctl ? setTimeout(() => ctl.abort(), ms) : 0;
+  try { const r = await fetch(url, ctl ? { signal: ctl.signal } : undefined); if (!r.ok) throw new Error(String(r.status)); return await r.text(); }
+  finally { if (id) clearTimeout(id); }
+}
+const isTLE = (l1?: string, l2?: string) => !!l1 && !!l2 && l1.startsWith('1 ') && l2.startsWith('2 ') && l1.length >= 69 && l2.length >= 69;
+/** Elementi orbitali aggiornati da più fonti, nell'ordine: CelesTrak, wheretheiss.at (solo ISS), tle.ivanstanojevic.me. */
+export async function fetchTLE(catnr: number): Promise<[string, string] | null> {
   try {
-    const t = (await (await fetch(`https://celestrak.org/NORAD/elements/gp.php?CATNR=${catnr}&FORMAT=TLE`)).text()).trim().split(/\r?\n/);
-    if (t.length >= 3 && t[1].startsWith('1 ')) return [t[1].trim(), t[2].trim()];
+    const t = (await getText(`https://celestrak.org/NORAD/elements/gp.php?CATNR=${catnr}&FORMAT=TLE`)).trim().split(/\r?\n/).map((x) => x.trim());
+    if (t.length >= 3 && isTLE(t[1], t[2])) return [t[1], t[2]];
   } catch { /* altra fonte */ }
-  try { const j = await (await fetch(`https://tle.ivanstanojevic.me/api/tle/${catnr}`)).json(); if (j.line1) return [j.line1, j.line2]; } catch { /* offline */ }
+  if (catnr === 25544) {
+    try { const j = JSON.parse(await getText('https://api.wheretheiss.at/v1/satellites/25544/tles?format=json')); if (isTLE(j.line1, j.line2)) return [j.line1, j.line2]; } catch { /* altra fonte */ }
+  }
+  try { const j = JSON.parse(await getText(`https://tle.ivanstanojevic.me/api/tle/${catnr}`)); if (isTLE(j.line1, j.line2)) return [j.line1, j.line2]; } catch { /* offline */ }
   return null;
+}
+function setTLE(id: string, l1: string, l2: string) {
+  satrecs[id] = sat.twoline2satrec(l1, l2);
+  tleLines[id] = [l1, l2];
+  delete noDrag[id];
 }
 async function loadTLEs() {
   let cache: Record<string, { t: number; l1: string; l2: string }> = {};
   try { cache = JSON.parse(localStorage.getItem(TLE_KEY) || '{}'); } catch { /* */ }
+  // la ISS ha anche la cache del cielo (passaggi): si usa la più recente delle due
+  try {
+    const sky = JSON.parse(localStorage.getItem('vastity.iss.tle') || 'null');
+    if (sky?.l1 && (!cache.iss || sky.t > cache.iss.t)) cache.iss = sky;
+  } catch { /* */ }
+  const jobs: Promise<void>[] = [];
   for (const c of CRAFT) {
     if (c.kind !== 'leo' || !c.catnr) continue;
     const hit = cache[c.id] ?? (FALLBACK[c.id] ? { t: 0, l1: FALLBACK[c.id][0], l2: FALLBACK[c.id][1] } : null);
-    if (hit) satrecs[c.id] = sat.twoline2satrec(hit.l1, hit.l2);
+    if (hit) setTLE(c.id, hit.l1, hit.l2);
     if (!hit || Date.now() - hit.t > 86400e3) {
-      const t = await fetchTLE(c.catnr);
-      if (t) { satrecs[c.id] = sat.twoline2satrec(t[0], t[1]); cache[c.id] = { t: Date.now(), l1: t[0], l2: t[1] }; }
+      const catnr = c.catnr;
+      jobs.push(fetchTLE(catnr).then((t) => { if (t) { setTLE(c.id, t[0], t[1]); cache[c.id] = { t: Date.now(), l1: t[0], l2: t[1] }; } }));
     }
   }
+  await Promise.all(jobs);
   try { localStorage.setItem(TLE_KEY, JSON.stringify(cache)); } catch { /* */ }
+}
+/** Stessi elementi senza attrito atmosferico: per elementi vecchi di settimane, quando il calcolo completo si arrende. */
+function dragFree(id: string): satTypes.SatRec | null {
+  if (id in noDrag) return noDrag[id];
+  const l = tleLines[id];
+  let r: satTypes.SatRec | null = null;
+  if (l) { try { r = sat.twoline2satrec(l[0].slice(0, 33) + ' .00000000' + l[0].slice(43, 53) + ' 00000-0' + l[0].slice(61), l[1]); } catch { r = null; } }
+  return (noDrag[id] = r);
 }
 /** Posizione geocentrica EQJ (km) di un satellite in orbita terrestre. */
 export function leoGeoKm(id: string, date: Date): V3 | null {
   const s = satrecs[id];
   if (!s) return null;
-  const pv = sat.propagate(s, date);
-  if (!pv || !pv.position || typeof pv.position === 'boolean') return null;
+  let pv = sat.propagate(s, date);
+  if (!pv || !pv.position || typeof pv.position === 'boolean') {
+    const d = dragFree(id);
+    pv = d ? sat.propagate(d, date) : null;
+    if (!pv || !pv.position || typeof pv.position === 'boolean') return null;
+  }
   const p = pv.position as satTypes.EciVec3<number>;
   // TEME ≈ equatore e equinozio della data → J2000 (EQJ)
   const v = A.RotateVector(A.Rotation_EQD_EQJ(date), new A.Vector(p.x, p.y, p.z, A.MakeTime(date)));

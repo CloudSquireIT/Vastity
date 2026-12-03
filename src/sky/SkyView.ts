@@ -863,7 +863,7 @@ export class SkyView {
     m.mat.uniforms.uLight.value.copy(L);
     m.mat.uniforms.uTime.value = this.time;
     m.mat.uniforms.uBright.value = 1;
-    if (disc > 260) wantHiRes(m.mat.uniforms.uMap.value);
+    if (disc > 260) m.mat.uniforms.uMap.value = wantHiRes(m.mat.uniforms.uMap.value);
     // il rilievo dipende dalla scala del modello: nel cielo la sfera misura pochi "metri", nella navicella
     // il raggio vero in km. Si riporta il rilievo alla stessa intensità della navicella, altrimenti a forte
     // ingrandimento diventa un rumore granuloso

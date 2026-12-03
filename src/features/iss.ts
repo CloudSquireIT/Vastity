@@ -5,34 +5,29 @@ const sat = satImpl as unknown as typeof satTypes;
 import * as A from 'astronomy-engine';
 import { state } from '../state';
 import { lang } from '../i18n';
+import { fetchTLE } from '../data/ephem';
 
 const KEY = 'vastity.iss.tle';
 let satrec: satTypes.SatRec | null = null;
 let loading: Promise<void> | null = null;
-
-async function fetchTLE(): Promise<[string, string]> {
-  try {
-    const r = await fetch('https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE');
-    const t = (await r.text()).trim().split(/\r?\n/);
-    if (t.length >= 3 && t[1].startsWith('1 ')) return [t[1].trim(), t[2].trim()];
-  } catch { /* riprova con un'altra fonte */ }
-  const r = await fetch('https://tle.ivanstanojevic.me/api/tle/25544');
-  const j = await r.json();
-  return [j.line1, j.line2];
-}
 
 export function loadISS(): Promise<void> {
   if (loading) return loading;
   loading = (async () => {
     let cached: { t: number; l1: string; l2: string } | null = null;
     try { cached = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { /* */ }
+    // anche gli elementi scaricati per la navicella valgono, se più recenti
+    try {
+      const ship = JSON.parse(localStorage.getItem('vastity.tle.v1') || '{}')?.iss;
+      if (ship?.l1 && (!cached || ship.t > cached.t)) cached = ship;
+    } catch { /* */ }
     if (cached) satrec = sat.twoline2satrec(cached.l1, cached.l2);
     if (!cached || Date.now() - cached.t > 86400e3) {
-      try {
-        const [l1, l2] = await fetchTLE();
-        satrec = sat.twoline2satrec(l1, l2);
-        localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), l1, l2 }));
-      } catch { /* offline: usa la cache se c'è */ }
+      const t = await fetchTLE(25544);
+      if (t) {
+        satrec = sat.twoline2satrec(t[0], t[1]);
+        try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), l1: t[0], l2: t[1] })); } catch { /* */ }
+      }
     }
   })();
   return loading;
