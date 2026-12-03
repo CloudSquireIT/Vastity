@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="widget_name">Stanotte</string>
+    <string name="widget_desc">Il punteggio della notte, la Luna e il prossimo evento del cielo.</string>
+    <string name="sc_tonight">Stanotte</string>
+    <string name="sc_tonight_long">Stasera vale la pena?</string>
+    <string name="sc_search">Cerca nel cielo</string>
+    <string name="sc_alerts">Avvisi del cielo</string>
+</resources>

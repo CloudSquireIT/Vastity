@@ -1,3 +1,5 @@
+import { cloud, exportBackup, importBackup } from '../features/backup';
+import { EVENT_SYMBOL, ISLAND_LABELS, autoCountdown, eventEnd, setAutoCountdown, updateWidgets } from '../features/widgets';
 import { tzOpt } from '../features/location';
 import { freshnessLine } from '../features/freshness';
 import { power } from '../core/power';
@@ -178,6 +180,14 @@ const QUICK: Record<string, string[]> = {
   en: ['Moon', 'Jupiter', 'Saturn', 'Mars', 'Sirius', 'Betelgeuse', 'Orion', 'Andromeda', 'Pleiades', 'Polaris', 'Proxima Centauri', 'ISS'],
   fr: ['Lune', 'Jupiter', 'Saturne', 'Mars', 'Sirius', 'Bételgeuse', 'Orion', 'Andromède', 'Pléiades', 'Étoile polaire', 'Proxima du Centaure', 'ISS'],
 };
+
+/** Mostra un oggetto nel cielo e apre la sua scheda (da Siri, Spotlight, widget, link). */
+export function showInSky(r: ObjRef) {
+  closeSheet();
+  if (state.mode !== 'sky') api.setMode('sky');
+  api.selectSky(r); api.centerSky(r);
+  setTimeout(() => showInfo(r), 1150);
+}
 
 // ricerche recenti: gli ultimi oggetti scelti dalla ricerca
 const RECENT_KEY = 'vastity.search.recent.v1';
@@ -390,35 +400,31 @@ export async function refreshAlerts() {
   try {
     lastEvents = await computeEvents(new Date(), 30);
     scheduleNotifications(lastEvents);
+    void autoCountdown(lastEvents);
+    void updateWidgets(lastEvents);
     bus.emit('alerts', lastEvents);
   } catch (e) { console.error(e); }
   return lastEvents;
 }
 
 // --- Dynamic Island: conto alla rovescia per un passaggio della ISS o un evento del cielo ---------
-const ISLAND_LABELS = () => ({
-  startsIn: tx('Inizia tra', 'Starts in', 'Commence dans'),
-  liveNow: tx('In corso', 'Happening now', 'En cours'),
-  finished: tx('Concluso', 'Finished', 'Terminé'),
-});
-const EVENT_SYMBOL: Record<string, string> = {
-  iss: 'dot.radiowaves.up.forward', meteors: 'sparkles', conjunctions: 'circle.grid.2x1',
-  planets: 'globe', moon: 'moon.stars', eclipses: 'circle.lefthalf.filled',
-};
 /** Pulsante «Nella Dynamic Island»: compare solo nell'app iOS quando le attività in tempo reale sono attive. */
 function islandButton(spec: () => LiveActivitySpec, cls: 'icon' | 'link') {
-  const label = tx('Nella Dynamic Island', 'In the Dynamic Island', 'Dans la Dynamic Island');
+  const android = native.platform === 'android';
+  const label = android ? tx('Conto alla rovescia', 'Countdown', 'Compte à rebours') : tx('Nella Dynamic Island', 'In the Dynamic Island', 'Dans la Dynamic Island');
   const go = async () => {
     const ok = await native.startLiveActivity(spec(), ISLAND_LABELS());
-    toast(ok ? tx('Conto alla rovescia nella Dynamic Island e sulla schermata di blocco', 'Countdown added to the Dynamic Island and Lock Screen', 'Compte à rebours dans la Dynamic Island et sur l\'écran verrouillé')
-      : tx('Attiva le Attività in tempo reale per Vastity nelle Impostazioni di iOS', 'Turn on Live Activities for Vastity in iOS Settings', 'Activez les Activités en direct pour Vastity dans les Réglages iOS'));
+    toast(android
+      ? (ok ? tx('Conto alla rovescia nelle notifiche', 'Countdown added to your notifications', 'Compte à rebours dans les notifications')
+        : tx('Consenti le notifiche di Vastity nelle impostazioni di Android', 'Allow Vastity notifications in Android settings', 'Autorisez les notifications de Vastity dans les réglages Android'))
+      : ok ? tx('Conto alla rovescia nella Dynamic Island e sulla schermata di blocco', 'Countdown added to the Dynamic Island and Lock Screen', 'Compte à rebours dans la Dynamic Island et sur l\'écran verrouillé')
+        : tx('Attiva le Attività in tempo reale per Vastity nelle Impostazioni di iOS', 'Turn on Live Activities for Vastity in iOS Settings', 'Activez les Activités en direct pour Vastity dans les Réglages iOS'));
   };
   const b = cls === 'icon' ? iconButton('island', label, () => { void go(); }, 'ibtn small row-fly') : h('button', { class: 'link', onclick: () => { void go(); } }, label);
   b.hidden = true;
   native.liveActivityAvailable().then((ok) => { b.hidden = !ok; });
   return b;
 }
-const eventEnd = (e: SkyEvent) => e.end ?? new Date(e.date.getTime() + (e.type === 'meteors' ? 3 : 1) * 3600e3);
 
 export async function openAlerts() {
   const body = h('div', { class: 'alerts' }, h('div', { class: 'loading' }, tx('Calcolo gli eventi dei prossimi 30 giorni…', 'Working out the events of the next 30 days…', 'Calcul des événements des 30 prochains jours…')));
@@ -531,6 +537,37 @@ function iconPicker() {
   return h('div', {}, h('h3', {}, tx('Icona dell\'app', 'App icon', 'Icône de l\'app')), row);
 }
 
+/** Conto alla rovescia automatico e backup del diario (iCloud, file). */
+function backupSection() {
+  const file = h('input', { type: 'file', accept: 'application/json,.json', hidden: true }) as HTMLInputElement;
+  file.addEventListener('change', async () => {
+    const f = file.files?.[0];
+    if (!f) return;
+    const ok = await importBackup(f);
+    toast(ok ? tx('Backup importato: riavvio…', 'Backup imported: restarting…', 'Sauvegarde importée : redémarrage…') : tx('Questo file non è un backup di Vastity', 'This file is not a Vastity backup', 'Ce fichier n\'est pas une sauvegarde de Vastity'));
+    if (ok) setTimeout(() => location.reload(), 900);
+  });
+  const isIOS = native.platform === 'ios';
+  const note = isIOS
+    ? (cloud.available ? tx('Il diario, i badge e i luoghi preferiti si copiano da soli in iCloud e passano agli altri tuoi dispositivi.', 'Your journal, badges and favourite places are copied to iCloud automatically and reach your other devices.', 'Votre journal, vos badges et vos lieux favoris sont copiés automatiquement dans iCloud et rejoignent vos autres appareils.')
+      : tx('Accedi a iCloud nelle Impostazioni di iOS per copiare il diario tra i tuoi dispositivi.', 'Sign in to iCloud in iOS Settings to copy your journal between devices.', 'Connectez-vous à iCloud dans les Réglages iOS pour copier votre journal entre vos appareils.'))
+    : native.platform === 'android' ? tx('Il diario è incluso nel backup automatico di Android.', 'Your journal is included in Android\'s automatic backup.', 'Votre journal est inclus dans la sauvegarde automatique d\'Android.')
+      : tx('Il diario resta in questo browser: esporta un backup per non perderlo.', 'Your journal stays in this browser: export a backup so you don\'t lose it.', 'Votre journal reste dans ce navigateur : exportez une sauvegarde pour ne pas le perdre.');
+  return [
+    h('h3', {}, tx('Diario e avvisi', 'Journal and alerts', 'Journal et alertes')),
+    native.isNative ? toggle(native.platform === 'ios'
+      ? tx('Conto alla rovescia automatico nella Dynamic Island', 'Automatic countdown in the Dynamic Island', 'Compte à rebours automatique dans la Dynamic Island')
+      : tx('Conto alla rovescia automatico nelle notifiche', 'Automatic countdown in notifications', 'Compte à rebours automatique dans les notifications'),
+    state.settings.autoCountdown !== false, (v) => setAutoCountdown(v)) : null,
+    native.isNative ? h('p', { class: 'muted small' }, tx('Quando la ISS passa entro 30 minuti o un evento del cielo inizia entro un\'ora e mezza, il conto alla rovescia parte da solo.', 'When the ISS passes within 30 minutes or a sky event starts within an hour and a half, the countdown starts on its own.', 'Quand l\'ISS passe dans les 30 minutes ou qu\'un événement du ciel commence dans l\'heure et demie, le compte à rebours démarre tout seul.')) : null,
+    h('p', { class: 'muted small' }, note),
+    h('div', { class: 'actions' },
+      h('button', { class: 'btn', onclick: async () => { const ok = await exportBackup(); if (ok && !native.isNative) toast(tx('Backup scaricato', 'Backup downloaded', 'Sauvegarde téléchargée')); } }, icon('share'), tx('Esporta backup', 'Export backup', 'Exporter une sauvegarde')),
+      h('button', { class: 'btn', onclick: () => file.click() }, icon('journal'), tx('Importa backup', 'Import backup', 'Importer une sauvegarde')),
+      file),
+  ];
+}
+
 export function openSettings() {
   const st = state.settings;
   const set = (k: keyof typeof st) => (v: boolean) => { (st as any)[k] = v; saveSettings(); };
@@ -587,6 +624,7 @@ export function openSettings() {
     h('h3', {}, tx('Accessibilità', 'Accessibility', 'Accessibilité')),
     toggle(tx('Riduci movimento (meno scosse, scie e flash)', 'Reduce motion (fewer shakes, streaks and flashes)', 'Réduire les animations (moins de secousses, traînées et flashs)'), reducedMotion(), (v) => { st.reduceMotion = v; saveSettings(); applyAccessibility(); }),
     textSizeControl(),
+    ...backupSection(),
     h('h3', {}, tx('Informazioni', 'About', 'À propos')),
     h('div', { class: 'actions' },
       h('button', { class: 'btn', onclick: () => openCredits() }, icon('journal'), tx('Crediti e licenze', 'Credits and licences', 'Crédits et licences')),

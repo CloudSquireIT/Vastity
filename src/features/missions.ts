@@ -74,7 +74,40 @@ function load(): Progress {
 }
 
 export const progress = load();
-const persist = () => save(KEY, progress);
+const persist = () => { save(KEY, progress); bus.emit('progress-saved'); };
+
+/**
+ * Unisce i progressi arrivati da un altro dispositivo (iCloud) o da un file di backup: il diario e i badge
+ * si sommano senza doppioni, XP e serie prendono il valore più alto. Restituisce true se è cambiato qualcosa.
+ */
+export function mergeProgress(r: Partial<Progress> | null | undefined): boolean {
+  if (!r || typeof r !== 'object') return false;
+  const before = JSON.stringify(progress);
+  const jkey = (e: JournalEntry) => `${e.t}|${JSON.stringify(e.ref)}`;
+  if (Array.isArray(r.journal)) {
+    const have = new Map(progress.journal.map((e) => [jkey(e), e]));
+    for (const e of r.journal) {
+      if (!e || typeof e.t !== 'number' || !e.ref) continue;
+      const k = jkey(e), mine = have.get(k);
+      if (!mine) { progress.journal.push(e); have.set(k, e); }
+      else if (e.text && !mine.text) mine.text = e.text;
+    }
+    progress.journal.sort((a, b) => a.t - b.t);
+  }
+  if (typeof r.xp === 'number') progress.xp = Math.max(progress.xp, r.xp);
+  if (r.badges && typeof r.badges === 'object') for (const [k, v] of Object.entries(r.badges)) if (typeof v === 'number') progress.badges[k] = progress.badges[k] ? Math.min(progress.badges[k], v) : v;
+  const union = (a: string[], b?: unknown) => (Array.isArray(b) ? [...new Set([...a, ...b.filter((x) => typeof x === 'string')])].sort() : a);
+  progress.days = union(progress.days, r.days);
+  progress.places = union(progress.places, r.places);
+  if (r.flags && typeof r.flags === 'object') for (const [k, v] of Object.entries(r.flags)) if (typeof v === 'number') progress.flags[k] = Math.max(progress.flags[k] ?? 0, v);
+  if (typeof r.day === 'string' && r.day > progress.day && Array.isArray(r.missions)) { progress.day = r.day; progress.missions = r.missions; }
+  const changed = JSON.stringify(progress) !== before;
+  if (changed) { save(KEY, progress); bus.emit('progress'); }
+  return changed;
+}
+
+/** Copia dei progressi per il backup. */
+export const progressSnapshot = () => JSON.parse(JSON.stringify(progress)) as Progress;
 
 /** Sera di riferimento: le 22 di oggi (o adesso se è già notte). */
 function eveningTime() {

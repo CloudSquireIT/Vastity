@@ -11,6 +11,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PlacesPlugin.class);
         registerPlugin(FoldPlugin.class);
         registerPlugin(DeviceStatePlugin.class);
+        registerPlugin(WidgetsPlugin.class);
+        registerPlugin(LiveActivityPlugin.class);
+        registerPlugin(IntentsPlugin.class);
+        registerPlugin(CloudSyncPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

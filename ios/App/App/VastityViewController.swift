@@ -10,5 +10,8 @@ class VastityViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(MotionPlugin())
         bridge?.registerPluginInstance(PlacesPlugin())
         bridge?.registerPluginInstance(DeviceStatePlugin())
+        bridge?.registerPluginInstance(WidgetsPlugin())
+        bridge?.registerPluginInstance(IntentsPlugin())
+        bridge?.registerPluginInstance(CloudSyncPlugin())
     }
 }

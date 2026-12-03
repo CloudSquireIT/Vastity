@@ -36,6 +36,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
         // Called when the app was launched with a url. Feel free to add additional processing here,
         // but if you want the App API to support tracking app url opens, make sure to keep this call
+        // link vastity:// (widget, Comandi rapidi): li gestisce Vastity
+        if IntentsPlugin.handle(url: url) { return true }
         return ApplicationDelegateProxy.shared.application(app, open: url, options: options)
     }
 
@@ -43,6 +45,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // Called when the app was launched with an activity, including Universal Links.
         // Feel free to add additional processing here, but if you want the App API to support
         // tracking app url opens, make sure to keep this call
+        // risultati di Spotlight
+        if IntentsPlugin.handle(activity: userActivity) { return true }
         return ApplicationDelegateProxy.shared.application(application, continue: userActivity, restorationHandler: restorationHandler)
     }
 

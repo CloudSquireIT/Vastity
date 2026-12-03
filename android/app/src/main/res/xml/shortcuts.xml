@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- scorciatoie della pressione lunga sull'icona -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="tonight" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_tonight" android:shortcutLongLabel="@string/sc_tonight_long">
+        <intent android:action="android.intent.action.VIEW" android:data="vastity://tonight"
+            android:targetPackage="app.vastity" android:targetClass="app.vastity.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="search" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_search" android:shortcutLongLabel="@string/sc_search">
+        <intent android:action="android.intent.action.VIEW" android:data="vastity://search"
+            android:targetPackage="app.vastity" android:targetClass="app.vastity.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="alerts" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_alerts" android:shortcutLongLabel="@string/sc_alerts">
+        <intent android:action="android.intent.action.VIEW" android:data="vastity://alerts"
+            android:targetPackage="app.vastity" android:targetClass="app.vastity.MainActivity" />
+    </shortcut>
+</shortcuts>

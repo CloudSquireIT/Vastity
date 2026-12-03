@@ -2,6 +2,22 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.7.9
+
+- Widget «Stanotte»:
+  - iPhone: schermata Home (piccolo e medio) e schermata di blocco (cerchio, riga, rettangolo) con il punteggio
+    della notte, la Luna e il conto alla rovescia al prossimo evento o passaggio della ISS;
+  - Android: widget per la schermata Home con punteggio, Luna e conto alla rovescia.
+- Conto alla rovescia automatico: se la ISS passa entro 30 minuti o un evento del cielo inizia entro un'ora e mezza,
+  parte da solo nella Dynamic Island (iPhone) o in una notifica con il cronometro (Android); si può spegnere.
+  Su Android il pulsante «Conto alla rovescia» c'è anche negli avvisi e in «Stanotte».
+- Siri e Comandi rapidi: «Com'è il cielo stasera con Vastity», «Quando passa la ISS con Vastity» (risponde senza aprire
+  l'app), «Cerca nel cielo con Vastity». Spotlight trova pianeti, stelle, costellazioni e galassie e li apre nel cielo.
+  Su Android: scorciatoie con la pressione lunga sull'icona.
+- Diario al sicuro: su iPhone/iPad il diario, i badge e i luoghi preferiti si copiano in iCloud e si uniscono tra
+  dispositivi; ovunque si può esportare e importare un file di backup (Impostazioni → Diario e avvisi).
+- Nota per la firma iOS: l'app e l'estensione usano il gruppo condiviso «group.app.vastity» e iCloud (chiave-valore).
+
 ## 0.7.8
 
 - Ricerca più furba:

@@ -6,6 +6,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Geolocation } from '@capacitor/geolocation';
+import { tx } from '../i18n';
 
 const isNative = Capacitor.isNativePlatform();
 
@@ -20,7 +21,7 @@ interface GlassDockPlugin {
 }
 interface LiveActivityPlugin {
   available(): Promise<{ available: boolean }>;
-  start(o: LiveActivitySpec & { startsIn: string; liveNow: string; finished: string }): Promise<{ id: string }>;
+  start(o: LiveActivitySpec & { startsIn: string; liveNow: string; finished: string; channel?: string }): Promise<{ id: string }>;
   end(): Promise<void>;
 }
 /** Conto alla rovescia nella Dynamic Island e sulla schermata di blocco (iOS 16.1+). */
@@ -38,6 +39,26 @@ interface MotionPlugin {
   addListener(ev: 'motion', cb: (d: MotionSample) => void): Promise<{ remove: () => void }>;
 }
 export const Motion = registerPlugin<MotionPlugin>('Motion');
+
+/** Dati del widget «Stanotte» (iOS: gruppo condiviso con l'estensione; Android: AppWidget). */
+interface WidgetsPlugin { update(o: { json: string }): Promise<void> }
+export const Widgets = registerPlugin<WidgetsPlugin>('Widgets');
+/** Azioni da fuori dell'app: Siri/Comandi rapidi, Spotlight, widget, scorciatoie e link vastity://. */
+export interface ExternalAction { type: string; q?: string; id?: string }
+interface IntentsPlugin {
+  pending(): Promise<{ action?: ExternalAction | null }>;
+  indexSpotlight(o: { items: { id: string; title: string; subtitle: string; keywords: string }[] }): Promise<{ count: number }>;
+  addListener(ev: 'action', cb: (a: ExternalAction) => void): Promise<{ remove: () => void }>;
+}
+export const Intents = registerPlugin<IntentsPlugin>('Intents');
+/** Copia in iCloud (archivio chiave-valore) e condivisione del file di backup. */
+interface CloudSyncPlugin {
+  get(): Promise<{ json?: string | null; available: boolean }>;
+  set(o: { json: string }): Promise<void>;
+  shareFile(o: { name: string; text: string }): Promise<{ shared: boolean }>;
+  addListener(ev: 'change', cb: (d: { json: string }) => void): Promise<{ remove: () => void }>;
+}
+export const CloudSync = registerPlugin<CloudSyncPlugin>('CloudSync');
 
 export interface NativeNotification { id: number; title: string; body: string; at: Date }
 
@@ -111,14 +132,17 @@ export const native = {
   },
   /** Le attività in tempo reale sono disponibili (app iOS 16.1+ con l'opzione attiva nelle Impostazioni)? */
   liveActivityAvailable(): Promise<boolean> {
-    if (!isNative || Capacitor.getPlatform() !== 'ios') return Promise.resolve(false);
+    if (!isNative) return Promise.resolve(false);
+    // Android: notifica con il conto alla rovescia, dipende dal permesso delle notifiche (può cambiare)
+    if (Capacitor.getPlatform() === 'android') return LiveActivity.available().then((r) => r.available).catch(() => false);
     liveAvail ??= LiveActivity.available().then((r) => r.available).catch(() => false);
     return liveAvail;
   },
   /** Avvia il conto alla rovescia nella Dynamic Island (sostituisce quello precedente). */
   async startLiveActivity(spec: LiveActivitySpec, labels: { startsIn: string; liveNow: string; finished: string }): Promise<boolean> {
     if (!(await this.liveActivityAvailable())) return false;
-    try { await LiveActivity.start({ ...spec, ...labels }); return true; } catch { return false; }
+    try { await LiveActivity.start({ ...spec, ...labels, channel: tx('Conto alla rovescia', 'Countdown', 'Compte à rebours') }); return true; } catch { return false; }
   },
+  async endLiveActivity() { if (isNative) await LiveActivity.end().catch(() => {}); },
 
 };

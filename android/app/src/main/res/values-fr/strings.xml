@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="widget_name">Cette nuit</string>
+    <string name="widget_desc">La note de la nuit, la Lune et le prochain événement du ciel.</string>
+    <string name="sc_tonight">Cette nuit</string>
+    <string name="sc_tonight_long">Ce soir, ça vaut le coup ?</string>
+    <string name="sc_search">Chercher dans le ciel</string>
+    <string name="sc_alerts">Alertes du ciel</string>
+</resources>

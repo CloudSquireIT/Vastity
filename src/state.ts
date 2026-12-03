@@ -36,6 +36,8 @@ export interface Settings {
   preciseLocation?: boolean;
   /** Correzione della bussola in gradi, impostata allineando il telefono su un astro. */
   compassTrim?: number;
+  /** Conto alla rovescia automatico (Dynamic Island / notifica) per gli eventi imminenti. */
+  autoCountdown?: boolean;
   /** true: il cielo mostra le stelle visibili davvero dalla tua zona. */
   realisticSky: boolean;
   /** Effetti relativistici fedeli (altrimenti attenuati per chiarezza). */

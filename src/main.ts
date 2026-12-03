@@ -15,7 +15,10 @@ import { V3, v3 } from './astro/astro';
 import { bus, saveSettings, setTime, simDate, state, tick } from './state';
 import { attachPointer } from './ui/pointer';
 import { closeSheet, h, icon, iconButton, initSheet, initToasts, openSheet, sheetOpen, toast } from './ui/dom';
-import { AppApi, applyAccessibility, initPanels, openJournal, locate, openAlerts, openMissions, openSearch, openSettings, openTime, openTonight, openWorlds, refreshAlerts, showInfo } from './ui/panels';
+import { AppApi, applyAccessibility, initPanels, openJournal, locate, openAlerts, openMissions, openSearch, openSettings, openTime, openTonight, openWorlds, refreshAlerts, showInfo, showInSky } from './ui/panels';
+import { idToRef, initIntents } from './features/intents';
+import { initCloudSync } from './features/backup';
+import { search as searchCatalog } from './features/objects';
 import { ObjRef, formatDistanceKm, refName, sameRef, search } from './features/objects';
 import { Badge, activeMissions, awardSecret, ensureDailyMissions, flag, logVisit, tryComplete } from './features/missions';
 import { deepById } from './data/deep';
@@ -674,8 +677,23 @@ async function main() {
   const refreshGps = (ask: boolean) => { const s = state.location.source; if ((s === 'gps' || s === 'default') && state.settings.welcomeDone) locate(false, ask && s === 'default'); };
   refreshGps(true);
   let lastGps = Date.now();
+  let lastAlerts = Date.now();
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && Date.now() - lastGps > 90e3) { lastGps = Date.now(); refreshGps(false); }
+    if (document.visibilityState !== 'visible') return;
+    if (Date.now() - lastGps > 90e3) { lastGps = Date.now(); refreshGps(false); }
+    // eventi, widget e conto alla rovescia automatico si aggiornano quando si torna nell'app
+    if (Date.now() - lastAlerts > 10 * 60e3) { lastAlerts = Date.now(); void refreshAlerts(); }
+  });
+  setTimeout(() => { void initCloudSync(); }, 3000);
+  // Siri, Comandi rapidi, Spotlight, widget, scorciatoie dell'icona e link vastity://
+  initIntents((a) => {
+    if (!state.settings.welcomeDone) return;
+    if (a.type === 'tonight') { api.setMode('sky'); void openTonight(); }
+    else if (a.type === 'alerts') void openAlerts();
+    else if (a.type === 'search') {
+      const r = a.q ? searchCatalog(a.q, 1)[0] : undefined;
+      if (r) showInSky(r.ref); else openSearch();
+    } else if (a.type === 'object' && a.id) { const r = idToRef(a.id); if (r) showInSky(r); }
   });
   readHash();
   sky.setView(180, 25, 75);

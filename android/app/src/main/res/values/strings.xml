@@ -4,4 +4,10 @@
     <string name="title_activity_main">Vastity</string>
     <string name="package_name">app.vastity</string>
     <string name="custom_url_scheme">app.vastity</string>
+    <string name="widget_name">Tonight</string>
+    <string name="widget_desc">Tonight\'s score, the Moon and the next sky event.</string>
+    <string name="sc_tonight">Tonight</string>
+    <string name="sc_tonight_long">Is tonight worth it?</string>
+    <string name="sc_search">Search the sky</string>
+    <string name="sc_alerts">Sky alerts</string>
 </resources>
