@@ -41,9 +41,13 @@ public class CloudSyncPlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// Salva un file temporaneo e apre il pannello Condividi (File, AirDrop, Mail…).
     @objc func shareFile(_ call: CAPPluginCall) {
-        guard let name = call.getString("name"), let text = call.getString("text") else { call.reject("Dati mancanti"); return }
+        // testo (backup JSON) oppure dati binari in base64 (immagine da condividere)
+        guard let name = call.getString("name") else { call.reject("Dati mancanti"); return }
+        let data: Data?
+        if let b64 = call.getString("base64") { data = Data(base64Encoded: b64) } else { data = call.getString("text")?.data(using: .utf8) }
+        guard let bytes = data else { call.reject("Dati mancanti"); return }
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
-        do { try text.write(to: url, atomically: true, encoding: .utf8) } catch { call.reject(error.localizedDescription); return }
+        do { try bytes.write(to: url, options: .atomic) } catch { call.reject(error.localizedDescription); return }
         DispatchQueue.main.async {
             guard let vc = self.bridge?.viewController else { call.reject("Nessuna vista"); return }
             let share = UIActivityViewController(activityItems: [url], applicationActivities: nil)

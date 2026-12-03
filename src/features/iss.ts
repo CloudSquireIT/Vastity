@@ -43,8 +43,13 @@ export function issReady() { return satrec !== null; }
 export interface IssLook { az: number; alt: number; rangeKm: number; sunlit: boolean; latDeg: number; lonDeg: number; heightKm: number; eci: [number, number, number] }
 
 export function issLook(date: Date): IssLook | null {
-  if (!satrec) return null;
-  const pv = sat.propagate(satrec, date);
+  return satLook(satrec, date);
+}
+
+/** Direzione, distanza e illuminazione di un satellite qualunque visto dal luogo scelto. */
+export function satLook(rec: satTypes.SatRec | null | undefined, date: Date): IssLook | null {
+  if (!rec) return null;
+  const pv = sat.propagate(rec, date);
   if (!pv || !pv.position || typeof pv.position === 'boolean') return null;
   const p = pv.position as satTypes.EciVec3<number>;
   const gmst = sat.gstime(date);
@@ -68,16 +73,21 @@ export function issLook(date: Date): IssLook | null {
 export interface IssPass { start: Date; peak: Date; end: Date; maxAlt: number; startAz: number; endAz: number; visible: boolean }
 
 export function issPasses(from: Date, days = 3): IssPass[] {
-  if (!satrec) return [];
+  return satPasses(satrec, from, days);
+}
+
+/** Passaggi sopra i 10° di un satellite qualunque; `visible` se illuminato dal Sole con il cielo buio. */
+export function satPasses(rec: satTypes.SatRec | null | undefined, from: Date, days = 3, minAlt = 10): IssPass[] {
+  if (!rec) return [];
   const obs = new A.Observer(state.location.lat, state.location.lon, state.location.height);
   const passes: IssPass[] = [];
   let cur: IssPass | null = null;
   const step = 20e3;
   for (let t = from.getTime(); t < from.getTime() + days * 86400e3; t += step) {
     const d = new Date(t);
-    const l = issLook(d);
+    const l = satLook(rec, d);
     if (!l) break;
-    if (l.alt > 10) {
+    if (l.alt > minAlt) {
       const sunEq = A.Equator(A.Body.Sun, d, obs, true, true);
       const sunAlt = A.Horizon(d, obs, sunEq.ra, sunEq.dec).altitude;
       const vis = l.sunlit && sunAlt < -6;
@@ -96,3 +106,6 @@ export function issPasses(from: Date, days = 3): IssPass[] {
 
 const DIRS = lang === 'en' ? ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] : ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
 export function azName(az: number) { return DIRS[Math.round(((az % 360) + 360) % 360 / 45) % 8]; }
+
+/** Elementi orbitali da due righe TLE. */
+export const satFromTLE = (l1: string, l2: string) => sat.twoline2satrec(l1, l2);

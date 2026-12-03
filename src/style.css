@@ -1342,3 +1342,24 @@ body.fold-table { background: radial-gradient(120% 60% at 50% 100%, #0b1226, #03
 .sec-row { display: flex; align-items: baseline; justify-content: space-between; }
 .sec-row .link { margin-right: 0; }
 .chips .chip .ico { width: 13px; height: 13px; margin-right: 5px; opacity: .7; vertical-align: -2px; }
+/* comete e asteroidi nel cielo */
+.label.pill.small { color: #ffe9c9; }
+.label.pill.comet::before { content: '☄ '; opacity: .8; }
+/* «Stanotte» → Fotografia del cielo */
+details.astro { margin: 14px 0 4px; }
+details.astro > summary { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+details.astro > summary .ico { width: 18px; height: 18px; opacity: .8; }
+details.astro .facts { margin-top: 10px; font-size: 13px; }
+details.astro .sec { margin: 14px 0 4px; }
+details.astro .astro-exp { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 6px 0 10px; }
+details.astro .astro-exp > div { display: flex; flex-direction: column; align-items: center; padding: 6px 0; border-radius: 10px; background: rgba(255, 255, 255, .06); }
+details.astro .astro-exp b { font-family: var(--f-mono, monospace); font-size: 14px; font-weight: 600; }
+details.astro .astro-exp span { font-size: 11px; opacity: .7; }
+details.astro .astro-note { margin: 6px 0 0; font-size: 12.5px; line-height: 1.4; }
+/* atlante della Luna */
+.label.moonf { margin: 0; padding: 0; translate: -50% -50%; font-size: 10.5px; letter-spacing: .02em; color: rgba(255, 244, 214, .9); text-shadow: 0 0 3px #000, 0 0 6px rgba(0,0,0,.8); pointer-events: none; }
+.label.moonf.mare { font-style: italic; color: rgba(214, 228, 255, .85); }
+.label.moonf.site { color: #9fe6ff; translate: -4px -50%; }
+.label.moonf.site::before { content: '◆ '; font-size: 8px; vertical-align: 1px; }
+.label.moonf.dark { opacity: .38; }
+.label.moonf.term { color: #ffd98a; font-weight: 600; }

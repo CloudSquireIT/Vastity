@@ -9,7 +9,7 @@ import { state, saveSettings } from '../state';
 import { tx } from '../i18n';
 
 export const EVENT_SYMBOL: Record<string, string> = {
-  iss: 'dot.radiowaves.up.forward', meteors: 'sparkles', conjunctions: 'circle.grid.2x1',
+  iss: 'dot.radiowaves.up.forward', satellites: 'dot.radiowaves.up.forward', comets: 'sparkle', meteors: 'sparkles', conjunctions: 'circle.grid.2x1',
   planets: 'globe', moon: 'moon.stars', eclipses: 'circle.lefthalf.filled',
 };
 export const ISLAND_LABELS = () => ({
@@ -60,7 +60,7 @@ export async function autoCountdown(events: SkyEvent[]) {
   const now = Date.now();
   const e = events.find((x) => {
     if (x.quality === 0 || state.settings.alerts[x.type] === false) return false;
-    const lead = (x.type === 'iss' ? 30 : 90) * 60e3;
+    const lead = (x.type === 'iss' || x.type === 'satellites' ? 30 : 90) * 60e3;
     return x.date.getTime() - now < lead && eventEnd(x).getTime() > now;
   });
   if (!e) return;
@@ -69,7 +69,7 @@ export async function autoCountdown(events: SkyEvent[]) {
   if (done.includes(e.id)) return;
   if (!(await native.liveActivityAvailable())) return;
   const ok = await native.startLiveActivity({
-    kind: e.type === 'iss' ? 'iss' : 'event', title: e.title, detail: e.desc,
+    kind: e.type === 'iss' || e.type === 'satellites' ? 'iss' : 'event', title: e.title, detail: e.desc,
     start: e.date.getTime(), end: eventEnd(e).getTime(), symbol: EVENT_SYMBOL[e.type] ?? 'sparkles',
   }, ISLAND_LABELS());
   if (!ok) return;

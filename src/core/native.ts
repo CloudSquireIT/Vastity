@@ -55,7 +55,7 @@ export const Intents = registerPlugin<IntentsPlugin>('Intents');
 interface CloudSyncPlugin {
   get(): Promise<{ json?: string | null; available: boolean }>;
   set(o: { json: string }): Promise<void>;
-  shareFile(o: { name: string; text: string }): Promise<{ shared: boolean }>;
+  shareFile(o: { name: string; text?: string; base64?: string; mime?: string }): Promise<{ shared: boolean }>;
   addListener(ev: 'change', cb: (d: { json: string }) => void): Promise<{ remove: () => void }>;
 }
 export const CloudSync = registerPlugin<CloudSyncPlugin>('CloudSync');

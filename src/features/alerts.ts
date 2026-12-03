@@ -5,16 +5,21 @@ import { tzOpt } from './location';
 import { A, bodyById, observer } from '../astro/astro';
 import { ObjRef } from './objects';
 import { issPasses, loadISS, azName } from './iss';
+import { loadStarlinkTrains, otherSatPasses, satPassDesc } from './satellites';
+import { closeApproaches, jdToMs, loadSmallBodies, smallBodies, smallName } from '../data/smallbodies';
+import { SMALL_LOCAL } from './objects';
 import { effectiveCloud, getWeather, weatherAt } from './weather';
 import { native } from '../core/native';
 import { bus, state } from '../state';
 import { LOCALE, lang, num, tx } from '../i18n';
 import { constellationById } from '../data/catalog';
 
-export type AlertType = 'iss' | 'meteors' | 'conjunctions' | 'moon' | 'eclipses' | 'planets';
+export type AlertType = 'iss' | 'satellites' | 'comets' | 'meteors' | 'conjunctions' | 'moon' | 'eclipses' | 'planets';
 
 export const ALERT_TYPES: { id: AlertType; name: string }[] = [
   { id: 'iss', name: tx('Passaggi della ISS', 'ISS passes', 'Passages de l\'ISS') },
+  { id: 'comets', name: tx('Comete e asteroidi', 'Comets and asteroids', 'Comètes et astéroïdes') },
+  { id: 'satellites', name: tx('Altri satelliti (Tiangong, Hubble, treni Starlink)', 'Other satellites (Tiangong, Hubble, Starlink trains)', 'Autres satellites (Tiangong, Hubble, trains Starlink)') },
   { id: 'meteors', name: tx('Sciami di meteore', 'Meteor showers', 'Pluies de météores') },
   { id: 'conjunctions', name: tx('Congiunzioni', 'Conjunctions', 'Conjonctions') },
   { id: 'planets', name: tx('Pianeti (opposizioni, elongazioni)', 'Planets (oppositions, elongations)', 'Planètes (oppositions, élongations)') },
@@ -57,7 +62,7 @@ function sep(a: A.Body, b: A.Body, t: Date) {
 }
 
 export async function computeEvents(from = new Date(), days = 30): Promise<SkyEvent[]> {
-  const [weather] = await Promise.all([getWeather(), loadISS().catch(() => undefined)]);
+  const [weather] = await Promise.all([getWeather(), loadISS().catch(() => undefined), loadStarlinkTrains().catch(() => undefined), loadSmallBodies().catch(() => undefined)]);
   const ev: SkyEvent[] = [];
   const until = new Date(from.getTime() + days * 86400e3);
   const obs = observer();
@@ -224,6 +229,41 @@ export async function computeEvents(from = new Date(), days = 30): Promise<SkyEv
     });
   }
 
+  // comete al massimo della luminosità e asteroidi che passano vicino alla Terra
+  const horizon = from.getTime() + days * 86400e3;
+  for (const b of smallBodies()) {
+    const at = jdToMs(b.peakJd);
+    if (!b.comet || b.peakMag > 10 || at < from.getTime() || at > horizon) continue;
+    const name = smallName(b, SMALL_LOCAL), m = num(b.peakMag, 1, 1);
+    const eye = b.peakMag < 6 ? tx('a occhio nudo', 'to the naked eye', 'à l\'œil nu') : tx('con un binocolo', 'with binoculars', 'aux jumelles');
+    ev.push({
+      id: `comet-${b.id}`, type: 'comets', date: new Date(at), end: new Date(at + 86400e3),
+      title: tx(`Cometa ${name} al massimo`, `Comet ${name} at its brightest`, `Comète ${name} à son maximum`),
+      desc: tx(`Magnitudine ${m}: visibile ${eye}, lontano dalle luci.`, `Magnitude ${m}: visible ${eye}, away from lights.`, `Magnitude ${m} : visible ${eye}, loin des lumières.`),
+      quality: b.peakMag < 7 ? 2 : 1, ref: { kind: 'small', id: b.id },
+    });
+  }
+  for (const a of closeApproaches()) {
+    if (a.t < from.getTime() || a.t > horizon || a.au > 0.01) continue;
+    const ld = a.au * 149597870.7 / 384400;
+    ev.push({
+      id: `neo-${a.name}-${a.t}`, type: 'comets', date: new Date(a.t), end: new Date(a.t + 3600e3),
+      title: tx(`L'asteroide ${a.name} sfiora la Terra`, `Asteroid ${a.name} flies past Earth`, `L'astéroïde ${a.name} frôle la Terre`),
+      desc: tx(`Passa a ${num(ld, 1)} volte la distanza della Luna, a ${num(a.kms, 1)} km/s. Nessun pericolo; troppo debole per vederlo senza un grande telescopio.`,
+        `It passes ${num(ld, 1)} times the Moon's distance away, at ${num(a.kms, 1)} km/s. No danger; too faint to see without a large telescope.`,
+        `Il passe à ${num(ld, 1)} fois la distance de la Lune, à ${num(a.kms, 1)} km/s. Aucun danger ; trop faible pour être vu sans un grand télescope.`),
+      quality: 1,
+    });
+  }
+
+  // Tiangong, Hubble e treni Starlink
+  for (const p of otherSatPasses(from, 3)) {
+    ev.push({
+      id: p.id, type: 'satellites', date: p.start, end: p.end, title: p.name, desc: satPassDesc(p),
+      quality: p.train || p.maxAlt > 50 ? 2 : 1, ref: p.craft ? { kind: 'craft', id: p.craft } : undefined,
+    });
+  }
+
   // meteo: correggi la qualità per gli eventi dei prossimi giorni
   for (const e of ev) {
     const w = weatherAt(weather, e.date.getTime());
@@ -266,7 +306,7 @@ export function scheduleNotifications(events: SkyEvent[]) {
   if (native.isNative) {
     const now = Date.now();
     const list = events.filter((e) => e.quality > 0 && e.date.getTime() > now && e.date.getTime() - now < 7 * 86400e3).slice(0, 48).map((e, i) => ({
-      id: 1000 + i, title: e.title, body: e.desc, at: new Date(e.date.getTime() - (e.type === 'iss' ? 5 * 60e3 : 30 * 60e3)),
+      id: 1000 + i, title: e.title, body: e.desc, at: new Date(e.date.getTime() - ((e.type === 'iss' || e.type === 'satellites') ? 5 * 60e3 : 30 * 60e3)),
     }));
     native.schedule(list);
   }
@@ -276,11 +316,11 @@ export function scheduleNotifications(events: SkyEvent[]) {
   const now = Date.now();
   for (const e of events) {
     if (e.quality === 0 || done.includes(e.id)) continue;
-    const lead = e.type === 'iss' ? 5 * 60e3 : 30 * 60e3;
+    const lead = e.type === 'iss' || e.type === 'satellites' ? 5 * 60e3 : 30 * 60e3;
     const at = e.date.getTime() - lead;
     if (at - now > 12 * 3600e3 || e.date.getTime() < now) continue;
     const fire = () => {
-      const soon = e.type === 'iss' ? tx('Tra 5 minuti', 'In 5 minutes', 'Dans 5 minutes') : tx('Tra poco', 'Coming up soon', 'Bientôt');
+      const soon = e.type === 'iss' || e.type === 'satellites' ? tx('Tra 5 minuti', 'In 5 minutes', 'Dans 5 minutes') : tx('Tra poco', 'Coming up soon', 'Bientôt');
       bus.emit('toast', `${e.title} — ${fmtTime(e.date)}`, 'alert');
       if (notificationsEnabled()) notify(e.title, `${soon} · ${e.desc}`);
       done.push(e.id);
@@ -297,10 +337,10 @@ const icsEsc = (s: string) => s.replace(/[\\,;]/g, (m) => '\\' + m).replace(/\n/
 export function eventsToICS(events: SkyEvent[]) {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//Vastity//Sky//${lang.toUpperCase()}`, 'CALSCALE:GREGORIAN'];
   for (const e of events) {
-    const end = e.end ?? new Date(e.date.getTime() + (e.type === 'iss' ? 10 : 60) * 60e3);
+    const end = e.end ?? new Date(e.date.getTime() + (e.type === 'iss' || e.type === 'satellites' ? 10 : 60) * 60e3);
     lines.push('BEGIN:VEVENT', `UID:${e.id}@vastity`, `DTSTAMP:${icsDate(new Date())}`, `DTSTART:${icsDate(e.date)}`, `DTEND:${icsDate(end)}`,
       `SUMMARY:${icsEsc('✦ ' + e.title)}`, `DESCRIPTION:${icsEsc(e.desc + (e.weather ? '\n' + e.weather : ''))}`,
-      'BEGIN:VALARM', 'ACTION:DISPLAY', `TRIGGER:-PT${e.type === 'iss' ? 5 : 30}M`, `DESCRIPTION:${icsEsc(e.title)}`, 'END:VALARM', 'END:VEVENT');
+      'BEGIN:VALARM', 'ACTION:DISPLAY', `TRIGGER:-PT${e.type === 'iss' || e.type === 'satellites' ? 5 : 30}M`, `DESCRIPTION:${icsEsc(e.title)}`, 'END:VALARM', 'END:VEVENT');
   }
   lines.push('END:VCALENDAR');
   return lines.join('\r\n');

@@ -174,4 +174,6 @@ export function craftHelioKm(id: string, t: number): V3 | null {
   const tab = tabs.find((x) => x.id === id);
   return tab ? craftTabKm(tab, t) : null;
 }
+/** Elementi orbitali (SGP4) di un satellite del catalogo, se caricati. */
+export const satrecById = (id: string) => satrecs[id] ?? null;
 export const craftAvailable = (id: string) => (craftById(id)?.kind === 'leo' ? !!satrecs[id] : tabs.some((x) => x.id === id));

@@ -2,6 +2,21 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.8.0
+
+- Altri satelliti negli avvisi e in «Stanotte»: la stazione cinese Tiangong, il telescopio Hubble e i «treni» di
+  satelliti Starlink nei giorni dopo un lancio (solo i passaggi visibili, con direzione, altezza e durata).
+- Comete e asteroidi dal vivo (NASA/JPL, aggiornati ogni mese): si cercano per nome, hanno la scheda con magnitudine,
+  distanza, perielio e data del massimo, e compaiono nel cielo quando sono abbastanza luminosi. Avvisi per le comete
+  al massimo e per gli asteroidi che passano vicino alla Terra. Posizioni verificate con JPL Horizons (meno di 3′).
+- Fotografia del cielo (in «Stanotte»): finestra di buio completo e senza Luna, quando il centro della Via Lattea è
+  più alto, i soggetti migliori della notte, la posa massima per focale per avere stelle puntiformi e l'ISO di partenza.
+- Atlante della Luna: ingrandendo la Luna compaiono i nomi di mari, crateri, Appennini lunari e siti Apollo; quelli
+  lungo il terminatore (dove le ombre lunghe fanno risaltare il rilievo) sono evidenziati, e la scheda della Luna dice
+  quali guardare stanotte.
+- Cartoline da condividere: «Condividi» nella scheda di un oggetto (o «Condividi come immagine» nelle impostazioni)
+  crea un'immagine del cielo con il nome, il luogo e la data.
+
 ## 0.7.9
 
 - Widget «Stanotte»:

@@ -1,3 +1,4 @@
+import { AstroPlan, Interval, computeAstroPlan } from '../features/astrophoto';
 import { cloud, exportBackup, importBackup } from '../features/backup';
 import { EVENT_SYMBOL, ISLAND_LABELS, autoCountdown, eventEnd, setAutoCountdown, updateWidgets } from '../features/widgets';
 import { tzOpt } from '../features/location';
@@ -35,6 +36,8 @@ export interface AppApi {
   setPlace(id: string): void;
   setMode(m: 'sky' | 'ship'): void;
   share(): void;
+  /** Cartolina (immagine) del cielo, centrata sull'oggetto se indicato. */
+  shareImage(ref?: ObjRef): void;
   tutorial(): void;
   opening(): void;
   setAR(on: boolean): Promise<boolean>;
@@ -129,6 +132,7 @@ export function showInfo(ref: ObjRef) {
   });
   paintLog();
   actions.append(logBtn);
+  if (state.mode === 'sky') actions.append(h('button', { class: 'btn ghost', 'aria-label': tx('Condividi come immagine', 'Share as image', 'Partager en image'), onclick: () => api.shareImage(ref) }, icon('share'), tx('Condividi', 'Share', 'Partager')));
   // le azioni subito sotto il titolo: visibili anche con la scheda a metà altezza
   body.append(actions);
   if (state.mode === 'sky' && state.gyro && api.compassReady()) {
@@ -278,6 +282,46 @@ export function openSearch(onPick?: (r: ObjRef) => void) {
 // ---------------------------------------------------------------------------
 // Idea 1: Stasera vale la pena?
 // ---------------------------------------------------------------------------
+/** Fotografia del cielo: buio vero, ore senza Luna, Via Lattea, soggetti e tempi di posa. */
+function astroPhotoSection() {
+  const box = h('details', { class: 'adv astro' }, h('summary', {}, icon('camera'), tx('Fotografia del cielo', 'Astrophotography', 'Astrophotographie')));
+  let filled = false;
+  box.addEventListener('toggle', () => {
+    if (!box.open || filled) return;
+    filled = true;
+    let p: AstroPlan;
+    try { p = computeAstroPlan(new Date()); } catch { box.append(h('p', { class: 'muted small' }, tx('Calcolo non riuscito.', 'Couldn\'t work it out.', 'Calcul impossible.'))); return; }
+    const span = (i: Interval) => `${fmtTime(i.start)} – ${fmtTime(i.end)}`;
+    // valori brevi nella tabella, le spiegazioni lunghe come note sotto
+    const rows: [string, string][] = [];
+    const notes: string[] = [];
+    if (p.dark) rows.push([tx('Buio completo', 'Full darkness', 'Nuit noire'), span(p.dark)]);
+    else notes.push(tx('Stanotte il cielo non diventa del tutto buio.', 'The sky won\'t get fully dark tonight.', 'Le ciel ne sera pas complètement noir cette nuit.'));
+    if (p.moonless) rows.push([tx('Senza Luna', 'Moon-free', 'Sans Lune'), span(p.moonless)]);
+    else if (p.dark && p.moonIllum > 0.15) notes.push(tx(`La Luna (${Math.round(p.moonIllum * 100)}%) resta in cielo: meglio soggetti luminosi o paesaggi illuminati.`, `The Moon (${Math.round(p.moonIllum * 100)}%) stays up: go for bright targets or moonlit landscapes.`, `La Lune (${Math.round(p.moonIllum * 100)} %) reste levée : privilégiez les sujets lumineux ou les paysages éclairés.`));
+    if (p.milkyWay) rows.push([tx('Via Lattea (centro)', 'Milky Way core', 'Voie lactée (centre)'), `${fmtTime(p.milkyWay.when)} · ${Math.round(p.milkyWay.alt)}° ${azName(p.milkyWay.az)}`]);
+    else notes.push(tx('Il centro della Via Lattea non è visibile stanotte (stagione: da febbraio a ottobre).', 'The Milky Way core isn\'t visible tonight (season: February to October).', 'Le centre de la Voie lactée n\'est pas visible cette nuit (saison : de février à octobre).'));
+    rows.push([tx('ISO di partenza', 'Starting ISO', 'ISO de départ'), String(p.iso)]);
+    const dl = h('dl', { class: 'facts' });
+    for (const [k, v] of rows) dl.append(h('dt', {}, k), h('dd', {}, v));
+    box.append(dl);
+    // tempi di posa per focale: oltre, le stelle diventano strisce
+    box.append(h('div', { class: 'muted small sec' }, tx('Posa massima per stelle puntiformi (full frame, f/2.8)', 'Longest exposure for pin-sharp stars (full frame, f/2.8)', 'Pose maximale pour des étoiles ponctuelles (plein format, f/2.8)')));
+    box.append(h('div', { class: 'astro-exp' }, ...p.exposures.map((e) => h('div', {}, h('b', {}, `${e.seconds} s`), h('span', {}, `${e.focal} mm`)))));
+    notes.push(tx('Treppiede, autoscatto 2 s, messa a fuoco manuale su una stella luminosa. Col telefono: modalità notte appoggiato, 10–30 s.', 'Tripod, 2 s timer, manual focus on a bright star. With a phone: night mode, resting on something, 10–30 s.', 'Trépied, retardateur 2 s, mise au point manuelle sur une étoile brillante. Au téléphone : mode nuit, posé, 10–30 s.'));
+    for (const n of notes) box.append(h('p', { class: 'muted small astro-note' }, n));
+    if (p.targets.length) {
+      box.append(h('div', { class: 'muted small sec' }, tx('Soggetti migliori', 'Best targets', 'Meilleurs sujets')));
+      const list = h('div', { class: 'list' });
+      for (const t of p.targets) list.append(h('button', { class: 'row', onclick: () => { closeSheet(); setTime(t.when.getTime()); bus.emit('time-ui'); api.selectSky(t.ref); api.centerSky(t.ref); } },
+        h('div', { class: 'row-ico' }, icon('camera')),
+        h('div', { class: 'row-main' }, h('div', { class: 'row-t' }, t.name), h('div', { class: 'row-s' }, `${fmtTime(t.when)} · ${Math.round(t.alt)}° ${tx('verso', 'towards', 'vers')} ${azName(t.az)}`))));
+      box.append(list);
+    }
+  });
+  return box;
+}
+
 export async function openTonight() {
   const body = h('div', { class: 'tonight' }, h('div', { class: 'loading' }, tx('Controllo meteo, Luna e cielo…', 'Checking weather, Moon and sky…', 'Vérification de la météo, de la Lune et du ciel…')));
   openSheet('tonight', tx('Stasera vale la pena?', 'Is tonight worth it?', 'Ce soir, ça vaut le coup ?'), body, { wide: true });
@@ -327,11 +371,11 @@ export async function openTonight() {
     const moon = h('p', { class: 'muted small' }, `${tx('Luna', 'Moon', 'Lune')}: ${t.moon.phase} (${Math.round(t.moon.illum * 100)}%)${t.moon.rise ? ` · ${tx('sorge', 'rises', 'lever')} ${fmtTime(t.moon.rise)}` : ''}${t.moon.set ? ` · ${tx('tramonta', 'sets', 'coucher')} ${fmtTime(t.moon.set)}` : ''}`);
     const go = h('button', { class: 'btn primary block', onclick: () => { closeSheet(); setTime(t.best.getTime()); bus.emit('time-ui'); } }, icon('clock'), tx(`Mostrami il cielo delle ${fmtTime(t.best)}`, `Show me the sky at ${fmtTime(t.best)}`, `Montrez-moi le ciel à ${fmtTime(t.best)}`));
     const fr = freshnessLine();
-    body.replaceChildren(head, h('div', { class: 'chart' }, bars, axis, tip), factors, h('h3', {}, tx('Cosa guardare', 'What to look at', 'Quoi observer')), sugg, moon, go,
+    body.replaceChildren(head, h('div', { class: 'chart' }, bars, axis, tip), factors, h('h3', {}, tx('Cosa guardare', 'What to look at', 'Quoi observer')), sugg, moon, astroPhotoSection(), go,
       h('p', { class: 'fresh small' + (fr.stale ? ' stale' : '') }, fr.text));
     // da non perdere questo mese: i migliori eventi dei prossimi 30 giorni
     refreshAlerts().then((ev) => {
-      const top = ev.filter((e) => e.quality >= 2 && e.type !== 'iss').slice(0, 4);
+      const top = ev.filter((e) => e.quality >= 2 && e.type !== 'iss' && e.type !== 'satellites').slice(0, 4);
       if (!top.length || !sheetOpen('tonight')) return;
       const month = h('div', { class: 'list' });
       for (const e of top) month.append(h('button', { class: 'row', onclick: () => { closeSheet(); api.setMode('sky'); setTime(e.date.getTime()); bus.emit('time-ui'); if (e.ref) { api.selectSky(e.ref); api.centerSky(e.ref); } } },
@@ -451,7 +495,7 @@ export async function openAlerts() {
         h('div', { class: 'event-actions' },
           h('button', { class: 'link', onclick: () => { closeSheet(); api.setMode('sky'); setTime(e.date.getTime()); bus.emit('time-ui'); if (e.ref) { api.selectSky(e.ref); api.centerSky(e.ref); } } }, tx('Mostra nel cielo', 'Show in the sky', 'Voir dans le ciel')),
           h('button', { class: 'link', onclick: () => downloadICS([e], `${e.id}.ics`) }, tx('Promemoria', 'Reminder', 'Rappel')),
-          islandButton(() => ({ kind: e.type === 'iss' ? 'iss' : 'event', title: e.title, detail: e.desc, start: e.date.getTime(), end: eventEnd(e).getTime(), symbol: EVENT_SYMBOL[e.type] ?? 'sparkles' }), 'link'))));
+          islandButton(() => ({ kind: e.type === 'iss' || e.type === 'satellites' ? 'iss' : 'event', title: e.title, detail: e.desc, start: e.date.getTime(), end: eventEnd(e).getTime(), symbol: EVENT_SYMBOL[e.type] ?? 'sparkles' }), 'link'))));
     list.append(row);
   }
   const types = h('div', { class: 'toggles' }, ...ALERT_TYPES.map((t) => toggle(t.name, state.settings.alerts[t.id] !== false, (v) => { state.settings.alerts[t.id] = v; saveSettings(); openAlerts(); })));
@@ -612,6 +656,7 @@ export function openSettings() {
     h('div', { class: 'actions' },
       h('button', { class: 'btn', onclick: () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); } }, icon('fullscreen'), tx('Schermo intero', 'Full screen', 'Plein écran')),
       h('button', { class: 'btn', onclick: () => api.share() }, icon('share'), tx('Condividi questa vista', 'Share this view', 'Partager cette vue')),
+      h('button', { class: 'btn', onclick: () => api.shareImage() }, icon('camera'), tx('Condividi come immagine', 'Share as image', 'Partager en image')),
       h('button', { class: 'btn', onclick: () => api.tutorial() }, icon('eye'), tx('Rivedi il tutorial', 'Replay the tutorial', 'Revoir le tutoriel')),
       h('button', { class: 'btn', onclick: () => api.opening() }, icon('play'), tx('Rivedi l\'apertura', 'Replay the opening', 'Revoir l\'ouverture')),
       h('button', { class: 'btn', onclick: () => openFeedback() }, icon('bell'), tx('Segnala un problema o suggerisci un\'idea', 'Report a problem or suggest an idea', 'Signaler un problème ou suggérer une idée'))),

@@ -4,7 +4,7 @@ import {
   messierName, radecToVec, starAppMag, starDistPc, starName, starPhysical, starRaDec, starSpectrum, starSubtitle, stars,
 } from '../data/catalog';
 import { BODIES, SkyFrame, V3, bodyById, v3 } from '../astro/astro';
-import { num, tx } from '../i18n';
+import { lang, num, tx } from '../i18n';
 import { DEEP_TYPE_NAME, deepById, deepForMessier, deepObjects } from '../data/deep';
 import { GALACTIC_CENTER_PC } from '../render/background';
 import { EXO_CLASS_DESC, EXO_CLASS_NAME, exoHosts, exoPosPc, exoplanets } from '../data/exoplanets';
@@ -12,6 +12,10 @@ import { state } from '../state';
 import * as A from 'astronomy-engine';
 import { CRAFT, allMoons, craftById, craftHelioKm, moonAliases, moonById, moonOffsetKm } from '../data/ephem';
 import { allNames } from '../data/names';
+import { terminatorHighlights } from './moonAtlas';
+import { smallBodies, smallBodyById, smallHelioKm, smallName, smallState, jdToMs } from '../data/smallbodies';
+/** Nomi italiani/francesi dei grandi asteroidi. */
+export const SMALL_LOCAL: Record<string, string> = lang === 'it' ? { Ceres: 'Cerere', Pallas: 'Pallade', Juno: 'Giunone', Vesta: 'Vesta', Hygiea: 'Igea', Eunomia: 'Eunomia', Iris: 'Iride', Hebe: 'Ebe', Flora: 'Flora', Metis: 'Meti', Psyche: 'Psiche', Europa: 'Europa' } : lang === 'fr' ? { Ceres: 'Cérès', Pallas: 'Pallas', Juno: 'Junon', Vesta: 'Vesta', Hygiea: 'Hygie', Iris: 'Iris', Hebe: 'Hébé', Flora: 'Flore', Metis: 'Métis', Psyche: 'Psyché' } : {};
 
 export type ObjRef =
   | { kind: 'body'; id: string }
@@ -22,7 +26,8 @@ export type ObjRef =
   | { kind: 'deep'; id: string }
   | { kind: 'exo'; index: number }
   | { kind: 'moon'; id: string }
-  | { kind: 'craft'; id: string };
+  | { kind: 'craft'; id: string }
+  | { kind: 'small'; id: string };
 
 export const sameRef = (a: ObjRef | null, b: ObjRef | null) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
 
@@ -37,6 +42,7 @@ export function refName(r: ObjRef): string {
     case 'exo': return exoplanets[r.index]?.name ?? '';
     case 'moon': return moonById(r.id)?.name ?? r.id;
     case 'craft': return craftById(r.id)?.name ?? r.id;
+    case 'small': { const b = smallBodyById(r.id); return b ? smallName(b, SMALL_LOCAL) : r.id; }
   }
 }
 
@@ -49,7 +55,7 @@ export function refPosPc(r: ObjRef): V3 | null {
     return v3.scale(radecToVec(m.ra, m.dec), ly / PC_IN_LY);
   }
   if (r.kind === 'exo') return exoplanets[r.index] ? exoPosPc(r.index, state.time) : null;
-  if (r.kind === 'moon' || r.kind === 'craft') { const k = refHelioKm(r, state.time); return k ? v3.scale(k, 1 / PC_IN_KM) : null; }
+  if (r.kind === 'moon' || r.kind === 'craft' || r.kind === 'small') { const k = refHelioKm(r, state.time); return k ? v3.scale(k, 1 / PC_IN_KM) : null; }
   if (r.kind === 'deep') {
     const o = deepById(r.id);
     if (!o) return null;
@@ -62,6 +68,7 @@ export function refPosPc(r: ObjRef): V3 | null {
 /** Posizione eliocentrica EQJ in km di lune e veicoli spaziali. */
 export function refHelioKm(r: ObjRef, t: number): V3 | null {
   if (r.kind === 'craft') return craftHelioKm(r.id, t);
+  if (r.kind === 'small') { const b = smallBodyById(r.id); return b ? smallHelioKm(b, t) : null; }
   if (r.kind === 'iss') return craftHelioKm('iss', t);
   if (r.kind === 'moon') {
     const m = moonById(r.id), b = m && bodyById(m.planet);
@@ -82,7 +89,7 @@ export function refDirection(r: ObjRef, frame: SkyFrame, issDir?: V3 | null): V3
     if (!c) return null;
     return v3.norm(v3.sub(v3.scale(radecToVec(c.c[0], c.c[1]), 300), frame.observerPc));
   }
-  if (r.kind === 'moon' || r.kind === 'craft') {
+  if (r.kind === 'moon' || r.kind === 'craft' || r.kind === 'small') {
     const k = refHelioKm(r, state.time);
     return k ? v3.norm(v3.sub(k, v3.scale(frame.observerPc, PC_IN_KM))) : null;
   }
@@ -122,6 +129,11 @@ export function searchIndex(): SearchItem[] {
   items.push({ ref: { kind: 'iss' }, name: tx('Stazione Spaziale (ISS)', 'Space Station (ISS)', 'Station spatiale (ISS)'), sub: tx('Satellite', 'Satellite', 'Satellite'), key: 'iss stazione spaziale internazionale space station station spatiale', rank: 0 });
   for (const m of allMoons()) items.push({ ref: { kind: 'moon', id: m.id }, name: m.name, sub: `${tx('Luna di', 'Moon of', 'Lune de')} ${bodyById(m.planet)?.name ?? m.planet}`, key: norm(`${m.name} ${m.id} ${moonAliases(m.id)} ${bodyById(m.planet)?.name ?? ''} luna moon lune`), rank: 0.8, size: m.r * KM_LY });
   for (const c of CRAFT) if (c.id !== 'iss') items.push({ ref: { kind: 'craft', id: c.id }, name: c.name, sub: tx('Veicolo spaziale', 'Spacecraft', 'Engin spatial'), key: norm(`${c.name} ${c.id} satellite sonda probe sonde`), rank: 0.6 });
+  for (const b of smallBodies()) {
+    const name = smallName(b, SMALL_LOCAL);
+    items.push({ ref: { kind: 'small', id: b.id }, name, sub: b.comet ? tx('Cometa', 'Comet', 'Comète') : tx('Asteroide', 'Asteroid', 'Astéroïde'),
+      key: norm(`${name} ${b.name} ${b.comet ? 'cometa comet comete' : 'asteroide asteroid'}`), rank: b.comet ? 0.7 : 0.9, mag: b.peakMag });
+  }
   for (const c of constellations) items.push({ ref: { kind: 'constellation', id: c.id }, name: c.name, sub: `${tx('Costellazione', 'Constellation', 'Constellation')} · ${c.la}`, key: norm(c.name + ' ' + c.la + ' ' + c.id + ' ' + (c.alt ?? '')), rank: 1 + c.rank * 0.1 });
   for (const m of messier) if (!deepForMessier(m.id)) items.push({ ref: { kind: 'messier', id: m.id }, name: messierName(m), sub: `${m.id} · ${MESSIER_TYPES[m.type] ?? tx('Oggetto', 'Object', 'Objet')}`, key: norm(messierName(m) + ' ' + m.id + ' ' + allNames(m.alt) + ' ' + (m.ngc ?? '') + ' ' + (m.ngc ?? '').replace(' ', '')), rank: (m.id[0] === 'C' ? 2.3 : 2) + Math.min(m.mag, 15) * 0.01,
     dist: MESSIER_EXTRA[m.id]?.ly, mag: m.mag < 50 ? m.mag : undefined });
@@ -165,6 +177,7 @@ export function categories(): Category[] {
     C('solar', tx('Sistema solare', 'Solar System', 'Système solaire'), '☉'),
     C('moons', tx('Lune', 'Moons', 'Lunes'), '☾'),
     C('craft', tx('Satelliti e sonde', 'Satellites & probes', 'Satellites et sondes'), '⌁'),
+    C('small', tx('Comete e asteroidi', 'Comets & asteroids', 'Comètes et astéroïdes'), '☄'),
     C('stars', tx('Stelle', 'Stars', 'Étoiles'), '✦'),
     C('constellations', tx('Costellazioni', 'Constellations', 'Constellations'), '✧'),
     C('galaxies', tx('Galassie', 'Galaxies', 'Galaxies'), '◎'),
@@ -182,6 +195,7 @@ export function categories(): Category[] {
     if (r.kind === 'body') g = 'solar';
     else if (r.kind === 'moon') g = 'moons';
     else if (r.kind === 'iss' || r.kind === 'craft') g = 'craft';
+    else if (r.kind === 'small') g = 'small';
     else if (r.kind === 'star') g = 'stars';
     else if (r.kind === 'constellation') g = 'constellations';
     else if (r.kind === 'deep') g = deepById(r.id)?.id === 'milkyway' ? 'galaxies' : DEEP_GROUP[deepById(r.id)?.type ?? ''] ?? 'nebulae';
@@ -199,7 +213,8 @@ export function categories(): Category[] {
     (m.id[0] === 'C' ? by.caldwell : by.messier).items.push(item);
   }
   for (const c of list) c.items = sortItems(c.items, 'name');
-  cats = list;
+  // categorie vuote (per esempio senza comete del momento) non si mostrano
+  cats = list.filter((c) => c.items.length > 0);
   return list;
 }
 
@@ -363,6 +378,34 @@ export function formatDistanceKm(km: number): string {
 }
 
 export function info(r: ObjRef, frame: SkyFrame): InfoData {
+  if (r.kind === 'small') {
+    const b = smallBodyById(r.id);
+    if (!b) return { title: r.id, subtitle: '', facts: [], canFly: false };
+    const st = smallState(b, state.time);
+    const name = smallName(b, SMALL_LOCAL);
+    const when = (ms: number) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+    const eye = st.mag < 6 ? tx('a occhio nudo', 'naked eye', 'à l\'œil nu') : st.mag < 9 ? tx('con un binocolo', 'with binoculars', 'aux jumelles') : st.mag < 13 ? tx('con un telescopio', 'with a telescope', 'au télescope') : tx('solo con grandi telescopi', 'large telescopes only', 'grands télescopes seulement');
+    const facts: [string, string][] = [
+      [tx('Luminosità', 'Brightness', 'Luminosité'), `mag ${num(st.mag, 1, 1)} · ${eye}`],
+      [tx('Distanza dalla Terra', 'Distance from Earth', 'Distance de la Terre'), `${num(st.delta, 2)} ${tx('UA', 'AU', 'UA')}`],
+      [tx('Distanza dal Sole', 'Distance from the Sun', 'Distance du Soleil'), `${num(st.r, 2)} ${tx('UA', 'AU', 'UA')}`],
+    ];
+    if (b.comet) {
+      facts.push([tx('Perielio', 'Perihelion', 'Périhélie'), `${when(jdToMs(b.tp))} · ${num(b.q, 2)} ${tx('UA', 'AU', 'UA')}`]);
+      if (b.peakMag < st.mag - 0.2) facts.push([tx('Più luminosa', 'Brightest', 'Plus brillante'), `${when(jdToMs(b.peakJd))} · mag ${num(b.peakMag, 1, 1)}`]);
+    } else facts.push([tx('Orbita', 'Orbit', 'Orbite'), `${num(Math.pow(b.q / (1 - b.e), 1.5), 1)} ${tx('anni', 'years', 'ans')}`]);
+    return {
+      title: name, subtitle: b.comet ? tx('Cometa · in tempo reale', 'Comet · live', 'Comète · en temps réel') : tx('Asteroide · in tempo reale', 'Asteroid · live', 'Astéroïde · en temps réel'),
+      facts, canFly: false, lightSeconds: st.delta * AU_IN_KM / C_KMS,
+      desc: b.comet
+        ? tx('Una palla di ghiaccio e polvere: avvicinandosi al Sole si scalda, si circonda di una chioma e allunga la coda. Posizione calcolata dagli elementi orbitali di NASA/JPL.',
+          'A ball of ice and dust: as it nears the Sun it warms up, grows a coma and stretches out its tail. Position computed from NASA/JPL orbital elements.',
+          'Une boule de glace et de poussière : en s\'approchant du Soleil, elle se réchauffe, s\'entoure d\'une chevelure et déploie sa queue. Position calculée à partir des éléments orbitaux de la NASA/JPL.')
+        : tx('Uno dei grandi asteroidi della fascia principale, tra Marte e Giove. Posizione calcolata dagli elementi orbitali di NASA/JPL.',
+          'One of the large main-belt asteroids, between Mars and Jupiter. Position computed from NASA/JPL orbital elements.',
+          'L\'un des grands astéroïdes de la ceinture principale, entre Mars et Jupiter. Position calculée à partir des éléments orbitaux de la NASA/JPL.'),
+    };
+  }
   if (r.kind === 'moon' || r.kind === 'craft') {
     const here = v3.scale(frame.observerPc, PC_IN_KM);
     const pos = refHelioKm(r, state.time);
@@ -421,6 +464,11 @@ export function info(r: ObjRef, frame: SkyFrame): InfoData {
       facts.push([tx('Diametro apparente', 'Apparent diameter', 'Diamètre apparent'), `${((sb.angRadius * 2 * 180 * 3600) / Math.PI).toFixed(0)}″`]);
     }
     facts.push([tx('Raggio', 'Radius', 'Rayon'), `${fmt(b.radiusKm)} km`]);
+    if (r.id === 'moon' && state.placeId === 'earth') {
+      // atlante: i rilievi lungo il terminatore, dove le ombre lunghe li fanno risaltare
+      const term = terminatorHighlights(frame, new Date(state.time));
+      if (term.length) facts.push([tx('Da guardare al terminatore', 'Along the terminator', 'Le long du terminateur'), term.join(', ')]);
+    }
     return { title: b.name, subtitle: kindName(b.kind, true), facts, desc: b.desc, lightSeconds: sb ? sb.distKm / C_KMS : undefined, canFly: true };
   }
   if (r.kind === 'star') {

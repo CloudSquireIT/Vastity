@@ -19,7 +19,9 @@ const MIN_FOV = 0.008;
 const MAX_FOV = 75;
 const TEXTURED = new Set(['sun', 'mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune']);
 import { constellations, messier, messierName, radecToVec, starAppMag, starName, stars } from '../data/catalog';
-import { ObjRef, refDirection, sameRef } from '../features/objects';
+import { ObjRef, SMALL_LOCAL, refDirection, sameRef } from '../features/objects';
+import { smallBodies, smallName, smallState } from '../data/smallbodies';
+import { MoonFeature, moonFeatures } from '../features/moonAtlas';
 import { issLook } from '../features/iss';
 import { bus, saveSettings, simDate, state } from '../state';
 import { LabelLayer } from '../ui/labels';
@@ -539,6 +541,16 @@ export class SkyView {
 
   // --- proiezioni -----------------------------------------------------------
   /** Proietta una direzione EQJ sullo schermo (px CSS). */
+  /** Posizione sullo schermo (px CSS) e raggio apparente di un oggetto, per la cartolina da condividere. */
+  screenOf(ref: ObjRef): { x: number; y: number; r: number } | null {
+    const d = refDirection(ref, this.frame, this.issDir);
+    if (!d) return null;
+    const p = this.project(d);
+    if (!p.front || p.x < 0 || p.y < 0 || p.x > this.w || p.y > this.h) return null;
+    const b = ref.kind === 'body' ? this.frame.bodies.find((x) => x.id === ref.id) : undefined;
+    const pxPerRad = this.h / (2 * Math.tan((this.fov * D2R) / 2));
+    return { x: p.x, y: p.y, r: b ? b.angRadius * pxPerRad : 0 };
+  }
   project(dir: V3): { x: number; y: number; front: boolean; alt: number } {
     const v = this.tmp.set(dir[0], dir[1], dir[2]).applyMatrix4(this.celestial.matrix);
     const alt = Math.asin(Math.max(-1, Math.min(1, v.y))) / D2R;
@@ -930,6 +942,35 @@ export class SkyView {
         put(b.dir, b.name, 'pill' + (b.isStar ? ' star' : ''), true, ref, b.angRadius * pxPerRad);
       }
       if (this.issDir) put(this.issDir, 'ISS', 'pill iss', true, { kind: 'iss' });
+      // atlante della Luna: con la Luna ingrandita compaiono mari, crateri e siti Apollo
+      const moonB = this.frame.bodies.find((b) => b.id === 'moon');
+      const moonPx = moonB ? moonB.angRadius * pxPerRad / Math.min(this.w, this.h) : 0;
+      if (moonB && this.place.id === 'earth' && moonPx > 0.15) {
+        // prima quelli lungo il terminatore, poi i siti Apollo e i crateri illuminati; i nomi che si sovrappongono si saltano
+        const rank = (f: MoonFeature) => (f.terminator ? 0 : 4) + (f.lit ? 0 : 2) + (f.kind === 'mare' ? 1 : 0);
+        const boxes: [number, number, number, number][] = [];
+        for (const f of moonFeatures(this.frame, new Date(state.time)).sort((a, b) => rank(a) - rank(b))) {
+          if (moonPx < 0.3 && f.kind !== 'mare' && f.kind !== 'site') continue; // Luna ancora piccola: solo mari e siti
+          const p = this.project(f.dir);
+          if (!p.front) continue;
+          const w = f.name.length * 6 + 14, h = 15;
+          const x0 = f.kind === 'site' ? p.x - 5 : p.x - w / 2;
+          const bx: [number, number, number, number] = [x0, p.y - h / 2, x0 + w, p.y + h / 2];
+          if (boxes.some((o) => bx[0] < o[2] && bx[2] > o[0] && bx[1] < o[3] && bx[3] > o[1])) continue;
+          boxes.push(bx);
+          put(f.dir, f.name, `moonf ${f.kind}${f.lit ? '' : ' dark'}${f.terminator ? ' term' : ''}`, true);
+        }
+      }
+      // comete e asteroidi abbastanza luminosi per il binocolo (o il telescopio, con «Astronomo»)
+      if (this.place.id === 'earth') {
+        const smLim = dens === 'astronomer' ? 12 : dens === 'explorer' ? 9 : 7;
+        for (const b of smallBodies()) {
+          if (smallState(b, state.time).mag > smLim) continue;
+          const r: ObjRef = { kind: 'small', id: b.id };
+          const d = refDirection(r, this.frame);
+          if (d) put(d, smallName(b, SMALL_LOCAL), 'pill small' + (b.comet ? ' comet' : ''), true, r);
+        }
+      }
       if (this.place.exo) put(v3.norm(v3.scale(this.frame.observerPc, -1)), tx('Sole ☉', 'Sun ☉', 'Soleil ☉'), 'body sun-far', true, { kind: 'body', id: 'sun' });
       // di notte: tutto con la sua luce; di giorno: solo i nomi (tenui) degli oggetti più famosi, comunque toccabili
       const daytime = day >= 0.7;

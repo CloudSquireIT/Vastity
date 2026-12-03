@@ -28,6 +28,8 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: echo "VER=${VER:-v$(node -p "require('./package.json').version")}" >> $GITHUB_ENV
+      - name: Comete e asteroidi del momento (NASA/JPL)
+        run: node scripts/build-smallbodies.mjs || echo "JPL non raggiungibile, si tengono i dati inclusi"
       - run: npm run build
       - run: cd dist && zip -qr ../vastity-web-$VER.zip .
       - uses: actions/upload-pages-artifact@v3

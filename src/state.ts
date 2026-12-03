@@ -98,7 +98,7 @@ const defaultSettings: Settings = {
   realisticSky: false,
   realRelativity: false,
   tutorialDone: false,
-  alerts: { iss: true, meteors: true, conjunctions: true, moon: true, eclipses: true, planets: true },
+  alerts: { iss: true, satellites: true, comets: true, meteors: true, conjunctions: true, moon: true, eclipses: true, planets: true },
 };
 
 function load<T>(key: string, fallback: T): T {

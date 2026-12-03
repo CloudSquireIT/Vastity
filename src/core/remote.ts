@@ -5,7 +5,7 @@
 
 export const REMOTE_BASE = 'https://cloudsquireit.github.io/Vastity/';
 const CACHE = 'vastity-data-remote-v1';
-const UPDATABLE = ['data/exoplanets.json', 'data/deepsky.json', 'data/galaxy-photos.json'];
+const UPDATABLE = ['data/exoplanets.json', 'data/deepsky.json', 'data/galaxy-photos.json', 'data/smallbodies.json'];
 const isRemoteOrigin = () => location.href.startsWith(REMOTE_BASE);
 
 /** Legge un file di dati: prima la copia aggiornata scaricata, poi quella inclusa nell'app. */

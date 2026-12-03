@@ -16,7 +16,7 @@ export function idToRef(id: string): ObjRef | null {
   const kind = id.slice(0, i), v = id.slice(i + 1);
   if (kind === 'star' || kind === 'exo') return Number.isFinite(+v) ? ({ kind, index: +v } as ObjRef) : null;
   if (kind === 'iss') return { kind: 'iss' } as ObjRef;
-  if (['body', 'moon', 'craft', 'constellation', 'deep', 'messier'].includes(kind)) return { kind, id: v } as ObjRef;
+  if (['body', 'moon', 'craft', 'constellation', 'deep', 'messier', 'small'].includes(kind)) return { kind, id: v } as ObjRef;
   return null;
 }
 

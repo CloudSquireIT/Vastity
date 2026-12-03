@@ -14,12 +14,15 @@ import { ShipView, formatDuration, formatSpeed, speedToThrottle } from './space/
 import { V3, v3 } from './astro/astro';
 import { bus, saveSettings, setTime, simDate, state, tick } from './state';
 import { attachPointer } from './ui/pointer';
-import { closeSheet, h, icon, iconButton, initSheet, initToasts, openSheet, sheetOpen, toast } from './ui/dom';
+import { closeSheet, fmtDate, fmtTime, h, icon, iconButton, initSheet, initToasts, openSheet, sheetOpen, toast } from './ui/dom';
 import { AppApi, applyAccessibility, initPanels, openJournal, locate, openAlerts, openMissions, openSearch, openSettings, openTime, openTonight, openWorlds, refreshAlerts, showInfo, showInSky } from './ui/panels';
 import { idToRef, initIntents } from './features/intents';
 import { initCloudSync } from './features/backup';
-import { search as searchCatalog } from './features/objects';
-import { ObjRef, formatDistanceKm, refName, sameRef, search } from './features/objects';
+import { loadSmallBodies } from './data/smallbodies';
+import { resetSearchIndex, search as searchCatalog } from './features/objects';
+import { ObjRef, formatDistanceKm, info, refName, sameRef, search } from './features/objects';
+import { composeCard, shareCard } from './features/shareCard';
+import { native } from './core/native';
 import { Badge, activeMissions, awardSecret, ensureDailyMissions, flag, logVisit, tryComplete } from './features/missions';
 import { deepById } from './data/deep';
 import { animateIcon, badgeUnlocked, initFx, rippleAtLastTap, startShootingStars, trackPointer } from './ui/fx';
@@ -146,6 +149,7 @@ async function main() {
     setPlace: (id) => sky.setPlace(id),
     setMode: (m) => setMode(m),
     share: () => share(),
+    shareImage: (r) => shareImage(r),
     tutorial: () => { closeSheet(); setTimeout(() => startTutorial(ui), 350); },
     opening: () => { closeSheet(); setTimeout(() => playOpening(), 350); },
     ar: () => sky.ar,
@@ -641,6 +645,31 @@ async function main() {
     if (navigator.share) navigator.share({ title: 'Vastity', text: tx('Guarda questo cielo con me', 'Look at this sky with me', 'Regarde ce ciel avec moi'), url }).catch(() => {});
     else navigator.clipboard?.writeText(url).then(() => toast(tx('Link copiato: chi lo apre vede lo stesso cielo', 'Link copied: whoever opens it sees the same sky', 'Lien copié : qui l\'ouvre voit le même ciel')));
   }
+  /** Cartolina: il cielo com'è adesso (centrato sull'oggetto, se c'è) con nome, luogo e data. */
+  let sharing = false;
+  async function shareImage(ref?: ObjRef) {
+    if (sharing) return;
+    sharing = true;
+    try {
+      closeSheet();
+      if (ref && state.mode === 'sky') { sky.select(ref); sky.centerOn(ref); }
+      await new Promise((r) => setTimeout(r, ref ? 1400 : 400));
+      // il buffer WebGL va letto subito dopo il disegno
+      if (state.mode === 'sky') sky.render(renderer); else ship.render(renderer);
+      const d = ref ? info(ref, sky.frame) : null;
+      const when = new Date(state.time);
+      const where = state.mode === 'ship' ? tx('Dalla navicella', 'From the spaceship', 'Depuis le vaisseau') : sky.place.id === 'earth' ? state.location.name : `${tx('da', 'from', 'depuis')} ${sky.place.name}`;
+      const card = composeCard(renderer.domElement, {
+        title: d?.title ?? (state.mode === 'ship' ? tx('In viaggio tra le stelle', 'Travelling among the stars', 'En voyage parmi les étoiles') : tx('Il mio cielo', 'My sky', 'Mon ciel')),
+        subtitle: d?.subtitle,
+        meta: `${where} · ${fmtDate(when)} ${fmtTime(when)}`,
+        mark: ref && state.mode === 'sky' ? sky.screenOf(ref) : null,
+      });
+      const ok = await shareCard(card, d?.title ?? 'vastity');
+      if (ok && !native.isNative && !navigator.canShare) toast(tx('Immagine salvata', 'Image saved', 'Image enregistrée'));
+    } catch { toast(tx('Impossibile creare l\'immagine', 'Couldn\'t create the image', 'Impossible de créer l\'image')); }
+    finally { sharing = false; }
+  }
   function readHash() {
     if (!location.hash) return;
     const p = new URLSearchParams(location.hash.slice(1));
@@ -814,6 +843,7 @@ async function main() {
 
   // dati di rete in secondo piano; aggiornamenti del catalogo dal sito (usati al prossimo avvio)
   setTimeout(() => checkDataUpdates().then((g) => { if (g.length) console.info('Vastity: dati aggiornati', g); }), 9000);
+  loadSmallBodies().then(() => resetSearchIndex()).catch(() => {});
   loadISS().then(() => { ensureDailyMissions(); updateHud(); refreshAlerts(); }).catch(() => { ensureDailyMissions(); updateHud(); });
   bus.on('alerts', (ev: any[]) => {
     const today = ev.filter((e) => e.quality > 0 && e.date.getTime() - Date.now() < 12 * 3600e3 && e.date.getTime() > Date.now());

@@ -34,14 +34,17 @@ public class CloudSyncPlugin extends Plugin {
 
     @PluginMethod
     public void shareFile(PluginCall call) {
-        String name = call.getString("name"), text = call.getString("text");
-        if (name == null || text == null) { call.reject("Dati mancanti"); return; }
+        // testo (backup JSON) oppure dati binari in base64 (immagine da condividere)
+        String name = call.getString("name"), text = call.getString("text"), b64 = call.getString("base64");
+        String mime = call.getString("mime", "application/json");
+        if (name == null || (text == null && b64 == null)) { call.reject("Dati mancanti"); return; }
         try {
+            byte[] bytes = b64 != null ? android.util.Base64.decode(b64, android.util.Base64.DEFAULT) : text.getBytes(StandardCharsets.UTF_8);
             File f = new File(getContext().getCacheDir(), name);
-            try (FileOutputStream out = new FileOutputStream(f)) { out.write(text.getBytes(StandardCharsets.UTF_8)); }
+            try (FileOutputStream out = new FileOutputStream(f)) { out.write(bytes); }
             Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
             Intent send = new Intent(Intent.ACTION_SEND);
-            send.setType("application/json");
+            send.setType(mime);
             send.putExtra(Intent.EXTRA_STREAM, uri);
             send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             Intent chooser = Intent.createChooser(send, name);
