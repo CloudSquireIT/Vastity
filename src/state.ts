@@ -28,6 +28,8 @@ export interface Settings {
   ground: boolean;
   atmosphere: boolean;
   nightMode: boolean;
+  /** Magnitudine limite scelta con lo slider del cielo (stelle più deboli mostrate); assente = automatica. */
+  magLimit?: number;
   /** Scala di Bortle 1 (cielo perfetto) – 9 (centro città). */
   bortle: number;
   /** true se la scala di Bortle è stata scelta a mano (altrimenti si stima dal luogo). */

@@ -6,9 +6,9 @@ import * as THREE from 'three';
 import { Background } from '../render/background';
 import { BodySprite } from '../render/bodies';
 import { Place, SkyFrame, V3, bodyAxes, bodyById, horToEqj, placeById, skyFrame, v3 } from '../astro/astro';
-import { planetTexture, wantHiRes } from '../core/textures';
+import { inView, managedTexture, setViewCamera, texNeed } from '../core/textures';
 import { deepForMessier, deepObjects } from '../data/deep';
-import { LOOKS, bodySphere, planetMaterial, ringMaterial } from '../render/planet';
+import { LOOKS, bodySphere, needPlanet, planetMaterial, ringMaterial } from '../render/planet';
 import { damp } from '../core/motion';
 import { magvar } from 'magvar';
 import { Motion, MotionSample, native } from '../core/native';
@@ -120,6 +120,7 @@ export class SkyView {
   private vA = new THREE.Vector3();
   private vB = new THREE.Vector3();
   private vC = new THREE.Vector3();
+  private vD = new THREE.Vector3();
   private issSprite = new BodySprite(3);
   private dome: THREE.Mesh;
   private ground: THREE.Mesh;
@@ -647,10 +648,15 @@ export class SkyView {
     return state.settings.atmosphere && !this.ar && s[0] + s[1] + s[2] > 0;
   }
 
-  magLimit(dayOverride?: number) {
+  /** Magnitudine limite a occhio nudo (senza zoom): quella scelta con lo slider, o quella del cielo del luogo. */
+  baseMagLimit() {
     const st = state.settings;
+    if (st.magLimit != null && isFinite(st.magLimit)) return st.magLimit;
     const B = [7.6, 7.1, 6.6, 6.1, 5.6, 5.1, 4.6, 4.1, 3.6];
-    let lim = this.place.id === 'earth' && st.realisticSky ? B[Math.max(0, Math.min(8, st.bortle - 1))] : 6.9;
+    return this.place.id === 'earth' && st.realisticSky ? B[Math.max(0, Math.min(8, st.bortle - 1))] : 6.9;
+  }
+  magLimit(dayOverride?: number) {
+    let lim = this.baseMagLimit();
     lim += Math.max(0, Math.min(3, 2.2 * Math.log10(60 / this.fov)));
     const day = dayOverride ?? this.dayFactor();
     return lim * (1 - day) + -4 * day;
@@ -702,6 +708,7 @@ export class SkyView {
     this.camera.fov = this.fov;
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
+    setViewCamera(this.camera);
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const pixPerRad = (this.h * dpr) / (2 * Math.tan((this.fov * D2R) / 2));
@@ -774,7 +781,7 @@ export class SkyView {
       seen.add(b.id);
       let sp = this.sprites.get(b.id);
       if (!sp) {
-        sp = new BodySprite(b.id.length * 7.3 + k, TEXTURED.has(b.id) ? planetTexture(b.id) : undefined);
+        sp = new BodySprite(b.id.length * 7.3 + k, TEXTURED.has(b.id) ? managedTexture(b.id) : undefined);
         this.sprites.set(b.id, sp);
         this.celestial.add(sp.mesh);
       }
@@ -804,7 +811,10 @@ export class SkyView {
       // da vicino l'alone del Sole resta come corona, più tenue, per non coprire la superficie
       if (use3d && b.isStar) glow = 0.9 / (1 + disc / 25);
       u.uDiscPx.value = use3d ? 0 : disc;
-      this.updateMesh(b, use3d, disc, date, day);
+      // mappa alla risoluzione che serve, solo se il corpo è nell'inquadratura
+      const texels = TEXTURED.has(b.id) && inView(this.vD.set(...b.dir).applyMatrix4(this.celestial.matrix).normalize(), b.angRadius) ? disc * 7 : 0;
+      if (TEXTURED.has(b.id)) u.uMap.value = texNeed(u.uMap.value, texels);
+      this.updateMesh(b, use3d, disc, date, day, texels);
       // con il disco 3D già grande, l'alone non serve: il suo quadrato coprirebbe tutto lo schermo a ogni fotogramma
       if (use3d && disc > 60) { sp.mesh.visible = false; return; }
       u.uGlowPx.value = glowPx;
@@ -826,11 +836,11 @@ export class SkyView {
   }
 
   /** Pianeti e Luna come vere sfere 3D orientate e illuminate, con gli anelli per Saturno. */
-  private updateMesh(b: SkyFrame['bodies'][number], show: boolean, disc: number, date: Date, day: number) {
+  private updateMesh(b: SkyFrame['bodies'][number], show: boolean, disc: number, date: Date, day: number, texels: number) {
     let m = this.meshes.get(b.id);
     if (!show) { if (m) { m.mesh.visible = false; if (m.ring) m.ring.visible = false; } return; }
     if (!m) {
-      const mat = planetMaterial(LOOKS[b.id]);
+      const mat = planetMaterial(LOOKS[b.id], true);
       mat.transparent = true;
       const mesh = new THREE.Mesh(this.sphereGeo, mat);
       mesh.renderOrder = 3.5;
@@ -863,7 +873,7 @@ export class SkyView {
     m.mat.uniforms.uLight.value.copy(L);
     m.mat.uniforms.uTime.value = this.time;
     m.mat.uniforms.uBright.value = 1;
-    if (disc > 260) m.mat.uniforms.uMap.value = wantHiRes(m.mat.uniforms.uMap.value);
+    needPlanet(m.mat, texels);
     // il rilievo dipende dalla scala del modello: nel cielo la sfera misura pochi "metri", nella navicella
     // il raggio vero in km. Si riporta il rilievo alla stessa intensità della navicella, altrimenti a forte
     // ingrandimento diventa un rumore granuloso

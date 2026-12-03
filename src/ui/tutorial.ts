@@ -18,9 +18,9 @@ function steps(): Step[] {
     {
       target: '.ibtn.lens', round: true,
       title: tx('Cerca e avvicinati', 'Search and zoom in', 'Cherchez et rapprochez-vous', 'Busca y acerca', 'Suchen und vergrößern'),
-      text: tx('Con la lente trovi qualsiasi cosa, per esempio "Andromeda". Lo slider a sinistra ingrandisce come un telescopio: con un oggetto selezionato lo zoom lo segue da solo.',
-        'The magnifier finds anything, for example "Andromeda". The slider on the left zooms like a telescope: with an object selected, the zoom follows it on its own.',
-        'La loupe trouve n\'importe quoi, par exemple « Andromède ». Le curseur à gauche zoome comme un télescope : avec un objet sélectionné, le zoom le suit tout seul.', 'La lupa lo encuentra todo, por ejemplo «Andrómeda». El deslizador de la izquierda acerca como un telescopio: con un objeto seleccionado, el zoom lo sigue solo.', 'Die Lupe findet alles, zum Beispiel „Andromeda“. Der Regler links zoomt wie ein Teleskop: Ist ein Objekt ausgewählt, folgt der Zoom ihm von selbst.'),
+      text: tx('Con la lente trovi qualsiasi cosa, per esempio "Andromeda". Allarga due dita per ingrandire come un telescopio: con un oggetto selezionato lo zoom lo segue da solo. Lo slider a destra sceglie quanto deboli sono le stelle mostrate.',
+        'The magnifier finds anything, for example "Andromeda". Spread two fingers to zoom like a telescope: with an object selected, the zoom follows it on its own. The slider on the right chooses how faint the stars shown can be.',
+        'La loupe trouve n\'importe quoi, par exemple « Andromède ». Écartez deux doigts pour zoomer comme un télescope : avec un objet sélectionné, le zoom le suit tout seul. Le curseur à droite choisit jusqu\'à quelle faiblesse les étoiles sont montrées.', 'La lupa lo encuentra todo, por ejemplo «Andrómeda». Separa dos dedos para acercar como un telescopio: con un objeto seleccionado, el zoom lo sigue solo. El deslizador de la derecha elige lo débiles que pueden ser las estrellas mostradas.', 'Die Lupe findet alles, zum Beispiel „Andromeda“. Spreize zwei Finger, um wie ein Teleskop zu zoomen: Ist ein Objekt ausgewählt, folgt der Zoom ihm von selbst. Der Regler rechts wählt, wie lichtschwach die gezeigten Sterne sein dürfen.'),
     },
     {
       target: '.time-ctl',

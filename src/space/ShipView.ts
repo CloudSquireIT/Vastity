@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import * as A from 'astronomy-engine';
 import { Background, GALACTIC_CENTER_PC } from '../render/background';
 import { BodySprite } from '../render/bodies';
-import { LOOKS, PT, atmosphereMaterial, bodySphere, coronaMesh, planetMaterial, ringMaterial, starSurface, tempColor } from '../render/planet';
-import { wantHiRes } from '../core/textures';
+import { LOOKS, PT, atmosphereMaterial, bodySphere, coronaMesh, needPlanet, planetMaterial, ringMaterial, starSurface, tempColor } from '../render/planet';
+import { inView, setViewCamera } from '../core/textures';
 import { Streaks } from '../render/streaks';
 import { ExoSystemView } from './exoSystem';
 import { SmallBodies } from './smallBodies';
@@ -198,7 +198,7 @@ export class ShipView {
     const sphere = bodySphere(Math.max(128, quality.sphereSegments * 2));
     for (const b of BODIES) {
       const look = LOOKS[b.id];
-      const mat = planetMaterial(look);
+      const mat = planetMaterial(look, true);
       mat.transparent = true;
       const mesh = new THREE.Mesh(sphere, mat);
       mesh.renderOrder = 3;
@@ -736,6 +736,7 @@ export class ShipView {
     this.camera.fov = fov;
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
+    setViewCamera(this.camera);
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const pixPerRad = (this.h * dpr) / (2 * Math.tan((fov * D2R) / 2));
@@ -818,8 +819,9 @@ export class ShipView {
       u.uLight.value.copy(toSun).transformDirection(view);
       u.uTime.value = this.time;
       u.uCloudOffset.value = this.cloudOffset;
-      // texture 4K solo quando il corpo è grande sullo schermo
-      if (visibleMesh && disc > 260) { u.uMap.value = wantHiRes(u.uMap.value); if (b.id === 'earth') u.uSCL.value = wantHiRes(u.uSCL.value); }
+      // mappe alla risoluzione che serve, solo per i corpi nell'inquadratura (4K quando riempiono lo schermo)
+      const onScreen = visibleMesh && dist > 0 && inView(this.tv.set(rel[0] / dist, rel[1] / dist, rel[2] / dist), Math.asin(Math.min(1, b.radiusKm / Math.max(dist, b.radiusKm))));
+      needPlanet(p.mat, onScreen ? disc * 7 : 0);
       if (p.corona) {
         p.corona.mesh.visible = visibleMesh && disc > 5;
         p.corona.mesh.position.copy(p.mesh.position);

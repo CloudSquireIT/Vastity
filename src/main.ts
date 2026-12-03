@@ -31,7 +31,7 @@ import { AU_IN_KM, C_KMS, setLoadProgress, stars } from './data/catalog';
 import { AdaptiveResolution, lagChoice, quality, rememberLagChoice } from './core/quality';
 import { feel, haptic, reducedMotion } from './core/feel';
 import { initDiagnostics } from './core/diagnostics';
-import { initTextures } from './core/textures';
+import { initTextures, resetManagedTextures, textureTick } from './core/textures';
 import { warmShaders } from './core/warmup';
 import { azName } from './features/iss';
 import { checkDataUpdates } from './core/remote';
@@ -105,6 +105,8 @@ async function main() {
   initDiagnostics(renderer.domElement);
   applyAccessibility();
   initTextures(renderer);
+  // iOS può togliere il contesto WebGL (memoria, background): le texture gestite si ricaricano quando servono
+  renderer.domElement.addEventListener('webglcontextrestored', () => resetManagedTextures());
   renderer.setClearColor(0x000000, 1);
   renderer.domElement.className = 'gl';
   renderer.domElement.setAttribute('role', 'img');
@@ -286,15 +288,28 @@ async function main() {
   const zoomLbl = h('span', { class: 'zoom-lbl' }, '×1');
   const zView = () => (state.mode === 'sky' ? sky : ship);
   let zoomDrag = false;
-  const nudgeZoom = (dz: number) => { zView().zoom = Math.max(0, Math.min(1, zView().zoom + dz)); };
   zoomRange.addEventListener('pointerdown', () => { zoomDrag = true; });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) zoomRange.addEventListener(ev, () => { zoomDrag = false; });
   zoomRange.addEventListener('input', () => { zView().zoom = +zoomRange.value; });
-  const zoomCtl = h('div', { class: 'zoom-ctl' },
-    zoomLbl,
-    iconButton('plus', tx('Ingrandisci', 'Zoom in', 'Zoomer', 'Acercar', 'Vergrößern'), () => nudgeZoom(0.08), 'tbtn'),
-    h('div', { class: 'zoom-track' }, zoomRange),
-    iconButton('minus', tx('Riduci', 'Zoom out', 'Dézoomer', 'Alejar', 'Verkleinern'), () => nudgeZoom(-0.08), 'tbtn'));
+  // navicella: solo lo slider dello zoom (a sinistra), senza i tasti + e −
+  const zoomCtl = h('div', { class: 'zoom-ctl zoom-only' }, zoomLbl, h('div', { class: 'zoom-track' }, zoomRange));
+  // cielo: a destra lo slider della magnitudine limite (quanto deboli sono le stelle mostrate); lo zoom è col pizzico
+  const MAG_MIN = 1, MAG_MAX = 9;
+  const magRange = h('input', { type: 'range', min: String(MAG_MIN), max: String(MAG_MAX), step: '0.1', value: '6.5', class: 'zoom-range', 'aria-label': tx('Magnitudine limite', 'Limiting magnitude', 'Magnitude limite', 'Magnitud límite', 'Grenzgröße') }) as HTMLInputElement;
+  const magLbl = h('button', { class: 'zoom-lbl mag-lbl', title: tx('Tocca due volte per tornare al cielo del luogo', 'Double-tap to return to your location\'s sky', 'Touchez deux fois pour revenir au ciel du lieu', 'Toca dos veces para volver al cielo del lugar', 'Doppeltippen für den Himmel deines Standorts') });
+  let magDrag = false;
+  magRange.addEventListener('pointerdown', () => { magDrag = true; });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) magRange.addEventListener(ev, () => { magDrag = false; saveSettings(); });
+  magRange.addEventListener('input', () => { state.settings.magLimit = Math.round(+magRange.value * 10) / 10; syncMag(); });
+  magRange.addEventListener('change', () => saveSettings());
+  magLbl.addEventListener('dblclick', () => { delete state.settings.magLimit; saveSettings(); syncMag(); toast(tx('Stelle come nel cielo del luogo', 'Stars as in your location\'s sky', 'Étoiles comme dans le ciel du lieu', 'Estrellas como en el cielo del lugar', 'Sterne wie am Himmel deines Standorts')); });
+  const magCtl = h('div', { class: 'zoom-ctl mag-ctl' }, magLbl, h('div', { class: 'zoom-track' }, magRange));
+  function syncMag() {
+    const m = sky.baseMagLimit();
+    if (!magDrag) magRange.value = String(m);
+    const t = `${num(m, 1, 1)} mag`;
+    if (magLbl.textContent !== t) magLbl.textContent = t;
+  }
   const zoomPill = zoomCtl;
 
   // telemetria della navicella
@@ -322,7 +337,7 @@ async function main() {
 
   const zoomBadge = h('div', { class: 'zoom-badge', 'aria-hidden': 'true' });
   // l'obiettivo attuale resta in alto al centro; compare con una dissolvenza dopo il primo tutorial
-  ui.append(top, reticle, missionChip, zoomPill, zoomBadge, telemetry, throttleWrap, bottom, timeCtl, hideBtn);
+  ui.append(top, reticle, missionChip, zoomPill, magCtl, zoomBadge, telemetry, throttleWrap, bottom, timeCtl, hideBtn);
 
   // ------------------------------------------------------------------ modalità
   function setMode(m: 'sky' | 'ship', instant = false) {
@@ -804,9 +819,24 @@ async function main() {
   }
   var zoomBadgeT = 0;
   var quietZoomUntil = 0;
+  // Calore: sugli schermi a 120 Hz, quando la vista è ferma e non la si tocca, si disegna a 60 fotogrammi al
+  // secondo (l'immagine è identica: lo scintillio delle stelle a 60 Hz non si distingue). Al primo tocco, zoom,
+  // rotazione o viaggio si torna subito alla frequenza piena.
+  let lastInput = 0, movedT = 0, calm = false, prevFov = 0;
+  const prevQ = new THREE.Quaternion();
+  for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart', 'touchmove']) window.addEventListener(ev, () => { lastInput = performance.now(); calm = false; }, { passive: true, capture: true });
+  function updateCalm(now: number) {
+    const cam = state.mode === 'sky' ? sky.camera : ship.camera;
+    if (1 - Math.abs(prevQ.dot(cam.quaternion)) > 1e-9 || Math.abs(cam.fov - prevFov) > 1e-4 * cam.fov) movedT = now;
+    prevQ.copy(cam.quaternion); prevFov = cam.fov;
+    calm = now - lastInput > 1500 && now - movedT > 600 && Math.abs(state.timeRate) <= 60 && !prologue?.running
+      && !(state.mode === 'ship' && (ship.speed > 0 || ship.autopilot || ship.isLanding)) && !document.body.classList.contains('touring');
+  }
   function frame(now: number) {
     // risparmio energetico o telefono caldo: circa 30 fotogrammi al secondo
     if (power.saver && quality.adaptive && now - last < 30) return;
+    // vista ferma: al massimo ~60 fotogrammi al secondo
+    if (calm && now - last < 14) return;
     const raw = (now - last) / 1000;
     const dt = Math.min(0.1, raw);
     last = now;
@@ -817,7 +847,7 @@ async function main() {
     if (state.mode === 'sky') {
       sky.update(dt); sky.updateOverlay(); sky.render(renderer);
       // ingrandimento come in un telescopio: 1× ≈ campo dell'occhio
-      syncZoom();
+      syncZoom(); syncMag();
       // zoom su un oggetto: il tempo va in pausa, così l'oggetto resta fermo nell'inquadratura
       const zf = sky.zoomFov;
       if (zf < 12 && lastZoomFov >= 12 && !(state.timeRate === 0 && !state.live)) {
@@ -841,6 +871,9 @@ async function main() {
       if (!above && wasWarp && !reducedMotion()) feel.warpOut();
       wasWarp = above;
     }
+    // texture su richiesta: carica la risoluzione che serve, libera quella che non si vede più
+    textureTick(now);
+    updateCalm(now);
     hudT += dt;
     if (hudT > 0.2) {
       checkMissions(hudT);

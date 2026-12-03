@@ -2,6 +2,22 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.8.8
+
+- Niente più chiusure improvvise ingrandendo su iPhone: le texture si caricano su richiesta, alla risoluzione che
+  serve alla misura sullo schermo (256 px, 1K, 2K, 4K), solo per ciò che è nell'inquadratura, e scendono da sole
+  quando l'oggetto esce dalla vista. Prima tutte le foto delle galassie stavano in memoria a 2K e ingrandendo si
+  caricavano i 4K di Sole, Luna e pianeti anche fuori dallo schermo, senza mai liberarli (oltre 1 GB sulla GPU);
+  ora all'avvio servono circa 13 MB e la qualità vista da vicino è la stessa (4K quando un corpo riempie lo schermo).
+  La copia delle immagini in RAM si libera appena sono sulla GPU.
+- Meno calore: sugli schermi a 120 Hz, con la vista ferma e senza toccare, si disegna a 60 fotogrammi al secondo
+  (immagine identica); al primo tocco, zoom o viaggio si torna alla frequenza piena.
+- Niente piccoli scatti arrivando vicino al Sole: le immagini grandi salgono sulla GPU a strisce ritagliate,
+  senza rielaborare ogni volta l'immagine intera.
+- Cielo: lo slider a destra ora sceglie la magnitudine limite (quanto deboli sono le stelle mostrate; doppio tocco
+  sull'etichetta per tornare al cielo del luogo). Lo zoom si fa con due dita.
+- Navicella: lo slider dello zoom a sinistra resta, senza i tasti + e −. Gli slider verticali usano tutta la corsa.
+
 ## 0.8.7
 
 - Andromeda (M31) ricostruita dal mosaico Hubble PHAT (heic1502a) e dal campo largo DSS2 (heic1502b): mappa

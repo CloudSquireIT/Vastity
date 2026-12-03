@@ -654,6 +654,10 @@ body.reduce-motion .warp-flash { display: none; }
 .zoom-ctl { position: absolute; right: calc(14px + var(--safe-r)); bottom: calc(66px + var(--safe-b)); z-index: 5;
   display: flex; flex-direction: column; align-items: center; gap: 6px; transition: opacity var(--dur-4) var(--ease-out), transform var(--dur-4) var(--ease-out); }
 body[data-mode="ship"] .zoom-ctl { right: auto; left: calc(14px + var(--safe-l)); bottom: calc(14px + var(--safe-b)); }
+/* cielo: a destra la magnitudine limite (lo zoom è col pizzico); navicella: a sinistra lo zoom */
+body:not([data-mode="ship"]) .zoom-ctl.zoom-only { display: none; }
+body[data-mode="ship"] .zoom-ctl.mag-ctl { display: none; }
+.mag-lbl { border: 0; font: 500 11px/1 var(--f-mono); cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
 .zoom-track { position: relative; width: 34px; height: 116px; border-radius: 17px; background: var(--lg-fill); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-shadow); }
 .zoom-range { -webkit-appearance: none; appearance: none; position: absolute; left: 50%; top: 50%; width: 100px; height: 30px; margin: 0; transform: translate(-50%, -50%) rotate(-90deg); background: transparent; touch-action: none; cursor: pointer; }
 .zoom-range::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .25); }
@@ -664,6 +668,9 @@ body[data-mode="ship"] .zoom-ctl { right: auto; left: calc(14px + var(--safe-l))
 body.idle .zoom-ctl { opacity: 0; pointer-events: none; transform: translateY(10px); }
 body.ui-hidden .zoom-ctl { opacity: 0 !important; pointer-events: none !important; }
 @media (max-height: 420px) { .zoom-track { height: 92px; } .zoom-range { width: 78px; } }
+/* la regola generica degli slider (larghezza 100%) accorciava la corsa a 34 px dentro la pillola verticale */
+.zoom-track input[type="range"].zoom-range { width: 100px; }
+@media (max-height: 420px) { .zoom-track input[type="range"].zoom-range { width: 78px; } }
 /* diario */
 .journal-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 4px; }
 .journal-stats > div { padding: 10px; border-radius: 16px; background: var(--ctl-fill); border: 1px solid var(--ctl-border); text-align: center; }

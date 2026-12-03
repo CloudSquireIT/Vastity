@@ -5,8 +5,8 @@
 import * as THREE from 'three';
 import { DeepObject, deepObjects } from '../data/deep';
 import { galaxyPhotos, radecToVec } from '../data/catalog';
-import { wantHiRes } from '../core/textures';
-import { blankTexture, planetTexture } from '../core/textures';
+import { inView, managedTexture, texNeed } from '../core/textures';
+import { blankTexture } from '../core/textures';
 
 const LY_PC = 1 / 3.26156;
 
@@ -446,10 +446,10 @@ const SHAPES: Record<string, number> = { spiral: 0, barred: 1, elliptical: 2, le
 /** Foto reali di galassie viste di fronte (senza stelle in primo piano), usate come render da lontano. */
 function galaxyMap(id: string, shape: string, seed: number): THREE.Texture | null {
   const own: Record<string, string> = { milkyway: 'gal_mw', m31g: 'gal_mw', m101g: 'gal_m101', m83g: 'gal_m83', ngc1300: 'gal_ngc1300', m33g: 'gal_m101', m51g: 'gal_m83', m81g: 'gal_mw' };
-  if (own[id]) return planetTexture(own[id], false);
-  if (shape === 'barred') return planetTexture(seed % 2 ? 'gal_ngc1300' : 'gal_mw', false);
-  if (shape === 'spiral') return planetTexture(['gal_m101', 'gal_m83', 'gal_mw', 'gal_ngc1300'][seed % 4], false);
-  if (shape === 'lenticular') return planetTexture('gal_m83', false);
+  if (own[id]) return managedTexture(own[id], false);
+  if (shape === 'barred') return managedTexture(seed % 2 ? 'gal_ngc1300' : 'gal_mw', false);
+  if (shape === 'spiral') return managedTexture(['gal_m101', 'gal_m83', 'gal_mw', 'gal_ngc1300'][seed % 4], false);
+  if (shape === 'lenticular') return managedTexture('gal_m83', false);
   return null;
 }
 
@@ -530,7 +530,7 @@ export class DeepRenderer {
         const { a, b } = diskBasis(o, o.id === 'milkyway' ? mwPlane : undefined, inclPhoto);
         const g = o.galaxy;
         const tint = new THREE.Color(...(g.tint ?? [1, 1, 1]));
-        const map = photo?.kind === 'face' ? planetTexture('gal_' + o.id, false) : galaxyMap(o.id, g.shape, seed);
+        const map = photo?.kind === 'face' ? managedTexture('gal_' + o.id, false) : galaxyMap(o.id, g.shape, seed);
         const ownPhoto = photo?.kind === 'face' || ['milkyway', 'm101g', 'm83g', 'ngc1300'].includes(o.id);
         const disk = new THREE.Mesh(plane, new THREE.ShaderMaterial({
           vertexShader: galVert, fragmentShader: galFrag,
@@ -564,7 +564,7 @@ export class DeepRenderer {
             vertexShader: edgeVert, fragmentShader: edgeFrag,
             uniforms: {
               uObs: this.obs, uCenter: { value: center }, uN: { value: normal }, uR: { value: R }, uK: { value: 0 }, uShape: { value: SHAPES[g.shape] }, uSeed: { value: seed * 1.7 }, uTint: { value: tint },
-              uMap: { value: photo?.kind === 'edge' ? planetTexture('gal_' + o.id, false) : blankTexture }, uUseMap: { value: photo?.kind === 'edge' ? 1 : 0 },
+              uMap: { value: photo?.kind === 'edge' ? managedTexture('gal_' + o.id, false) : blankTexture }, uUseMap: { value: photo?.kind === 'edge' ? 1 : 0 },
               uRef: { value: normal.dot(center) >= 0 ? 1 : -1 },
             },
             blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide,
@@ -610,7 +610,10 @@ export class DeepRenderer {
   }
 
   private lastTime = 0;
+  private dirW = new THREE.Vector3();
+  private rotW = new THREE.Matrix3();
   update(obsPc: THREE.Vector3, time: number, dim: number, spin: number, pixPerRad: number) {
+    this.rotW.setFromMatrix4(this.group.matrixWorld);
     const dt = Math.min(0.1, Math.max(0, time - this.lastTime));
     this.lastTime = time;
     this.obs.value.copy(obsPc);
@@ -648,7 +651,6 @@ export class DeepRenderer {
       const nearR = g.hasParticles ? 0 : smooth(6 * g.R, 1.6 * g.R, d);
       if (nearR > 0 && d / g.R < bestRes) { bestRes = d / g.R; resG = g; resK = nearR; }
       const k = far * visible * dim * Math.max(g.obj.bright ?? 1, grow > 1 ? 0.6 * this.localBoost : 0) * (1 - 0.15 * nearM) * (1 - 0.8 * nearR);
-      if (g.close && px > 260) { const u = (g.disk.material as THREE.ShaderMaterial).uniforms; u.uMap.value = wantHiRes(u.uMap.value); }
       // quanto è "di taglio": il disco piatto lascia il posto allo strato con spessore e polveri
       const cosv = Math.abs(this.tmp.normalize().dot(g.normal));
       const tilted = (g.disk.material as THREE.ShaderMaterial).uniforms.uMinCos.value > 0;
@@ -668,6 +670,11 @@ export class DeepRenderer {
       // le foto di profilo hanno già il loro nucleo: il bagliore aggiunto lo trasformerebbe in una "stella" bianca
       (g.core.material as THREE.ShaderMaterial).uniforms.uK.value = k * 0.8 * (1 - (edgePhoto ? 0.97 : 0.45) * edgeK) * ((g.disk.material as THREE.ShaderMaterial).uniforms.uUseMap.value ? 0.35 : 1) * (1 - nearM) * (1 - 0.95 * nearR);
       g.disk.visible = g.core.visible = k > 0.005;
+      // foto alla risoluzione che serve (la mappa copre ~2,2 raggi), solo se la galassia è nell'inquadratura
+      const du = (g.disk.material as THREE.ShaderMaterial).uniforms;
+      const seen = g.disk.visible && inView(this.dirW.copy(g.center).sub(obsPc).applyMatrix3(this.rotW).normalize(), Math.atan((g.R * grow) / Math.max(d, 1e-9)));
+      du.uMap.value = texNeed(du.uMap.value, seen ? px * 3.5 : 0);
+      if (g.edge) { const eu = (g.edge.material as THREE.ShaderMaterial).uniforms; eu.uMap.value = texNeed(eu.uMap.value, seen && g.edge.visible ? px * 3.5 : 0); }
       if (g.hasParticles) this.particleFactor[g.obj.id] = g.close ? 0.03 + 0.97 * nearM : 1 - 0.97 * far;
     }
     const ru = (this.resolved.material as THREE.ShaderMaterial).uniforms;

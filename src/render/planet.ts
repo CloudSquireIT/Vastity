@@ -1,7 +1,7 @@
 // Materiali dei corpi celesti con texture reali (Solar System Scope, CC BY 4.0):
 // rilievo dalle texture, Terra con notte/nuvole/oceani, atmosfere, Sole animato, anelli con ombra.
 import * as THREE from 'three';
-import { blankTexture, planetTexture, ringTexture } from '../core/textures';
+import { blankTexture, managedTexture, planetTexture, ringTexture, texNeed } from '../core/textures';
 
 export const PT = { rocky: 0, gas: 1, earth: 2, venus: 3, star: 4, mars: 5 } as const;
 
@@ -319,16 +319,20 @@ export const LOOKS: Record<string, PlanetLook & { shell?: [number, number, numbe
   pluto: { type: PT.rocky, color: 0xc9b29a, detail: 1 },
 };
 
-export function planetMaterial(look: PlanetLook) {
-  const map = look.map ? planetTexture(look.map) : blankTexture;
-  const scl = look.type === PT.earth ? planetTexture('earth_scl', false) : blankTexture;
+/**
+ * `onDemand`: le texture si caricano alla risoluzione che serve (vedi `needPlanet`), invece che subito a 2K.
+ */
+export function planetMaterial(look: PlanetLook, onDemand = false) {
+  const tex = onDemand ? managedTexture : planetTexture;
+  const map = look.map ? tex(look.map) : blankTexture;
+  const scl = look.type === PT.earth ? tex('earth_scl', false) : blankTexture;
   return new THREE.ShaderMaterial({
     vertexShader: vert, fragmentShader: frag,
     uniforms: {
       uMap: { value: map }, uSCL: { value: scl }, uHasMap: { value: look.map ? 1 : 0 },
       uColor: { value: new THREE.Color(look.color ?? 0xffffff) }, uLight: { value: new THREE.Vector3(1, 0, 0) },
       uType: { value: look.type }, uTime: { value: 0 }, uBump: { value: look.bump ?? 0 },
-      uHeight: { value: look.height ? planetTexture(look.height.map, false) : blankTexture }, uBumpH: { value: look.height ? look.height.km * RELIEF_EXAG : 0 },
+      uHeight: { value: look.height ? tex(look.height.map, false) : blankTexture }, uBumpH: { value: look.height ? look.height.km * RELIEF_EXAG : 0 },
       uAtm: { value: new THREE.Color(look.atm ?? 0x000000) }, uAtmK: { value: look.atmK ?? 0 },
       uCloudOffset: { value: 0 }, uBright: { value: look.bright ?? 1.25 }, uEmit: { value: new THREE.Color(0, 0, 0) },
       // anelli (raggio interno/esterno in raggi del pianeta) per l'ombra sul globo
@@ -339,6 +343,17 @@ export function planetMaterial(look: PlanetLook) {
       uStarSeed: { value: 0 }, uGran: { value: 1 },
     },
   });
+}
+
+/**
+ * Texture di un materiale creato con `planetMaterial(look, true)`: `texels` è la larghezza di mappa che serve in
+ * questo fotogramma (~7 × raggio in pixel; 0 se il corpo non si vede).
+ */
+export function needPlanet(mat: THREE.ShaderMaterial, texels: number) {
+  const u = mat.uniforms;
+  u.uMap.value = texNeed(u.uMap.value, texels);
+  u.uSCL.value = texNeed(u.uSCL.value, texels);
+  u.uHeight.value = texNeed(u.uHeight.value, texels * 0.5);
 }
 
 /** Sfera con le UV allineate agli assi del corpo (polo = +Z, meridiano zero = +X). */
