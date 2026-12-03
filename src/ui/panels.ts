@@ -12,7 +12,7 @@ import { galaxyPhotos, stars } from '../data/catalog';
 import { feel, reducedMotion } from '../core/feel';
 import { diagnosticsReport, issueCount } from '../core/diagnostics';
 import { detectedTier } from '../core/quality';
-import { Category, ObjRef, SearchItem, SortKey, categories, filterItems, sortItems, info, refName, search } from '../features/objects';
+import { Category, ObjRef, SearchItem, SortKey, categories, filterItems, sortItems, info, refName, search, searchEx } from '../features/objects';
 import { formatLightTime, formatYear, lightJourney, nearestEvent, parallelAt, timelineEvents, timelinePos, timelineYears } from '../features/history';
 import { computeTonight } from '../features/tonight';
 import { achievements, activeMissions, ensureDailyMissions, isLogged, logObservation, progress, rankOf, removeJournalEntry, setJournalText, unlogObservation, visitPlace } from '../features/missions';
@@ -179,11 +179,23 @@ const QUICK: Record<string, string[]> = {
   fr: ['Lune', 'Jupiter', 'Saturne', 'Mars', 'Sirius', 'Bételgeuse', 'Orion', 'Andromède', 'Pléiades', 'Étoile polaire', 'Proxima du Centaure', 'ISS'],
 };
 
+// ricerche recenti: gli ultimi oggetti scelti dalla ricerca
+const RECENT_KEY = 'vastity.search.recent.v1';
+function recentRefs(): ObjRef[] {
+  try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(v) ? v.slice(0, 8) : []; } catch { return []; }
+}
+function rememberRef(r: ObjRef) {
+  const k = JSON.stringify(r);
+  const list = [r, ...recentRefs().filter((x) => JSON.stringify(x) !== k)].slice(0, 8);
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch { /* */ }
+}
+
 export function openSearch(onPick?: (r: ObjRef) => void) {
   const input = h('input', { class: 'search-input', type: 'search', placeholder: tx('Pianeti, stelle, costellazioni, galassie…', 'Planets, stars, constellations, galaxies…', 'Planètes, étoiles, constellations, galaxies…'), autocomplete: 'off', spellcheck: 'false' }) as HTMLInputElement;
   const list = h('div', { class: 'list' });
   const quick = QUICK[lang];
   const pick = (r: ObjRef) => {
+    rememberRef(r);
     closeSheet();
     if (onPick) return onPick(r);
     if (state.mode === 'sky') { api.selectSky(r); api.centerSky(r); setTimeout(() => showInfo(r), 1150); }
@@ -223,6 +235,12 @@ export function openSearch(onPick?: (r: ObjRef) => void) {
       return;
     }
     if (!q.trim()) {
+      const rec = recentRefs().map((r) => { try { return { r, n: refName(r) }; } catch { return null; } }).filter((x): x is { r: ObjRef; n: string } => !!x && !!x.n);
+      if (rec.length) {
+        list.append(h('div', { class: 'sec-row' }, h('h3', { class: 'sec' }, tx('Recenti', 'Recent', 'Récents')),
+          h('button', { class: 'link small', onclick: () => { try { localStorage.removeItem(RECENT_KEY); } catch { /* */ } render(); } }, tx('Cancella', 'Clear', 'Effacer'))));
+        list.append(h('div', { class: 'chips row-scroll' }, ...rec.map((x) => h('button', { class: 'chip', onclick: () => pick(x.r) }, icon('clock'), x.n))));
+      }
       list.append(h('h3', { class: 'sec' }, tx('Suggeriti', 'Suggested', 'Suggestions')));
       list.append(h('div', { class: 'chips row-scroll' }, ...quick.slice(0, 8).map((t) => h('button', { class: 'chip', onclick: () => { input.value = t; render(); } }, t))));
       list.append(h('h3', { class: 'sec' }, tx('Categorie', 'Categories', 'Catégories')));
@@ -233,8 +251,9 @@ export function openSearch(onPick?: (r: ObjRef) => void) {
       } }, h('span', { class: 'cat-ico' }, c.icon), h('span', { class: 'cat-n' }, c.name), h('span', { class: 'cat-c' }, num(c.items.length))))));
       return;
     }
-    const res = search(q);
+    const { items: res, fuzzy } = searchEx(q);
     if (!res.length) list.append(h('p', { class: 'muted pad' }, tx('Nessun risultato.', 'No results.', 'Aucun résultat.')));
+    else if (fuzzy) list.append(h('h3', { class: 'sec' }, tx('Forse cercavi', 'Did you mean', 'Vouliez-vous dire')));
     for (const it of res) list.append(row(it));
   };
   const basePh = input.placeholder;

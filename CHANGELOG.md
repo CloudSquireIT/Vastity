@@ -2,6 +2,17 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.7.8
+
+- Ricerca più furba:
+  - perdona gli errori di battitura («Betelgeuze», «Andromda», «Jupyter», «Sirious») e propone «Forse cercavi»;
+  - trova gli oggetti con il nome in qualunque lingua: «Saturne», «Mond», «Ganymede», «Polaris», «Pleiades»
+    (italiano, inglese, francese, latino; i pianeti anche in spagnolo e tedesco);
+  - risultati in ordine di pertinenza: prima il nome esatto, poi i nomi che iniziano così, poi il resto;
+  - «Recenti»: gli ultimi oggetti cercati in cima, con «Cancella».
+- Accessibilità: contrasto più alto con «Aumenta contrasto», superfici piene con «Riduci trasparenza»,
+  contorno di selezione visibile con la tastiera.
+
 ## 0.7.7
 
 - Posizione, rifatta:

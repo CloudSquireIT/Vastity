@@ -10,7 +10,8 @@ import { GALACTIC_CENTER_PC } from '../render/background';
 import { EXO_CLASS_DESC, EXO_CLASS_NAME, exoHosts, exoPosPc, exoplanets } from '../data/exoplanets';
 import { state } from '../state';
 import * as A from 'astronomy-engine';
-import { CRAFT, allMoons, craftById, craftHelioKm, moonById, moonOffsetKm } from '../data/ephem';
+import { CRAFT, allMoons, craftById, craftHelioKm, moonAliases, moonById, moonOffsetKm } from '../data/ephem';
+import { allNames } from '../data/names';
 
 export type ObjRef =
   | { kind: 'body'; id: string }
@@ -95,6 +96,12 @@ export interface SearchItem {
   dist?: number; mag?: number; size?: number;
 }
 const KM_LY = 1 / 9.4607e12;
+/** Nomi dei corpi del Sistema solare in italiano, inglese, francese, spagnolo e tedesco: si trovano in qualunque lingua. */
+const BODY_ALIAS: Record<string, string> = {
+  sun: 'sole sun soleil sol sonne', mercury: 'mercurio mercury mercure merkur', venus: 'venere venus venus', earth: 'terra earth terre tierra erde',
+  moon: 'luna moon lune mond', mars: 'marte mars', jupiter: 'giove jupiter jupiter', saturn: 'saturno saturn saturne',
+  uranus: 'urano uranus', neptune: 'nettuno neptune neptuno neptun', pluto: 'plutone pluto pluton',
+};
 const BODY_MAG: Record<string, number> = { sun: -26.7, moon: -12.7, venus: -4.4, jupiter: -2.7, mars: -1.5, mercury: -0.4, saturn: 0.5, uranus: 5.7, neptune: 7.8, pluto: 14.4 };
 
 let index: SearchItem[] | null = null;
@@ -107,22 +114,22 @@ export function searchIndex(): SearchItem[] {
   const items: SearchItem[] = [];
   for (const b of BODIES) {
     const au = b.id === 'sun' ? 0 : b.id === 'moon' ? 1 : Math.pow((b.period ?? 365.25) / 365.25, 2 / 3);
-    items.push({ ref: { kind: 'body', id: b.id }, name: b.name, sub: kindName(b.kind, false), key: norm(b.name + ' ' + b.id), rank: 0,
+    items.push({ ref: { kind: 'body', id: b.id }, name: b.name, sub: kindName(b.kind, false), key: norm(b.name + ' ' + b.id + ' ' + (BODY_ALIAS[b.id] ?? '')), rank: 0,
       dist: au * AU_IN_KM * KM_LY, mag: BODY_MAG[b.id], size: b.radiusKm * KM_LY });
   }
   for (const o of deepObjects()) items.push({ ref: { kind: 'deep', id: o.id }, name: o.name, sub: DEEP_TYPE_NAME(o.type, o.galaxy), key: norm(o.name + ' ' + o.id + ' ' + (o.messier ?? '') + ' ' + (messier.find((m) => m.id === o.messier)?.ngc ?? '') + ' ' + (messier.find((m) => m.id === o.messier)?.ngc ?? '').replace(' ', '') + ' ' + DEEP_TYPE_NAME(o.type, o.galaxy) + (o.id === 'milkyway' ? ' milky way voie lactee via lattea' : '')), rank: o.id === 'milkyway' ? 0.2 : 1.2,
     dist: o.id === 'milkyway' ? 26000 : o.ly, size: o.radiusLy, mag: messier.find((m) => m.id === o.messier)?.mag });
   items.push({ ref: { kind: 'iss' }, name: tx('Stazione Spaziale (ISS)', 'Space Station (ISS)', 'Station spatiale (ISS)'), sub: tx('Satellite', 'Satellite', 'Satellite'), key: 'iss stazione spaziale internazionale space station station spatiale', rank: 0 });
-  for (const m of allMoons()) items.push({ ref: { kind: 'moon', id: m.id }, name: m.name, sub: `${tx('Luna di', 'Moon of', 'Lune de')} ${bodyById(m.planet)?.name ?? m.planet}`, key: norm(`${m.name} ${m.id} ${bodyById(m.planet)?.name ?? ''} luna moon lune`), rank: 0.8, size: m.r * KM_LY });
+  for (const m of allMoons()) items.push({ ref: { kind: 'moon', id: m.id }, name: m.name, sub: `${tx('Luna di', 'Moon of', 'Lune de')} ${bodyById(m.planet)?.name ?? m.planet}`, key: norm(`${m.name} ${m.id} ${moonAliases(m.id)} ${bodyById(m.planet)?.name ?? ''} luna moon lune`), rank: 0.8, size: m.r * KM_LY });
   for (const c of CRAFT) if (c.id !== 'iss') items.push({ ref: { kind: 'craft', id: c.id }, name: c.name, sub: tx('Veicolo spaziale', 'Spacecraft', 'Engin spatial'), key: norm(`${c.name} ${c.id} satellite sonda probe sonde`), rank: 0.6 });
-  for (const c of constellations) items.push({ ref: { kind: 'constellation', id: c.id }, name: c.name, sub: `${tx('Costellazione', 'Constellation', 'Constellation')} · ${c.la}`, key: norm(c.name + ' ' + c.la + ' ' + c.id), rank: 1 + c.rank * 0.1 });
-  for (const m of messier) if (!deepForMessier(m.id)) items.push({ ref: { kind: 'messier', id: m.id }, name: messierName(m), sub: `${m.id} · ${MESSIER_TYPES[m.type] ?? tx('Oggetto', 'Object', 'Objet')}`, key: norm(messierName(m) + ' ' + m.id + ' ' + m.alt + ' ' + (m.ngc ?? '') + ' ' + (m.ngc ?? '').replace(' ', '')), rank: (m.id[0] === 'C' ? 2.3 : 2) + Math.min(m.mag, 15) * 0.01,
+  for (const c of constellations) items.push({ ref: { kind: 'constellation', id: c.id }, name: c.name, sub: `${tx('Costellazione', 'Constellation', 'Constellation')} · ${c.la}`, key: norm(c.name + ' ' + c.la + ' ' + c.id + ' ' + (c.alt ?? '')), rank: 1 + c.rank * 0.1 });
+  for (const m of messier) if (!deepForMessier(m.id)) items.push({ ref: { kind: 'messier', id: m.id }, name: messierName(m), sub: `${m.id} · ${MESSIER_TYPES[m.type] ?? tx('Oggetto', 'Object', 'Objet')}`, key: norm(messierName(m) + ' ' + m.id + ' ' + allNames(m.alt) + ' ' + (m.ngc ?? '') + ' ' + (m.ngc ?? '').replace(' ', '')), rank: (m.id[0] === 'C' ? 2.3 : 2) + Math.min(m.mag, 15) * 0.01,
     dist: MESSIER_EXTRA[m.id]?.ly, mag: m.mag < 50 ? m.mag : undefined });
   for (let i = 0; i < stars.count; i++) {
     const ni = stars.name[i];
     if (ni < 0) continue;
     const [proper, desig, hip] = stars.names[ni];
-    items.push({ ref: { kind: 'star', index: i }, name: proper || desig, sub: `${tx('Stella', 'Star', 'Étoile')}${proper && desig ? ' · ' + desig : ''} · mag ${num(starAppMag(i), 1, 1)}`, key: norm(`${proper} ${desig} hip${hip}`), rank: (proper ? 1.5 : 4) + starAppMag(i) * 0.05,
+    items.push({ ref: { kind: 'star', index: i }, name: proper || desig, sub: `${tx('Stella', 'Star', 'Étoile')}${proper && desig ? ' · ' + desig : ''} · mag ${num(starAppMag(i), 1, 1)}`, key: norm(`${proper} ${desig} hip${hip} ${stars.alias?.[ni] ?? ''}`), rank: (proper ? 1.5 : 4) + starAppMag(i) * 0.05,
       dist: stars.distUnknown[i] ? undefined : starDistPc(i) * 3.26156, mag: starAppMag(i), size: starPhysical(i).R * 696340 * KM_LY });
   }
   for (let i = 0; i < exoplanets.length; i++) {
@@ -217,17 +224,104 @@ export function filterItems(items: SearchItem[], q: string) {
 }
 
 export function search(q: string, limit = 80): SearchItem[] {
+  return searchEx(q, limit).items;
+}
+
+/** Distanza di Damerau–Levenshtein (con scambio di lettere adiacenti), interrotta oltre `max`. */
+function editDist(a: string, b: string, max: number): number {
+  const n = a.length, m = b.length;
+  if (Math.abs(n - m) > max) return max + 1;
+  let p2: number[] = [], p1: number[] = Array.from({ length: m + 1 }, (_, j) => j), cur: number[] = [];
+  for (let i = 1; i <= n; i++) {
+    cur = [i];
+    let best = i;
+    for (let j = 1; j <= m; j++) {
+      const c = a.charCodeAt(i - 1) === b.charCodeAt(j - 1) ? 0 : 1;
+      let v = Math.min(p1[j] + 1, cur[j - 1] + 1, p1[j - 1] + c);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1);
+      cur[j] = v;
+      if (v < best) best = v;
+    }
+    if (best > max) return max + 1;
+    p2 = p1; p1 = cur;
+  }
+  return p1[m];
+}
+
+/** Errori tollerati: nessuno sotto le 4 lettere, 1 fino a 6, 2 oltre. */
+const allowed = (len: number) => (len < 4 ? 0 : len <= 6 ? 1 : 2);
+const tokensOf = (key: string) => [...new Set(key.split(/[^a-z0-9]+/).filter((w) => w.length >= 3))];
+/** Parole del catalogo → oggetti che le contengono (le distanze si calcolano una volta per parola, non per oggetto). */
+let tokIndex: { toks: string[]; items: SearchItem[][] } | null = null;
+let tokIndexOf: SearchItem[] | null = null;
+function tokenIndex() {
+  const all = searchIndex();
+  if (tokIndex && tokIndexOf === all) return tokIndex;
+  const map = new Map<string, SearchItem[]>();
+  for (const it of all) for (const t of tokensOf(it.key)) { const l = map.get(t); if (l) l.push(it); else map.set(t, [it]); }
+  tokIndex = { toks: [...map.keys()], items: [...map.values()] };
+  tokIndexOf = all;
+  return tokIndex;
+}
+
+/** Distanza di una parola cercata da una parola del catalogo, intera o come inizio di parola. */
+function wordDist(w: string, t: string, max: number) {
+  if (t.startsWith(w)) return 0;
+  let d = max + 1;
+  if (Math.abs(t.length - w.length) <= max) d = editDist(w, t, max);
+  if (d > 0 && t.length > w.length) d = Math.min(d, editDist(w, t.slice(0, w.length), Math.min(max, d - 1)));
+  return d;
+}
+
+/**
+ * Ricerca nel catalogo, in qualunque lingua: prima il nome esatto, poi i nomi che iniziano così, poi le parole
+ * (anche nelle altre lingue: «Saturne», «Mond», «Ganymede»), poi il resto. Se i risultati sono pochi, anche i nomi
+ * scritti con qualche errore («Betelgeuze», «Andromda», «Jupyter»): `fuzzy` dice che sono solo suggerimenti.
+ */
+export function searchEx(q: string, limit = 80): { items: SearchItem[]; fuzzy: boolean } {
   const nq = norm(q.trim());
-  if (!nq) return [];
-  const exact: SearchItem[] = [], rest: SearchItem[] = [];
+  if (!nq) return { items: [], fuzzy: false };
+  const tiers: SearchItem[][] = [[], [], [], [], []];
   for (const it of searchIndex()) {
     if (!it.key.includes(nq)) continue;
-    (norm(it.name) === nq ? exact : rest).push(it);
+    const n = norm(it.name);
+    const tier = n === nq ? 0 : n.startsWith(nq) ? 1 : (' ' + it.key + ' ').includes(' ' + nq + ' ') ? 2 : (' ' + it.key).includes(' ' + nq) ? 3 : 4;
+    tiers[tier].push(it);
   }
-  // corrispondenze esatte in cima, poi tutto in ordine alfabetico (con tantissimi risultati, prima chi inizia per la ricerca)
-  let pool = rest;
-  if (pool.length > 3000) { const pre = pool.filter((it) => norm(it.name).startsWith(nq)); pool = pre.length >= limit ? pre : pool.slice(0, 3000); }
-  return [...exact, ...sortItems(pool, 'name')].slice(0, limit);
+  // con tantissimi risultati, solo quelli più pertinenti
+  if (tiers[4].length > 3000) tiers[4] = tiers[4].slice(0, 3000);
+  const byRank = (l: SearchItem[]) => l.sort((a, b) => a.rank - b.rank || collator.compare(a.name, b.name));
+  const found = [...byRank(tiers[0]), ...sortItems(tiers[1], 'name'), ...byRank(tiers[2]), ...byRank(tiers[3]), ...sortItems(tiers[4], 'name')].slice(0, limit);
+  // bastano i risultati, o una parola cercata è già un nome vero: niente suggerimenti per errori di battitura
+  if (found.length >= 5 || tiers[0].length + tiers[1].length + tiers[2].length > 0) return { items: found, fuzzy: false };
+  // tolleranza agli errori di battitura: ogni parola cercata deve somigliare a una parola dell'oggetto
+  const words = nq.split(/[^a-z0-9]+/).filter(Boolean);
+  if (!words.some((w) => allowed(w.length) > 0)) return { items: found, fuzzy: false };
+  const { toks, items } = tokenIndex();
+  let score: Map<SearchItem, number> | null = null;
+  for (const w of words) {
+    const max = allowed(w.length);
+    const best = new Map<SearchItem, number>();
+    const c0 = w.charCodeAt(0), c1 = w.charCodeAt(1);
+    for (let i = 0; i < toks.length; i++) {
+      const t = toks[i];
+      // veloce: l'errore quasi mai è sulla prima lettera (si accettano però le prime due scambiate o una in più/in meno)
+      const t0 = t.charCodeAt(0);
+      if (t0 !== c0 && t.charCodeAt(1) !== c0 && t0 !== c1) continue;
+      if (t.length + max < w.length) continue;
+      const d = max ? wordDist(w, t, max) : (t.startsWith(w) ? 0 : 1);
+      if (d > max) continue;
+      for (const it of items[i]) { const p = best.get(it); if (p == null || d < p) best.set(it, d); }
+    }
+    if (!score) score = best;
+    else { const next = new Map<SearchItem, number>(); for (const [it, d] of best) { const p = score.get(it); if (p != null) next.set(it, p + d); } score = next; }
+    if (!score.size) break;
+  }
+  const seen = new Set(found);
+  const near = [...(score ?? new Map<SearchItem, number>())].filter(([it, d]) => d > 0 && !seen.has(it))
+    .sort((a, b) => a[1] - b[1] || a[0].rank - b[0].rank || collator.compare(a[0].name, b[0].name));
+  const extra = near.slice(0, Math.max(0, Math.min(limit, 20) - found.length)).map((x) => x[0]);
+  return { items: [...found, ...extra], fuzzy: !found.length && extra.length > 0 };
 }
 
 // ---------------------------------------------------------------------------

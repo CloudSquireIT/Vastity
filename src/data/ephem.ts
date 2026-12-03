@@ -47,6 +47,9 @@ const MOON_NAMES: Record<string, [string, string]> = {
   miranda: ['Miranda', 'Miranda'], ariel: ['Ariel', 'Ariel'], umbriel: ['Umbriel', 'Umbriel'], titania: ['Titania', 'Titania'], oberon: ['Oberon', 'Obéron'], triton: ['Tritone', 'Triton'], charon: ['Caronte', 'Charon'],
 };
 
+/** Nomi di una luna in tutte le lingue (per la ricerca). */
+export const moonAliases = (id: string) => (MOON_NAMES[id] ?? []).join(' ');
+
 let moons: MoonEl[] = [];
 let tabs: CraftTab[] = [];
 let epochMs = 0;

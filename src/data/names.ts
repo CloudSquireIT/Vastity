@@ -92,3 +92,9 @@ export function localName(en: string): string {
   const t = NAMES[en];
   return t ? (lang === 'it' ? t[0] : t[1]) : en;
 }
+
+/** Il nome comune in tutte le lingue conosciute (per la ricerca). */
+export function allNames(en: string): string {
+  const t = en ? NAMES[en] : undefined;
+  return t ? `${en} ${t[0]} ${t[1]}` : en || '';
+}

@@ -1338,3 +1338,7 @@ body.fold-table { background: radial-gradient(120% 60% at 50% 100%, #0b1226, #03
 /* focus da tastiera ben visibile */
 :focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 .label.tap:focus-visible { outline-offset: 1px; border-radius: 999px; }
+/* ricerca: riga «Recenti» con «Cancella» */
+.sec-row { display: flex; align-items: baseline; justify-content: space-between; }
+.sec-row .link { margin-right: 0; }
+.chips .chip .ico { width: 13px; height: 13px; margin-right: 5px; opacity: .7; vertical-align: -2px; }

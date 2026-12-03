@@ -22,10 +22,14 @@ export interface StarCatalog {
   con: string[];
   distUnknown: Uint8Array;
   names: [string, string, string, string][]; // [nome proprio, designazione, hip, spettro]
+  /** Nomi propri in tutte le lingue (per la ricerca), stesso indice di names. */
+  alias?: string[];
 }
 
 export interface Constellation {
   id: string;
+  /** Nomi in tutte le lingue (per la ricerca). */
+  alt?: string;
   /** Nome nella lingua dell'interfaccia. */
   name: string;
   la: string;
@@ -155,8 +159,9 @@ export async function loadCatalogs() {
     cat.absmag[i] = x.absmag; cat.ci[i] = 1.5; cat.temp[i] = x.temp; cat.name[i] = names.length - 1; cat.con[i] = ''; cat.distUnknown[i] = 0;
   });
   cat.names = names.map((nm) => [STAR_NAMES[nm[0]]?.[lang] ?? nm[0], nm[1], nm[2], nm[3]]);
+  cat.alias = names.map((nm) => (STAR_NAMES[nm[0]] ? [nm[0], ...Object.values(STAR_NAMES[nm[0]])].join(' ') : ''));
   stars = cat;
-  constellations = Object.entries(c).map(([id, v]: [string, any]) => ({ id, name: v[lang] || v.la, la: v.la, gen: v.gen, rank: v.rank, c: v.c, lines: v.lines }));
+  constellations = Object.entries(c).map(([id, v]: [string, any]) => ({ id, name: v[lang] || v.la, alt: [v.it, v.en, v.fr, v.la].filter(Boolean).join(' '), la: v.la, gen: v.gen, rank: v.rank, c: v.c, lines: v.lines }));
   messier = m;
   mergeWikiCatalog(wiki);
 }
