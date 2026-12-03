@@ -18,7 +18,16 @@ interface GlassDockPlugin {
   hide(): Promise<void>;
   addListener(ev: 'tap', cb: (d: { id: string }) => void): Promise<{ remove: () => void }>;
 }
+interface LiveActivityPlugin {
+  available(): Promise<{ available: boolean }>;
+  start(o: LiveActivitySpec & { startsIn: string; liveNow: string; finished: string }): Promise<{ id: string }>;
+  end(): Promise<void>;
+}
+/** Conto alla rovescia nella Dynamic Island e sulla schermata di blocco (iOS 16.1+). */
+export interface LiveActivitySpec { kind: 'iss' | 'event'; title: string; detail: string; start: number; end: number; symbol: string }
 export const AppIcon = registerPlugin<AppIconPlugin>('AppIcon');
+const LiveActivity = registerPlugin<LiveActivityPlugin>('LiveActivity');
+let liveAvail: Promise<boolean> | null = null;
 export const GlassDock = registerPlugin<GlassDockPlugin>('GlassDock');
 
 export interface NativeNotification { id: number; title: string; body: string; at: Date }
@@ -69,4 +78,16 @@ export const native = {
       return (await Notification.requestPermission()) === 'granted';
     } catch { return false; }
   },
+  /** Le attività in tempo reale sono disponibili (app iOS 16.1+ con l'opzione attiva nelle Impostazioni)? */
+  liveActivityAvailable(): Promise<boolean> {
+    if (!isNative || Capacitor.getPlatform() !== 'ios') return Promise.resolve(false);
+    liveAvail ??= LiveActivity.available().then((r) => r.available).catch(() => false);
+    return liveAvail;
+  },
+  /** Avvia il conto alla rovescia nella Dynamic Island (sostituisce quello precedente). */
+  async startLiveActivity(spec: LiveActivitySpec, labels: { startsIn: string; liveNow: string; finished: string }): Promise<boolean> {
+    if (!(await this.liveActivityAvailable())) return false;
+    try { await LiveActivity.start({ ...spec, ...labels }); return true; } catch { return false; }
+  },
+
 };

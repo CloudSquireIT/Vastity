@@ -1,10 +1,11 @@
 import UIKit
 import Capacitor
 
-/// View controller dell'app: registra i plugin nativi di Vastity (icona alternativa e dock in vetro liquido).
+/// View controller dell'app: registra i plugin nativi di Vastity (icona alternativa, dock in vetro liquido, attività in tempo reale).
 class VastityViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(AppIconPlugin())
         bridge?.registerPluginInstance(GlassDockPlugin())
+        bridge?.registerPluginInstance(LiveActivityPlugin())
     }
 }

@@ -6,6 +6,8 @@ export const icons = {
   tonight: s('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/><path d="M17 3v3M15.5 4.5h3"/>'),
   missions: s('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.6" fill="currentColor"/>'),
   worlds: s('<circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="10" ry="3.2" transform="rotate(-20 12 12)"/>'),
+  // Dynamic Island: la pillola in cima a un telefono, con un piccolo timer
+  island: s('<rect x="5" y="2.5" width="14" height="19" rx="3"/><rect x="8.5" y="5" width="7" height="2.4" rx="1.2" fill="currentColor"/><circle cx="12" cy="14" r="3.2"/><path d="M12 12.4V14l1 .8"/>'),
   bell: s('<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'),
   ship: s('<path d="M12 2.5c3 3 4 7 4 11l-4 3-4-3c0-4 1-8 4-11z"/><path d="M8 13.5l-3 3 3 1M16 13.5l3 3-3 1M10.5 19.5L12 22l1.5-2.5"/><circle cx="12" cy="9.5" r="1.3"/>'),
   sky: s('<path d="M3 18h18"/><path d="M6 18a6 6 0 0 1 12 0"/><path d="M5 7l.6 1.4L7 9l-1.4.6L5 11l-.6-1.4L3 9l1.4-.6zM18 4l.5 1 1 .5-1 .5-.5 1-.5-1-1-.5 1-.5z"/>'),

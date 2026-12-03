@@ -2,6 +2,19 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.7.6
+
+- iPhone: Dynamic Island e Live Activity. Dalla scheda «Stanotte» (passaggi della ISS) e da «Avvisi» (eventi del cielo)
+  si può portare il conto alla rovescia nella Dynamic Island e sulla schermata di blocco; il tempo scorre anche ad app
+  chiusa e l'attività si chiude da sola a evento concluso (iOS 16.1+, Dynamic Island da iPhone 14 Pro).
+- Rifinitura dell'interfaccia, senza cambiare layout, colori o identità:
+  - scala tipografica unica (10,5 · 12 · 13 · 14 · 15 · 17 · 20 px) al posto di 20 dimensioni diverse;
+  - tre livelli di vetro (comandi, carte, schede) con la stessa sfocatura ovunque;
+  - transizioni unificate sugli stessi tempi e curve; rimossi stili duplicati;
+  - margini sicuri sinistro/destro coerenti (tacca e Dynamic Island in orizzontale), meno regole forzate;
+  - in orizzontale, con una scheda aperta, il riquadro di stato si centra nel cielo rimasto libero;
+  - angoli delle card nella scheda concentrici con la scheda.
+
 ## 0.7.5
 
 - Niente più striscia scura dietro i pulsanti della scheda: lo sfondo (vetro sfocato, come la scheda) compare solo

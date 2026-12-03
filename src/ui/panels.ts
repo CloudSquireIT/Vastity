@@ -1,5 +1,5 @@
 import { APP_VERSION, openFeedback } from './feedback';
-import { AppIcon, native } from '../core/native';
+import { AppIcon, LiveActivitySpec, native } from '../core/native';
 import { openTours } from '../features/tours';
 import { story } from '../data/stories';
 // Pannelli dell'interfaccia: scheda oggetto, ricerca, Stasera, Missioni, Avvisi, Mondi, Impostazioni, Macchina del tempo.
@@ -273,10 +273,15 @@ export async function openTonight() {
         iconButton('fly', tx(`Vola verso ${s.name}`, `Fly to ${s.name}`, `Aller vers ${s.name}`), () => { closeSheet(); api.flyTo(s.ref); }, 'ibtn small row-fly')));
     }
     for (const p of t.iss) {
-      sugg.append(h('button', { class: 'row', onclick: () => { closeSheet(); setTime(p.peak.getTime()); bus.emit('time-ui'); api.selectSky({ kind: 'iss' }); api.centerSky({ kind: 'iss' }); } },
+      const path = tx(`da ${azName(p.startAz)} a ${azName(p.endAz)}`, `from ${azName(p.startAz)} to ${azName(p.endAz)}`, `de ${azName(p.startAz)} à ${azName(p.endAz)}`);
+      const row = h('button', { class: 'row', onclick: () => { closeSheet(); setTime(p.peak.getTime()); bus.emit('time-ui'); api.selectSky({ kind: 'iss' }); api.centerSky({ kind: 'iss' }); } },
         h('div', { class: 'row-ico' }, icon('target')),
         h('div', { class: 'row-main' }, h('div', { class: 'row-t' }, tx('Passaggio della ISS', 'ISS pass', 'Passage de l\'ISS')),
-          h('div', { class: 'row-s' }, `${fmtTime(p.start)}–${fmtTime(p.end)} · ${tx(`da ${azName(p.startAz)} a ${azName(p.endAz)}`, `from ${azName(p.startAz)} to ${azName(p.endAz)}`, `de ${azName(p.startAz)} à ${azName(p.endAz)}`)} · max ${Math.round(p.maxAlt)}°`))));
+          h('div', { class: 'row-s' }, `${fmtTime(p.start)}–${fmtTime(p.end)} · ${path} · max ${Math.round(p.maxAlt)}°`)));
+      sugg.append(h('div', { class: 'row-wrap' }, row, islandButton(() => ({
+        kind: 'iss', title: tx('Passaggio della ISS', 'ISS pass', 'Passage de l\'ISS'),
+        detail: `${path} · max ${Math.round(p.maxAlt)}°`, start: p.start.getTime(), end: p.end.getTime(), symbol: EVENT_SYMBOL.iss,
+      }), 'icon')));
     }
     const moon = h('p', { class: 'muted small' }, `${tx('Luna', 'Moon', 'Lune')}: ${t.moon.phase} (${Math.round(t.moon.illum * 100)}%)${t.moon.rise ? ` · ${tx('sorge', 'rises', 'lever')} ${fmtTime(t.moon.rise)}` : ''}${t.moon.set ? ` · ${tx('tramonta', 'sets', 'coucher')} ${fmtTime(t.moon.set)}` : ''}`);
     const go = h('button', { class: 'btn primary block', onclick: () => { closeSheet(); setTime(t.best.getTime()); bus.emit('time-ui'); } }, icon('clock'), tx(`Mostrami il cielo delle ${fmtTime(t.best)}`, `Show me the sky at ${fmtTime(t.best)}`, `Montrez-moi le ciel à ${fmtTime(t.best)}`));
@@ -357,6 +362,31 @@ export async function refreshAlerts() {
   return lastEvents;
 }
 
+// --- Dynamic Island: conto alla rovescia per un passaggio della ISS o un evento del cielo ---------
+const ISLAND_LABELS = () => ({
+  startsIn: tx('Inizia tra', 'Starts in', 'Commence dans'),
+  liveNow: tx('In corso', 'Happening now', 'En cours'),
+  finished: tx('Concluso', 'Finished', 'Terminé'),
+});
+const EVENT_SYMBOL: Record<string, string> = {
+  iss: 'dot.radiowaves.up.forward', meteors: 'sparkles', conjunctions: 'circle.grid.2x1',
+  planets: 'globe', moon: 'moon.stars', eclipses: 'circle.lefthalf.filled',
+};
+/** Pulsante «Nella Dynamic Island»: compare solo nell'app iOS quando le attività in tempo reale sono attive. */
+function islandButton(spec: () => LiveActivitySpec, cls: 'icon' | 'link') {
+  const label = tx('Nella Dynamic Island', 'In the Dynamic Island', 'Dans la Dynamic Island');
+  const go = async () => {
+    const ok = await native.startLiveActivity(spec(), ISLAND_LABELS());
+    toast(ok ? tx('Conto alla rovescia nella Dynamic Island e sulla schermata di blocco', 'Countdown added to the Dynamic Island and Lock Screen', 'Compte à rebours dans la Dynamic Island et sur l\'écran verrouillé')
+      : tx('Attiva le Attività in tempo reale per Vastity nelle Impostazioni di iOS', 'Turn on Live Activities for Vastity in iOS Settings', 'Activez les Activités en direct pour Vastity dans les Réglages iOS'));
+  };
+  const b = cls === 'icon' ? iconButton('island', label, () => { void go(); }, 'ibtn small row-fly') : h('button', { class: 'link', onclick: () => { void go(); } }, label);
+  b.hidden = true;
+  native.liveActivityAvailable().then((ok) => { b.hidden = !ok; });
+  return b;
+}
+const eventEnd = (e: SkyEvent) => e.end ?? new Date(e.date.getTime() + (e.type === 'meteors' ? 3 : 1) * 3600e3);
+
 export async function openAlerts() {
   const body = h('div', { class: 'alerts' }, h('div', { class: 'loading' }, tx('Calcolo gli eventi dei prossimi 30 giorni…', 'Working out the events of the next 30 days…', 'Calcul des événements des 30 prochains jours…')));
   openSheet('alerts', tx('Avvisi del cielo', 'Sky alerts', 'Alertes du ciel'), body, { wide: true });
@@ -381,7 +411,8 @@ export async function openAlerts() {
         e.weather ? h('div', { class: 'row-s weather' }, e.weather) : null,
         h('div', { class: 'event-actions' },
           h('button', { class: 'link', onclick: () => { closeSheet(); api.setMode('sky'); setTime(e.date.getTime()); bus.emit('time-ui'); if (e.ref) { api.selectSky(e.ref); api.centerSky(e.ref); } } }, tx('Mostra nel cielo', 'Show in the sky', 'Voir dans le ciel')),
-          h('button', { class: 'link', onclick: () => downloadICS([e], `${e.id}.ics`) }, tx('Promemoria', 'Reminder', 'Rappel')))));
+          h('button', { class: 'link', onclick: () => downloadICS([e], `${e.id}.ics`) }, tx('Promemoria', 'Reminder', 'Rappel')),
+          islandButton(() => ({ kind: e.type === 'iss' ? 'iss' : 'event', title: e.title, detail: e.desc, start: e.date.getTime(), end: eventEnd(e).getTime(), symbol: EVENT_SYMBOL[e.type] ?? 'sparkles' }), 'link'))));
     list.append(row);
   }
   const types = h('div', { class: 'toggles' }, ...ALERT_TYPES.map((t) => toggle(t.name, state.settings.alerts[t.id] !== false, (v) => { state.settings.alerts[t.id] = v; saveSettings(); openAlerts(); })));
