@@ -263,15 +263,19 @@ def make(a, centre, ang, A, q, S=1024):
     return Image.fromarray((t * 255).astype(np.uint8)), kind
 
 
-def tame_halo(tex, lane_y=-0.04):
-    """Profilo di una galassia con grande alone: il disco resta, l'alone sfuma dal nucleo senza "piatto"."""
+def tame_halo(tex, lane_y=-0.03):
+    """Profilo di una galassia con grande alone (Sombrero): il disco e la banda di polvere restano, l'alone
+    sfuma dal nucleo senza "piatto", colori caldi e luci con ginocchio morbido (niente bianco saturo)."""
     t = np.asarray(tex).astype(np.float32) / 255
     h, w = t.shape[:2]
     X, Y = np.meshgrid(np.linspace(-1.143, 1.143, w), np.linspace(-0.4, 0.4, h))
-    band = np.exp(-((Y - lane_y) / 0.085) ** 4) * np.clip((0.98 - np.abs(X)) / 0.14, 0, 1)
-    halo = np.exp(-(np.sqrt((X / 0.95) ** 2 + (Y / 0.55) ** 2) / 0.5) ** 1.5)
-    t = t * (np.maximum(band, halo) * (0.8 + 0.2 * band))[..., None]
-    fade = (np.clip((1.12 - np.abs(X)) / 0.2, 0, 1) * np.clip((0.4 - np.abs(Y)) / 0.12, 0, 1)) ** 1.4
+    band = np.exp(-((Y - lane_y) / 0.07) ** 4) * np.clip((0.98 - np.abs(X)) / 0.14, 0, 1)
+    rho = np.sqrt((X / 0.95) ** 2 + (Y / 0.6) ** 2)
+    t = t * np.maximum(band * 0.8, np.exp(-(rho / 0.46) ** 1.3))[..., None]
+    t = t * (1 + 0.22 * np.exp(-(rho / 0.24) ** 2))[..., None]   # rigonfiamento un po' più luminoso al centro
+    t = t * np.array([1.06, 0.97, 0.84], np.float32)             # alone crema, come nella foto Hubble
+    t = t / (1 + 0.3 * t) * 1.2                                  # ginocchio morbido sulle luci
+    fade = (np.clip((1.12 - np.abs(X)) / 0.22, 0, 1) * np.clip((0.4 - np.abs(Y)) / 0.13, 0, 1)) ** 1.4
     return Image.fromarray((np.clip(t * fade[..., None], 0, 1) * 255).astype(np.uint8))
 
 

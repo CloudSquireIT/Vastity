@@ -181,7 +181,12 @@ void main() {
     // dall'altra parte (la foto è come la si vede dalla Terra, lato uRef)
     float fy = (vCos * uRef >= 0.0) ? 1.0 : -1.0;
     vec3 c = texture2D(uMap, vec2(vP.x * 0.5 + 0.5, vP.y * fy * 0.5 + 0.5)).rgb;
-    c = 1.0 - exp(-c * 1.35);
+    // la foto è in sRGB: si riporta a luce lineare (colori e alone come nella foto, non lavati e grigi),
+    // poi esposizione morbida perché il disco luminoso non diventi una lama bianca piatta
+    c = pow(c, vec3(2.0));
+    float l = dot(c, vec3(0.3, 0.55, 0.15));
+    c = max(mix(vec3(l), c, 1.15), 0.0);
+    c = 1.0 - exp(-c * 2.2);
     gl_FragColor = vec4(c * uK, 1.0);
     return;
   }
@@ -533,7 +538,7 @@ export class DeepRenderer {
       const tilted = (g.disk.material as THREE.ShaderMaterial).uniforms.uMinCos.value > 0;
       const edgeK = g.edge && !tilted ? smooth((g.edge.material as THREE.ShaderMaterial).uniforms.uUseMap.value > 0.5 ? 0.6 : 0.5, 0.12, cosv) : 0;
       if (g.edge) {
-        (g.edge.material as THREE.ShaderMaterial).uniforms.uK.value = k * edgeK * ((g.edge.material as THREE.ShaderMaterial).uniforms.uUseMap.value > 0.5 ? 1.15 : 0.9);
+        (g.edge.material as THREE.ShaderMaterial).uniforms.uK.value = k * edgeK * ((g.edge.material as THREE.ShaderMaterial).uniforms.uUseMap.value > 0.5 ? 1.0 : 0.9);
         g.edge.visible = k * edgeK > 0.005;
       }
       const edgePhoto = !!g.edge && (g.edge.material as THREE.ShaderMaterial).uniforms.uUseMap.value > 0.5;
@@ -544,7 +549,8 @@ export class DeepRenderer {
         g.spin += dt * 0.035 * near * g.spinDir;
       }
       (g.disk.material as THREE.ShaderMaterial).uniforms.uSpin.value = g.obj.id === 'milkyway' ? -spin : g.spin;
-      (g.core.material as THREE.ShaderMaterial).uniforms.uK.value = k * 0.8 * (1 - 0.45 * edgeK) * ((g.disk.material as THREE.ShaderMaterial).uniforms.uUseMap.value ? 0.35 : 1);
+      // le foto di profilo hanno già il loro nucleo: il bagliore aggiunto lo trasformerebbe in una "stella" bianca
+      (g.core.material as THREE.ShaderMaterial).uniforms.uK.value = k * 0.8 * (1 - (edgePhoto ? 0.97 : 0.45) * edgeK) * ((g.disk.material as THREE.ShaderMaterial).uniforms.uUseMap.value ? 0.35 : 1);
       g.disk.visible = g.core.visible = k > 0.005;
       if (g.hasParticles) this.particleFactor[g.obj.id] = 1 - 0.97 * far;
     }

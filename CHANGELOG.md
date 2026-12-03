@@ -2,6 +2,12 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.8.6
+
+- Sombrero e galassie di profilo più belle: i colori della foto si convertono in luce lineare (prima uscivano
+  lavati, grigio-azzurri), le luci non saturano più in una lama bianca, il bagliore aggiunto al nucleo non si
+  somma più alla foto (niente "sole" bianco al centro), e l'alone del Sombrero è caldo e si spegne con dolcezza.
+
 ## 0.8.5
 
 - Galassia Sombrero (M104): niente più ovale bianco piatto con il bordo netto attorno. La foto Hubble, presa quasi
