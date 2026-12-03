@@ -40,7 +40,7 @@
   "source": "https://commons.wikimedia.org/wiki/File:Messier51_sRGB.jpg"
  },
  "m104g": {
-  "kind": "face",
+  "kind": "edge",
   "q": 0.629,
   "file": "M104 ngc4594 sombrero galaxy hi-res.jpg",
   "license": "Public domain",

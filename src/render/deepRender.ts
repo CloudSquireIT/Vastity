@@ -167,6 +167,7 @@ uniform float uSeed;
 uniform vec3 uTint;
 uniform sampler2D uMap;
 uniform float uUseMap;
+uniform float uRef;
 varying vec2 vP;
 varying float vCos;
 ${NOISE}
@@ -176,7 +177,10 @@ void main() {
   if (ax > 1.2) discard;
   if (uUseMap > 0.5) {
     // foto reale del profilo della galassia
-    vec3 c = texture2D(uMap, vec2(vP.x * 0.5 + 0.5, vP.y * 0.5 + 0.5)).rgb;
+    // la banda di polvere sta dal lato del disco più vicino: attraversando il piano della galassia passa
+    // dall'altra parte (la foto è come la si vede dalla Terra, lato uRef)
+    float fy = (vCos * uRef >= 0.0) ? 1.0 : -1.0;
+    vec3 c = texture2D(uMap, vec2(vP.x * 0.5 + 0.5, vP.y * fy * 0.5 + 0.5)).rgb;
     c = 1.0 - exp(-c * 1.35);
     gl_FragColor = vec4(c * uK, 1.0);
     return;
@@ -454,6 +458,7 @@ export class DeepRenderer {
             uniforms: {
               uObs: this.obs, uCenter: { value: center }, uN: { value: normal }, uR: { value: R }, uK: { value: 0 }, uShape: { value: SHAPES[g.shape] }, uSeed: { value: seed * 1.7 }, uTint: { value: tint },
               uMap: { value: photo?.kind === 'edge' ? planetTexture('gal_' + o.id, false) : blankTexture }, uUseMap: { value: photo?.kind === 'edge' ? 1 : 0 },
+              uRef: { value: normal.dot(center) >= 0 ? 1 : -1 },
             },
             blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide,
           }));

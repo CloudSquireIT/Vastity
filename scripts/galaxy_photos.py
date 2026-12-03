@@ -39,6 +39,9 @@ OVERRIDE = {
     'ngc1300': 'Hubble2005-01-barred-spiral-galaxy-NGC1300.jpg',
     'c38g': 'NGC 4565.jpg',
 }
+# galassie dominate da un grande alone (Sombrero): sempre di profilo, anche se la foto non è sottile; raddrizzarle
+# come dischi visti di fronte schiaccia l'alone in un ovale bianco piatto con il bordo netto
+FORCE_EDGE = {'m104g'}
 # galassie principali: texture in alta risoluzione (2048 px)
 FLAGSHIP = {'m31g', 'm33g', 'm51g', 'm81g', 'm101g', 'm104g', 'lmc', 'smc', 'ngc253', 'cena', 'm82g', 'm87g'}
 # foto scartate al controllo visivo (oggetto sbagliato, collage, galassia tagliata)
@@ -260,6 +263,18 @@ def make(a, centre, ang, A, q, S=1024):
     return Image.fromarray((t * 255).astype(np.uint8)), kind
 
 
+def tame_halo(tex, lane_y=-0.04):
+    """Profilo di una galassia con grande alone: il disco resta, l'alone sfuma dal nucleo senza "piatto"."""
+    t = np.asarray(tex).astype(np.float32) / 255
+    h, w = t.shape[:2]
+    X, Y = np.meshgrid(np.linspace(-1.143, 1.143, w), np.linspace(-0.4, 0.4, h))
+    band = np.exp(-((Y - lane_y) / 0.085) ** 4) * np.clip((0.98 - np.abs(X)) / 0.14, 0, 1)
+    halo = np.exp(-(np.sqrt((X / 0.95) ** 2 + (Y / 0.55) ** 2) / 0.5) ** 1.5)
+    t = t * (np.maximum(band, halo) * (0.8 + 0.2 * band))[..., None]
+    fade = (np.clip((1.12 - np.abs(X)) / 0.2, 0, 1) * np.clip((0.4 - np.abs(Y)) / 0.12, 0, 1)) ** 1.4
+    return Image.fromarray((np.clip(t * fade[..., None], 0, 1) * 255).astype(np.uint8))
+
+
 def fix_credits():
     out_json = os.path.join(ROOT, 'public/data/galaxy-photos.json')
     credits = json.load(open(out_json))
@@ -312,7 +327,9 @@ def main():
             if im2 is not None:
                 a = destar(im2)
                 centre, ang, A, q = measure(a)
-        tex, kind = make(a, centre, ang, A, min(q, 0.279) if q0 < 0.28 else max(q, 0.28), 2048 if flagship else 1024)
+        edge = q0 < 0.28 or gid in FORCE_EDGE
+        tex, kind = make(a, centre, ang, A, min(q, 0.279) if edge else max(q, 0.28), 2048 if flagship else 1024)
+        if gid in FORCE_EDGE: tex = tame_halo(tex)
         for folder, scale in (('2k', 1), ('1k', 0.5)) if kind == 'face' else (('2k', 1), ('1k', 0.5)):
             p = os.path.join(ROOT, 'public/textures', folder, f'gal_{gid}.webp')
             tex.resize((int(tex.size[0] * scale), int(tex.size[1] * scale)), Image.LANCZOS).save(p, quality=84, method=6)

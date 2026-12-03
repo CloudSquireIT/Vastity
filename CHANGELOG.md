@@ -2,6 +2,14 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.8.5
+
+- Galassia Sombrero (M104): niente più ovale bianco piatto con il bordo netto attorno. La foto Hubble, presa quasi
+  di profilo, veniva «raddrizzata» come un disco visto di fronte e l'alone diventava un piatto luminoso; ora è
+  mostrata di profilo, con il nucleo brillante, l'alone che sfuma con dolcezza e la banda di polvere netta.
+- Galassie di profilo con foto: la banda di polvere passa dall'altra parte del nucleo quando si attraversa il
+  piano della galassia (il lato del disco più vicino cambia).
+
 ## 0.8.4
 
 - Galassie (e pianeti) di nuovo nitide: ogni texture arriva prima in anteprima e poi a piena risoluzione, ma la
