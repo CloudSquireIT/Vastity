@@ -2,6 +2,21 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.8.2
+
+- Buchi neri nuovi: il disco di accrescimento è la simulazione della NASA (Goddard), animata. Schema fisso: i
+  supermassicci (Sagittarius A*, M87*) hanno i colori originali e le stesse proporzioni; Cygnus X-1 (azzurro),
+  V404 Cygni (magenta), Gaia BH3 (oro), Gaia BH1 (verde acqua) e il quasar TON 618 (bianco, con i getti) hanno
+  ciascuno la propria tavolozza e inclinazione. Il video gira solo quando un buco nero è sullo schermo.
+- «Mondi»: il passaggio verso un altro mondo non rimpicciolisce più il cielo (niente bordi neri) e non si
+  sovrappone al cambio di modalità; un velo blu notte copre il cambio e il nuovo cielo riemerge.
+- In navicella c'è sempre il pulsante «Cielo» per tornare alla vista classica; «Atterra» resta per quando
+  c'è un mondo vicino (lontano da tutto è attenuato).
+- Il Sole ingrandito nel cielo diventa la sfera 3D con la sua superficie, come in navicella.
+- In background l'app non si chiude più: niente disegno mentre è in secondo piano, nessun riavvio dopo la perdita
+  del contesto grafico, su Android la WebView si ricrea invece di far chiudere l'app, e se il sistema la chiude
+  comunque si riparte in un attimo da dove si era (modalità, luogo, inquadratura, posizione della navicella).
+
 ## 0.8.1
 
 - Spagnolo e tedesco: tutta l'interfaccia, le schede, i racconti, i tour, la macchina del tempo della luce, gli avvisi,

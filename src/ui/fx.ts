@@ -91,16 +91,19 @@ export function animateIcon(btn: HTMLElement) {
 /** Ruota via dal cielo attuale, mostra il nome del nuovo mondo e "atterra" nel suo cielo. */
 export function worldTransition(name: string, color: string, swap: () => void, land: () => void) {
   if (reducedMotion()) { swap(); land(); return; }
+  document.querySelector('.world-travel')?.remove();
+  document.body.classList.remove('world-out', 'world-in');
   const card = h('div', { class: 'world-travel' }, h('div', { class: 'wt-planet', style: { '--c': color } }),
     h('div', { class: 'wt-k' }, tx('In viaggio verso', 'Travelling to', 'En route vers', 'Viajando a', 'Unterwegs nach')), h('div', { class: 'wt-n' }, name));
   layer.appendChild(card);
   document.body.classList.add('world-out');
+  // il cambio avviene quando il velo copre tutto; poi il nuovo cielo riemerge mentre il velo si dissolve
   setTimeout(() => {
     swap();
     document.body.classList.remove('world-out');
     document.body.classList.add('world-in');
     land();
-    card.classList.add('out');
-  }, 1100);
-  setTimeout(() => { document.body.classList.remove('world-in'); card.remove(); }, 2300);
+  }, 800);
+  setTimeout(() => card.classList.add('out'), 1150);
+  setTimeout(() => { document.body.classList.remove('world-in'); card.remove(); }, 2000);
 }

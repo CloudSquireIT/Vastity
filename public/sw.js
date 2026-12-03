@@ -29,11 +29,13 @@ self.addEventListener('activate', (e) => {
   })());
 });
 
-const isMedia = (p) => /\/(textures|photos)\//.test(p);
+const isMedia = (p) => /\/(textures|photos)\//.test(p) || /\/video\/.*\.jpg$/.test(p);
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  // i video li gestisce il browser (richieste a intervalli, che Safari esige per riprodurli)
+  if (/\.mp4$/.test(url.pathname)) return;
   if (isMedia(url.pathname)) {
     // texture e foto: dalla cache se ci sono, altrimenti scarica e conserva
     e.respondWith(caches.open(MEDIA).then(async (c) => {

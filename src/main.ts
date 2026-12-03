@@ -36,6 +36,7 @@ import { azName } from './features/iss';
 import { checkDataUpdates } from './core/remote';
 import { startTutorial } from './ui/tutorial';
 import { Prologue, startPrologue } from './ui/prologue';
+import { clearResume, resumeSnapshot, saveResume } from './core/resume';
 import { startFirstTrip } from './features/firstTrip';
 import { showWelcome } from './ui/welcome';
 import { liquidDock } from './ui/liquidDock';
@@ -61,9 +62,10 @@ const loader = document.getElementById('loader');
  * L'avanzamento mostrato è il minore tra il tempo (4 s in tutto) e il caricamento reale, così la Y si
  * accende solo quando l'app è davvero pronta (7 s in tutto); a quel punto si entra.
  */
-const LOAD_MS = 7000;
+// ripresa dopo che il sistema ha chiuso l'app in background: caricamento breve
+const LOAD_MS = resumeSnapshot ? 1400 : 7000;
 // le lettere cominciano ad accendersi quando la scritta è comparsa (dopo il cielo stellato)
-const LETTERS_FROM = 2000;
+const LETTERS_FROM = resumeSnapshot ? 0 : 2000;
 let loadReal = 0;
 const loaderReady = new Promise<void>((resolve) => {
   const letters = [...document.querySelectorAll<HTMLElement>('#loader .loader-n span')];
@@ -147,7 +149,7 @@ async function main() {
     flyTo: (r) => flyTo(r),
     teleport: (r) => { if (state.mode !== 'ship') setMode('ship'); ship.placeNear(r); },
     setPlace: (id) => sky.setPlace(id),
-    setMode: (m) => setMode(m),
+    setMode: (m, instant) => setMode(m, instant),
     share: () => share(),
     shareImage: (r) => shareImage(r),
     tutorial: () => { closeSheet(); setTimeout(() => startTutorial(ui), 350); },
@@ -236,12 +238,14 @@ async function main() {
     iconButton('bell', tx('Avvisi', 'Alerts', 'Alertes', 'Avisos', 'Hinweise'), () => openAlerts(), 'dbtn'),
   );
   // «Atterra» cambia con il contesto: atterra vicino a un mondo, «Avvicinati» al bersaglio lontano, «Cielo» per tornare
-  const landBtn = iconButton('sky', tx('Atterra', 'Land', 'Atterrir', 'Aterrizar', 'Landen'), () => landHere(), 'dbtn');
+  const landBtn = iconButton('worlds', tx('Atterra', 'Land', 'Atterrir', 'Aterrizar', 'Landen'), () => landHere(), 'dbtn');
   let landMode: 'land' | 'approach' | 'sky' = 'land';
   const setLandMode = (m: typeof landMode) => {
     if (m === landMode) return;
     landMode = m;
-    const lbl = m === 'land' ? tx('Atterra', 'Land', 'Atterrir', 'Aterrizar', 'Landen') : m === 'approach' ? tx('Avvicinati', 'Approach', 'Approcher', 'Acercarse', 'Annähern') : tx('Cielo', 'Sky', 'Ciel', 'Cielo', 'Himmel');
+    // lontano da tutto «Atterra» resta al suo posto ma attenuato: per tornare al cielo c'è sempre «Cielo»
+    landBtn.classList.toggle('dim', m === 'sky');
+    const lbl = m === 'approach' ? tx('Avvicinati', 'Approach', 'Approcher', 'Acercarse', 'Annähern') : tx('Atterra', 'Land', 'Atterrir', 'Aterrizar', 'Landen');
     landBtn.setAttribute('aria-label', lbl); landBtn.title = lbl;
     (landBtn.querySelector('.ibtn-label') as HTMLElement).textContent = lbl;
   };
@@ -250,6 +254,7 @@ async function main() {
     iconButton('place', tx('Posiziona', 'Place', 'Placer', 'Lugar', 'Ort'), () => openPlacePanel(), 'dbtn'),
     iconButton('stop', tx('Ferma', 'Stop', 'Stop', 'Parar', 'Stopp'), () => { if (ship.brakeOrAlign()) toast(tx('Allineata al bersaglio', 'Aligned to target', 'Aligné sur la cible', 'Alineado con el objetivo', 'Am Ziel ausgerichtet'), 1600); }, 'dbtn'),
     landBtn,
+    iconButton('sky', tx('Cielo', 'Sky', 'Ciel', 'Cielo', 'Himmel'), () => backToSky(), 'dbtn'),
   );
   const bottom = h('div', { class: 'bottom' }, dockSky, dockShip);
   liquidDock(dockSky);
@@ -373,13 +378,19 @@ async function main() {
    * la navicella (coordinate vere); vicino a Proxima, TRAPPIST-1 o Kepler-186 sul loro pianeta; vicino alla
    * Terra si torna a casa. Lontano da tutto si torna al cielo da cui si era partiti.
    */
+  /** «Cielo»: dalla navicella si torna sempre alla vista classica, dal luogo da cui si era partiti. */
+  function backToSky() {
+    if (ship.isLanding) return;
+    setMode('sky');
+  }
+
   function landHere() {
     if (ship.isLanding) return;
     const site = ship.landingSite();
     if (!site) {
       // niente su cui atterrare: con un bersaglio lontano ci si avvicina, altrimenti si torna al cielo
       if (ship.target && !ship.autopilot) { const r = ship.target; ship.goTo(r); toast(routeTo(r)); }
-      else setMode('sky');
+      else toast(tx('Nessun mondo qui vicino su cui atterrare: «Cielo» ti riporta al cielo', 'No world nearby to land on: «Sky» takes you back to the sky', 'Aucun monde proche où se poser : « Ciel » vous ramène au ciel', 'Ningún mundo cerca para aterrizar: «Cielo» te devuelve al cielo', 'Keine Welt in der Nähe zum Landen: „Himmel“ bringt dich zurück zum Himmel'), 2600);
       return;
     }
     if (site.placeId === 'earth') { sky.setPlace('earth'); setMode('sky'); return; }
@@ -707,8 +718,24 @@ async function main() {
   refreshGps(true);
   let lastGps = Date.now();
   let lastAlerts = Date.now();
+  // in background: niente disegno (iOS chiude le app che usano la GPU in secondo piano) e un'istantanea
+  // per riprendere da qui se il sistema dovesse comunque chiudere la WebView
+  const snapshot = () => {
+    const p = sky.place;
+    saveResume({
+      mode: state.mode, sky: sky.viewState(),
+      place: p.id !== 'earth' && p.lat != null && p.lon != null ? { id: p.id, lat: p.lat, lon: p.lon, sub: p.sub } : { id: p.id },
+      ship: state.mode === 'ship' ? { pos: [...ship.pos] as [number, number, number], quat: [ship.quat.x, ship.quat.y, ship.quat.z, ship.quat.w], target: ship.target } : undefined,
+    });
+  };
+  let looping = true;
+  const sleep = () => { if (state.settings.welcomeDone && !prologue) snapshot(); if (looping) { looping = false; renderer.setAnimationLoop(null); } };
+  const resumeLoop = () => { clearResume(); if (!looping) { looping = true; last = performance.now(); renderer.setAnimationLoop(frame); } };
+  window.addEventListener('pagehide', sleep);
+  document.addEventListener('freeze', sleep);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') return;
+    if (document.visibilityState !== 'visible') { sleep(); return; }
+    resumeLoop();
     if (Date.now() - lastGps > 90e3) { lastGps = Date.now(); refreshGps(false); }
     // eventi, widget e conto alla rovescia automatico si aggiornano quando si torna nell'app
     if (Date.now() - lastAlerts > 10 * 60e3) { lastAlerts = Date.now(); void refreshAlerts(); }
@@ -811,6 +838,21 @@ async function main() {
     if (!r) return;
     try { srLive.textContent = tx('Selezionato: ', 'Selected: ', 'Sélectionné : ', 'Seleccionado: ', 'Ausgewählt: ') + refName(r); } catch { /* */ }
   });
+  // ripresa dal background: stessa modalità, luogo e inquadratura di prima
+  const R = resumeSnapshot;
+  if (R) {
+    try {
+      const pl = R.place;
+      if (pl.id !== sky.place.id || pl.lat != null) sky.setPlace(pl.id, pl.lat != null && pl.lon != null ? { lat: pl.lat, lon: pl.lon, sub: pl.sub } : undefined);
+      sky.restoreView(R.sky);
+      if (R.mode === 'ship' && R.ship) {
+        setMode('ship', true);
+        ship.placeAt(R.ship.pos, v3.add(R.ship.pos, [1, 0, 0]));
+        ship.quat.set(...R.ship.quat);
+        ship.target = (R.ship.target as ObjRef | null) ?? null;
+      }
+    } catch (e) { console.warn('resume', e); }
+  }
   renderer.setAnimationLoop(frame);
   // si entra quando la Y è accesa (4 s in tutto, o di più se il dispositivo è lento); i menu restano nascosti
   loadReal = 1;

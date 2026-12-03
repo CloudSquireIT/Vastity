@@ -235,8 +235,15 @@ const exoticFrag = /* glsl */ `
 uniform float uKind;   // 0 buco nero, 1 quasar, 2 pulsar
 uniform float uTime;
 uniform float uK;
-uniform float uTilt;
 uniform float uSeed;
+uniform sampler2D uVid;
+uniform float uPal;     // 0 = colori originali NASA, 1 = tavolozza uPalA→uPalB→uPalC
+uniform vec3 uPalA;
+uniform vec3 uPalB;
+uniform vec3 uPalC;
+uniform float uRoll;
+uniform float uFlip;
+uniform float uScale;
 varying vec2 vP;
 ${NOISE}
 void main() {
@@ -246,54 +253,30 @@ void main() {
   vec3 col = vec3(0.0);
   float occ = 0.0;
   if (uKind < 1.5) {
-    float rs = 0.17;                       // raggio dell'ombra
-    float lr = length(p);
-    float tilt = max(0.12, uTilt);
-    // --- disco di accrescimento (immagine diretta), ellisse inclinata
-    vec2 d = vec2(p.x, p.y / tilt);
-    float dr = length(d);
-    float ang = atan(d.y, d.x);
-    float inner = rs * 1.55;
-    float spin = uTime * 0.9 * pow(inner / max(dr, inner), 1.5);   // rotazione kepleriana
-    float ph = ang - spin;
-    vec2 cs = vec2(cos(ph), sin(ph));
-    float turb = fbm(cs * 3.5 + vec2(dr * 26.0, uSeed));
-    float streak = fbm(cs * 9.0 + vec2(dr * 90.0 + turb * 2.0, uSeed * 2.0));
-    float rings = 0.8 + 0.2 * sin(dr * 120.0 + turb * 9.0 + streak * 4.0);
-    float diskMask = smoothstep(inner * 0.97, inner * 1.12, dr) * (1.0 - smoothstep(0.5, 0.97, dr));
-    float T = pow(inner / max(dr, inner), 0.9);                     // temperatura: più calda all'interno
-    vec3 hot = mix(vec3(0.55, 0.1, 0.03), vec3(1.0, 0.48, 0.14), smoothstep(0.15, 0.55, T));
-    hot = mix(hot, vec3(1.0, 0.9, 0.78), smoothstep(0.6, 1.0, T));
-    // effetto Doppler relativistico: il lato che si avvicina è molto più brillante e più azzurro
-    float approach = cos(ang);
-    float beam = pow(1.0 / (1.0 - 0.38 * approach), 3.0);
-    hot = mix(hot, hot * vec3(0.85, 0.95, 1.15), clamp(approach, 0.0, 1.0) * 0.5);
-    float I = diskMask * T * T * (0.25 + 1.1 * streak * streak + 0.4 * turb) * rings * beam;
-    // la parte posteriore del disco (d.y > 0) passa dietro l'ombra
-    float behind = step(0.0, d.y) * (1.0 - smoothstep(rs * 0.98, rs * 1.03, lr));
-    vec3 disk = hot * I * (1.0 - behind);
-    // --- immagine "piegata" dalla gravità: il retro del disco appare come un arco sopra e sotto l'ombra
-    float arcR = rs * (1.3 + 0.08 * sin(atan(p.y, p.x) * 2.0));
-    float arc = exp(-pow((lr - arcR) / (rs * 0.17), 2.0));
-    float top = smoothstep(-0.35, 0.8, p.y / max(lr, 1e-4));
-    float arcAng = atan(p.y, p.x) - uTime * 0.7;
-    float arcTex = 0.55 + 0.6 * fbm(vec2(cos(arcAng), sin(arcAng)) * 6.0 + uSeed);
-    vec3 lens = mix(vec3(1.0, 0.55, 0.2), vec3(1.0, 0.85, 0.65), 0.4) * arc * (0.25 + 1.1 * top) * arcTex * (0.75 + 0.5 * pow(1.0 / (1.0 - 0.45 * p.x / max(lr, 1e-4)), 2.0));
-    // anello di fotoni: sottilissimo e nitido sul bordo dell'ombra
-    float ring = exp(-pow((lr - rs * 1.04) / (rs * 0.022), 2.0));
-    vec3 photon = vec3(1.0, 0.72, 0.42) * ring * (0.55 + 0.45 * pow(1.0 / (1.0 - 0.45 * p.x / max(lr, 1e-4)), 2.0)) * 0.8;
-    // ombra: nero assoluto dentro, tranne il disco che le passa davanti
-    float shadow = 1.0 - smoothstep(rs * 0.97, rs * 1.01, lr);
-    col = (lens + photon) * (1.0 - shadow) + disk;
-    // luce diffusa tenue attorno
-    col += vec3(1.0, 0.5, 0.2) * exp(-lr * 5.0) * 0.06 * (1.0 - shadow);
-    col = 1.0 - exp(-col * 1.4);
-    occ = max(shadow * (1.0 - min(1.0, I * 3.0)), 0.0);
+    // Disco di accrescimento dalla simulazione NASA/Goddard (J. Schnittman): video in loop, ricolorato
+    // per ogni buco nero. Il video è in rosso→arancio→giallo: il rosso dà la luminosità, il rapporto
+    // verde/rosso la temperatura, che si rimappa sulla tavolozza dell'oggetto.
+    vec2 q = vec2(p.x * uFlip, p.y);
+    q = mat2(cos(uRoll), sin(uRoll), -sin(uRoll), cos(uRoll)) * q / uScale;
+    vec2 tuv = q * 0.5 + 0.5;
+    vec3 v = vec3(0.0);
+    if (tuv.x > 0.0 && tuv.x < 1.0 && tuv.y > 0.0 && tuv.y < 1.0) v = texture2D(uVid, tuv).rgb;
+    v = max(vec3(0.0), (v - 0.035) / 0.965);                 // nero del video, senza rumore di compressione
+    float I = v.r;
+    float heat = clamp(v.g / max(v.r, 0.02), 0.0, 1.0);
+    vec3 tone = mix(uPalA, uPalB, smoothstep(0.05, 0.75, heat));
+    tone = mix(tone, uPalC, smoothstep(0.7, 1.0, heat));
+    col = uPal < 0.5 ? v : tone * I * (0.9 + 0.5 * heat);
+    col *= 1.0 - smoothstep(0.86, 1.0, r);
+    // l'ombra copre le stelle dietro (tranne dove il disco le passa davanti)
+    float lr = length(q - vec2(0.006, 0.011));
+    float shadow = 1.0 - smoothstep(0.145, 0.165, lr);
+    occ = shadow * (1.0 - min(1.0, I * 2.5));
     if (uKind > 0.5) {
-      // quasar: nucleo accecante e getti relativistici
-      float jet = exp(-pow(p.x / (0.02 + abs(p.y) * 0.05), 2.0)) * smoothstep(1.0, 0.1, abs(p.y));
-      col += vec3(0.6, 0.75, 1.0) * jet * 1.4 * (0.7 + 0.3 * fbm(vec2(p.y * 10.0 - uTime * 2.0, 0.0)));
-      col += vec3(1.0, 0.95, 0.9) * exp(-r * r / 0.002) * 2.0;
+      // quasar: nucleo accecante e getti relativistici perpendicolari al disco
+      float jet = exp(-pow(q.x / (0.018 + abs(q.y) * 0.05), 2.0)) * smoothstep(1.0, 0.12, abs(q.y)) * smoothstep(0.08, 0.2, abs(q.y));
+      col += vec3(0.6, 0.75, 1.0) * jet * 1.3 * (0.7 + 0.3 * fbm(vec2(q.y * 10.0 - uTime * 2.0, 0.0)));
+      col += vec3(1.0, 0.95, 0.9) * exp(-dot(q, q) / 0.0012) * 1.2 * (1.0 - shadow * 0.5);
     }
   } else {
     // pulsar: stella di neutroni e due fasci rotanti
@@ -310,6 +293,63 @@ void main() {
   gl_FragColor = vec4(col * uK, occ * uK);
 }
 `;
+
+// ----------------------------------------------------------------------------- aspetto dei buchi neri
+// Tutti usano la stessa simulazione NASA, con uno schema fisso: i supermassicci condividono colori
+// originali e proporzioni; i buchi neri stellari e il quasar hanno ciascuno la propria tavolozza
+// (6 varianti in tutto), un'inclinazione sul cielo e, a volte, il disco che gira nell'altro verso.
+type BhLook = { pal: 0 | 1; a?: [number, number, number]; b?: [number, number, number]; c?: [number, number, number]; roll: number; flip: 1 | -1; scale: number };
+const SUPERMASSIVE: BhLook = { pal: 0, roll: 0, flip: 1, scale: 1 };
+const BH_LOOKS: Record<string, BhLook> = {
+  sgra: SUPERMASSIVE,
+  m87bh: SUPERMASSIVE,
+  // Cygnus X-1: gas caldissimo strappato a una supergigante blu, brilla nei raggi X
+  cygx1: { pal: 1, a: [0.1, 0.3, 1.0], b: [0.45, 0.75, 1.0], c: [0.92, 0.97, 1.0], roll: 0.35, flip: -1, scale: 0.86 },
+  // V404 Cygni: esplosioni violente, magenta e viola
+  v404: { pal: 1, a: [0.45, 0.05, 0.6], b: [1.0, 0.3, 0.75], c: [1.0, 0.86, 0.95], roll: -0.3, flip: 1, scale: 0.8 },
+  // Gaia BH3: il più massiccio tra gli stellari, oro
+  gaiabh3: { pal: 1, a: [0.55, 0.3, 0.02], b: [1.0, 0.78, 0.25], c: [1.0, 0.97, 0.82], roll: 0.18, flip: -1, scale: 0.9 },
+  // Gaia BH1: dormiente, un disco tenue verde acqua
+  gaiabh1: { pal: 1, a: [0.0, 0.25, 0.3], b: [0.2, 0.8, 0.75], c: [0.8, 1.0, 0.96], roll: -0.5, flip: 1, scale: 0.78 },
+  // TON 618 (quasar): bianco abbagliante con riflessi azzurri
+  ton618: { pal: 1, a: [0.35, 0.4, 0.75], b: [0.85, 0.9, 1.0], c: [1.0, 1.0, 1.0], roll: 0, flip: 1, scale: 1 },
+};
+
+let bhVideo: HTMLVideoElement | null = null;
+const bhTex = { value: null as THREE.Texture | null };
+/** Texture condivisa: prima la locandina (subito), poi il video quando parte davvero. */
+function bhTexture() {
+  if (bhTex.value) return bhTex;
+  const poster = new THREE.TextureLoader().load('video/blackhole.jpg');
+  poster.minFilter = THREE.LinearFilter; poster.generateMipmaps = false;
+  bhTex.value = poster;
+  return bhTex;
+}
+function bhPlay(on: boolean) {
+  if (!on) { if (bhVideo && !bhVideo.paused) bhVideo.pause(); return; }
+  if (!bhVideo) {
+    const v = document.createElement('video');
+    v.src = 'video/blackhole.mp4';
+    v.loop = true; v.muted = true; v.playsInline = true; v.preload = 'auto';
+    v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.setAttribute('muted', '');
+    v.addEventListener('playing', () => {
+      if (bhTex.value instanceof THREE.VideoTexture) return;
+      const t = new THREE.VideoTexture(v);
+      t.minFilter = THREE.LinearFilter; t.generateMipmaps = false;
+      bhTex.value = t;
+    }, { once: true });
+    bhVideo = v;
+  }
+  if (bhVideo.paused) bhVideo.play().catch(() => { /* niente autoplay (risparmio energetico): resta la locandina */ });
+}
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) bhVideo?.pause(); });
+function bhUniforms(id: string) {
+  const L = BH_LOOKS[id] ?? SUPERMASSIVE;
+  return {
+    uVid: bhTexture(), uPal: { value: L.pal }, uRoll: { value: L.roll }, uFlip: { value: L.flip }, uScale: { value: L.scale },
+    uPalA: { value: new THREE.Vector3(...(L.a ?? [1, 0.3, 0])) }, uPalB: { value: new THREE.Vector3(...(L.b ?? [1, 0.6, 0.2])) }, uPalC: { value: new THREE.Vector3(...(L.c ?? [1, 1, 0.9])) },
+  };
+}
 
 interface GalaxyMesh { obj: DeepObject; center: THREE.Vector3; R: number; coreR: number; disk: THREE.Mesh; core: THREE.Mesh; hasParticles: boolean; edge: THREE.Mesh | null; normal: THREE.Vector3; spin: number; spinDir: number }
 interface ExoticMesh { obj: DeepObject; center: THREE.Vector3; R: number; mesh: THREE.Mesh }
@@ -443,7 +483,8 @@ export class DeepRenderer {
           uniforms: {
             // posizione relativa calcolata in doppia precisione sulla CPU (distanze di decine di milioni di pc)
             uObs: { value: new THREE.Vector3() }, uCenter: { value: center.clone() }, uR: { value: R }, uTime: this.time, uK: { value: 0 },
-            uKind: { value: o.type === 'blackhole' ? 0 : o.type === 'quasar' ? 1 : 2 }, uTilt: { value: 0.22 + (seed % 5) * 0.06 }, uSeed: { value: seed++ },
+            uKind: { value: o.type === 'blackhole' ? 0 : o.type === 'quasar' ? 1 : 2 }, uSeed: { value: seed++ },
+            ...bhUniforms(o.id),
           },
           blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
           depthTest: false, depthWrite: false, transparent: true,
@@ -505,6 +546,7 @@ export class DeepRenderer {
       (c.mesh.material as THREE.ShaderMaterial).uniforms.uK.value = k;
       c.mesh.visible = k > 0.003;
     }
+    let bhOn = false;
     for (const e of this.exotics) {
       (e.mesh.material as THREE.ShaderMaterial).uniforms.uCenter.value.set(e.center.x - obsPc.x, e.center.y - obsPc.y, e.center.z - obsPc.z);
       const d = this.tmp.copy(e.center).sub(obsPc).length();
@@ -512,7 +554,10 @@ export class DeepRenderer {
       const k = smooth(2, 10, px) * dim;
       (e.mesh.material as THREE.ShaderMaterial).uniforms.uK.value = k;
       e.mesh.visible = k > 0.005;
+      if (e.mesh.visible && e.obj.type !== 'pulsar' && px > 24) bhOn = true;
     }
+    // il video gira solo mentre un buco nero è abbastanza grande da vederlo (batteria)
+    bhPlay(bhOn && !document.hidden);
   }
 }
 

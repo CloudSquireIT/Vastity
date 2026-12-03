@@ -16,7 +16,7 @@ function precache(): Plugin {
         for (const f of fs.readdirSync(dir)) {
           const p = path.join(dir, f);
           const rel = path.relative(dist, p).split(path.sep).join('/');
-          if (fs.statSync(p).isDirectory()) { if (!/^(textures|photos)$/.test(rel)) walk(p); continue; }
+          if (fs.statSync(p).isDirectory()) { if (!/^(textures|photos|video)$/.test(rel)) walk(p); continue; }
           if (rel === 'sw.js' || rel === 'precache.json') continue;
           files.push(rel);
         }

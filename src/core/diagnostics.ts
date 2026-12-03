@@ -18,8 +18,9 @@ export function initDiagnostics(canvas?: HTMLCanvasElement) {
   window.addEventListener('unhandledrejection', (e) => logIssue('promise', String((e.reason && e.reason.message) || e.reason)));
   if (canvas) {
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); logIssue('webgl', 'context lost'); });
-    // dopo una perdita del contesto grafico (es. app in background su iOS) si riparte puliti
-    canvas.addEventListener('webglcontextrestored', () => location.reload());
+    // dopo una perdita del contesto grafico (es. app in background su iOS) three.js ricarica da solo
+    // shader e texture: non si ricarica più la pagina (sembrava che l'app si fosse chiusa e riaperta)
+    canvas.addEventListener('webglcontextrestored', () => logIssue('webgl', 'context restored'));
   }
 }
 

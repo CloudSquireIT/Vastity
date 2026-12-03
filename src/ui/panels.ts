@@ -34,7 +34,7 @@ export interface AppApi {
   flyTo(ref: ObjRef): void;
   teleport(ref: ObjRef): void;
   setPlace(id: string): void;
-  setMode(m: 'sky' | 'ship'): void;
+  setMode(m: 'sky' | 'ship', instant?: boolean): void;
   share(): void;
   /** Cartolina (immagine) del cielo, centrata sull'oggetto se indicato. */
   shareImage(ref?: ObjRef): void;
@@ -524,8 +524,7 @@ export function openWorlds() {
     grid.append(h('button', { class: 'world' + (active ? ' active' : ''), onclick: () => {
       closeSheet();
       if (active) return;
-      api.setMode('sky');
-      worldTransition(p.name, dotColor, () => { api.setPlace(p.id); visitPlace(p.id); }, () => { api.landSky(); if (p.note) setTimeout(() => toast(p.note), 900); });
+      worldTransition(p.name, dotColor, () => { if (state.mode !== 'sky') api.setMode('sky', true); api.setPlace(p.id); visitPlace(p.id); }, () => { api.landSky(); if (p.note) setTimeout(() => toast(p.note), 900); });
     } },
     h('div', { class: 'world-dot', style: { background: `rgb(${p.ground.map((c) => Math.round(Math.min(1, c * 2.6 + 0.12) * 255)).join(',')})` } }),
     h('div', { class: 'world-n' }, p.name), h('div', { class: 'world-s' }, p.sub)));
@@ -795,6 +794,7 @@ export function openCredits() {
     [tx('Illustrazione della Via Lattea', 'Milky Way illustration', 'Illustration de la Voie lactée', 'Ilustración de la Vía Láctea', 'Illustration der Milchstraße'), 'NASA/JPL-Caltech/R. Hurt', 'NASA/JPL'],
     [tx('Distanze Messier, catalogo Caldwell', 'Messier distances, Caldwell catalogue', 'Distances Messier, catalogue Caldwell', 'Distancias Messier, catálogo Caldwell', 'Messier-Entfernungen, Caldwell-Katalog'), 'Wikipedia', 'CC BY-SA 4.0'],
     [tx('Modelli 3D di ISS, Hubble, James Webb e Voyager', '3D models of the ISS, Hubble, James Webb and Voyager', 'Modèles 3D de l\'ISS, Hubble, James Webb et Voyager', 'Modelos 3D de la ISS, Hubble, James Webb y Voyager', '3D-Modelle von ISS, Hubble, James Webb und Voyager'), 'NASA 3D Resources', tx('pubblico dominio', 'public domain', 'domaine public', 'dominio público', 'gemeinfrei')],
+    [tx('Disco di accrescimento dei buchi neri', 'Black hole accretion disk', 'Disque d\'accrétion des trous noirs', 'Disco de acreción de los agujeros negros', 'Akkretionsscheibe der Schwarzen Löcher'), 'NASA Goddard Space Flight Center / J. Schnittman, B. Powell', tx('pubblico dominio', 'public domain', 'domaine public', 'dominio público', 'gemeinfrei')],
     [tx('Orbite di lune e sonde', 'Orbits of moons and probes', 'Orbites des lunes et des sondes', 'Órbitas de lunas y sondas', 'Bahnen von Monden und Sonden'), 'NASA/JPL Horizons', tx('pubblico dominio', 'public domain', 'domaine public', 'dominio público', 'gemeinfrei')],
     ['Inter, Space Grotesk, JetBrains Mono', 'Rasmus Andersson, Florian Karsten, JetBrains', 'SIL OFL 1.1'],
   ];

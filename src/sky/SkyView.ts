@@ -302,6 +302,12 @@ export class SkyView {
   /** Atterraggio su un nuovo mondo: la vista parte dal basso e sale verso il cielo. */
   landIn() { this.slewing = true; this.pitch = Math.max(-1.2, this.tPitch - 1.0); this.fov = Math.min(110, this.fov * 1.35); }
 
+  /** Inquadratura attuale (per riprendere dopo il background). */
+  viewState() { return { yaw: this.tYaw, pitch: this.tPitch, fov: this.tFov }; }
+  restoreView(v: { yaw: number; pitch: number; fov: number }) {
+    this.yaw = this.tYaw = v.yaw; this.pitch = this.tPitch = v.pitch; this.fov = this.tFov = v.fov;
+  }
+
   setView(azDeg: number, altDeg: number, fov: number) {
     this.yaw = this.tYaw = azDeg * D2R; this.pitch = this.tPitch = altDeg * D2R; this.fov = this.tFov = fov;
   }
@@ -793,7 +799,10 @@ export class SkyView {
       const quadPx = Math.max(disc * 1.2, glowPx * 2.4);
       u.uQuad.value = (quadPx / pixPerRad) * 900;
       u.uQuadPx.value = quadPx;
-      const use3d = !b.isStar && disc > 3 && LOOKS[b.id] !== undefined;
+      // il Sole ingrandito diventa la sfera 3D con la sua superficie (granuli, macchie, bordo più scuro)
+      const use3d = LOOKS[b.id] !== undefined && (b.isStar ? b.id === 'sun' && disc > 6 : disc > 3);
+      // da vicino l'alone del Sole resta come corona, più tenue, per non coprire la superficie
+      if (use3d && b.isStar) glow = 0.9 / (1 + disc / 25);
       u.uDiscPx.value = use3d ? 0 : disc;
       this.updateMesh(b, use3d, disc, date, day);
       // con il disco 3D già grande, l'alone non serve: il suo quadrato coprirebbe tutto lo schermo a ogni fotogramma
