@@ -5,7 +5,7 @@ import { quality } from './quality';
 import { texture4kUrl } from './remote';
 
 // texture 4K (incluse nell'app): si caricano solo quando il corpo è grande sullo schermo, per la memoria
-const HI_RES = new Set(['earth', 'earth_scl', 'moon', 'mars', 'mercury', 'jupiter', 'saturn', 'sun', 'venus', 'milkyway']);
+const HI_RES = new Set(['earth', 'earth_scl', 'moon', 'mars', 'mercury', 'jupiter', 'saturn', 'sun', 'venus', 'milkyway', 'gal_m31g']);
 const cache = new Map<string, THREE.Texture>();
 const loader = new THREE.TextureLoader();
 // decodifica delle immagini fuori dal thread principale (niente scatti mentre arrivano le texture)

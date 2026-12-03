@@ -37,7 +37,8 @@ export class LabelLayer<R = unknown> {
   add(x: number, y: number, text: string, cls = '', force = false, ref?: R, radiusPx = 0): boolean {
     const w = text.length * 6.6 + 22, h = 24;
     // oggetti grandi sullo schermo: etichetta centrata sotto il disco, così non copre il render
-    const under = radiusPx > 10;
+    // sotto l'oggetto quando è piccolo; su quelli enormi (una galassia vista da vicino) resta al centro
+    const under = radiusPx > 10 && radiusPx < 160;
     if (under) { y = y + radiusPx + 6; }
     const bx = under ? x - w / 2 : x + 10, by = under ? y : y - 2;
     if (!force) {

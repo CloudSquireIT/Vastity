@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { DeepObject, deepObjects } from '../data/deep';
 import { galaxyPhotos, radecToVec } from '../data/catalog';
+import { wantHiRes } from '../core/textures';
 import { blankTexture, planetTexture } from '../core/textures';
 
 const LY_PC = 1 / 3.26156;
@@ -239,6 +240,84 @@ void main() {
 }
 `;
 
+
+// stelle risolte: da vicino una galassia senza modello 3D proprio (nane, ellittiche...) diventa un insieme di stelle
+const resVert = /* glsl */ `
+attribute vec3 color;
+attribute float size;
+uniform vec3 uObs;
+uniform vec3 uCenter;
+uniform vec3 uA;
+uniform vec3 uB;
+uniform vec3 uN;
+uniform float uR;
+uniform float uPix;
+uniform float uK;
+varying vec3 vC;
+void main() {
+  vec3 p = uCenter + (uA * position.x + uB * position.y + uN * position.z) * uR;
+  vec3 rel = p - uObs;
+  float d = length(rel);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(rel / d * 1000.0, 1.0);
+  float s = size * uR;
+  float px = s / d * uPix;
+  float a = smoothstep(s * 0.5, s * 3.0, d);
+  if (px < 1.3) { a *= px * px / 1.69; px = 1.3; }
+  if (px > 48.0) { a *= 48.0 / px; px = 48.0; }
+  gl_PointSize = px;
+  vC = color * a * uK;
+}
+`;
+const resFrag = /* glsl */ `
+varying vec3 vC;
+void main() {
+  vec2 p = gl_PointCoord - 0.5;
+  float r2 = dot(p, p) * 4.0;
+  if (r2 > 1.0) discard;
+  gl_FragColor = vec4(vC * (exp(-r2 * 5.0) - 0.007), 1.0);
+}
+`;
+
+/** Stelle di una galassia in coordinate unitarie (raggio 1), secondo la forma. */
+function resolvedStars(shape: string, seed: number, n: number) {
+  let t = seed * 2654435761 >>> 0;
+  const r = () => { t = (t + 0x6d2b79f5) >>> 0; let x = Math.imul(t ^ (t >>> 15), 1 | t); x ^= x + Math.imul(x ^ (x >>> 7), 61 | x); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  const g = () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * Math.PI * r());
+  const pos: number[] = [], col: number[] = [], size: number[] = [];
+  const sph = shape === 'elliptical' || shape === 'lenticular';
+  const irr = shape === 'irregular';
+  const clumps = Array.from({ length: 14 }, () => [g() * 0.35, g() * 0.3, g() * 0.08]);
+  for (let i = 0; i < n; i++) {
+    let x: number, y: number, z: number, c: number[];
+    if (sph || (!irr && r() < 0.2)) {
+      // profilo di de Vaucouleurs: densissimo al centro, alone esteso
+      const rad = Math.min(1.05, 0.1 * Math.pow(-Math.log(1 - r() * 0.9995), 1.45) * (sph ? 1 : 0.35));
+      const cz = r() * 2 - 1, ph = r() * Math.PI * 2, s = Math.sqrt(1 - cz * cz);
+      x = rad * s * Math.cos(ph); y = rad * s * Math.sin(ph) * (sph ? 0.85 : 1); z = rad * cz * (shape === 'lenticular' ? 0.35 : 0.7);
+      const k = 0.55 + r() * 0.6;
+      c = r() < 0.08 ? [1.0 * k, 0.72 * k, 0.5 * k] : [1.0 * k, 0.88 * k, 0.72 * k];
+    } else if (irr && r() < 0.55) {
+      const cl = clumps[Math.floor(r() * clumps.length)];
+      x = cl[0] + g() * 0.09; y = cl[1] + g() * 0.09; z = cl[2] + g() * 0.05;
+      const k = 0.6 + r() * 0.7;
+      c = r() < 0.12 ? [1.1 * k, 0.5 * k, 0.62 * k] : [0.78 * k, 0.86 * k, 1.0 * k];
+    } else {
+      const rad = Math.min(1.05, -Math.log(1 - r() * 0.99) * (irr ? 0.3 : 0.24));
+      const ph = r() * Math.PI * 2;
+      x = rad * Math.cos(ph); y = rad * Math.sin(ph); z = g() * (irr ? 0.1 : 0.025);
+      const k = 0.5 + r() * 0.6;
+      c = r() < 0.05 ? [1.1 * k, 0.48 * k, 0.6 * k] : r() < 0.5 ? [0.75 * k, 0.84 * k, 1.0 * k] : [1.0 * k, 0.93 * k, 0.84 * k];
+    }
+    pos.push(x, y, z); col.push(c[0], c[1], c[2]);
+    size.push((0.0018 + Math.pow(r(), 3) * 0.006) * (sph ? 1 : 1.2));
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('size', new THREE.Float32BufferAttribute(size, 1));
+  return geo;
+}
+
 // ----------------------------------------------------------------------------- oggetti esotici
 const exoticFrag = /* glsl */ `
 uniform float uKind;   // 0 buco nero, 1 quasar, 2 pulsar
@@ -360,7 +439,7 @@ function bhUniforms(id: string) {
   };
 }
 
-interface GalaxyMesh { obj: DeepObject; center: THREE.Vector3; R: number; coreR: number; disk: THREE.Mesh; core: THREE.Mesh; hasParticles: boolean; edge: THREE.Mesh | null; normal: THREE.Vector3; spin: number; spinDir: number }
+interface GalaxyMesh { a: THREE.Vector3; b: THREE.Vector3; close: boolean; obj: DeepObject; center: THREE.Vector3; R: number; coreR: number; disk: THREE.Mesh; core: THREE.Mesh; hasParticles: boolean; edge: THREE.Mesh | null; normal: THREE.Vector3; spin: number; spinDir: number }
 interface ExoticMesh { obj: DeepObject; center: THREE.Vector3; R: number; mesh: THREE.Mesh }
 
 const SHAPES: Record<string, number> = { spiral: 0, barred: 1, elliptical: 2, lenticular: 3, irregular: 4, ring: 5 };
@@ -382,13 +461,25 @@ function diskBasis(o: DeepObject, galPlane?: { a: THREE.Vector3; b: THREE.Vector
   const g = { ...o.galaxy!, incl: inclOverride ?? o.galaxy!.incl };
   const L = new THREE.Vector3(...radecToVec(o.ra, o.dec));
   const n0 = new THREE.Vector3(0, 0, 1).sub(L.clone().multiplyScalar(L.z)).normalize();
-  const e0 = new THREE.Vector3().crossVectors(n0, L).normalize().negate();
+  // est sul cielo (angolo di posizione misurato da nord verso est, come nei cataloghi)
+  const e0 = new THREE.Vector3().crossVectors(n0, L).normalize();
   const pa = (g.pa * Math.PI) / 180, incl = (g.incl * Math.PI) / 180;
   const a = n0.clone().multiplyScalar(Math.cos(pa)).add(e0.clone().multiplyScalar(Math.sin(pa)));
   const m = new THREE.Vector3().crossVectors(L, a);
   const normal = L.clone().multiplyScalar(Math.cos(incl)).add(m.multiplyScalar(Math.sin(incl))).normalize();
   const b = new THREE.Vector3().crossVectors(normal, a).normalize();
   return { a, b };
+}
+
+/**
+ * Sistema di riferimento del disco di una galassia (centro, asse maggiore a, asse b nel disco, normale, raggio in pc),
+ * lo stesso del render fotografico: serve a mettere le stelle 3D esattamente sopra la mappa.
+ */
+export function galaxyFrame(o: DeepObject) {
+  const photo = galaxyPhotos[o.id];
+  const inclPhoto = photo?.kind === 'face' ? photo.incl ?? Math.min(74, (Math.acos(Math.max(0.28, Math.min(1, photo.q))) * 180) / Math.PI) : photo?.kind === 'edge' ? 87 : undefined;
+  const { a, b } = diskBasis(o, undefined, inclPhoto);
+  return { center: deepCenterPc(o), a, b, n: new THREE.Vector3().crossVectors(a, b).normalize(), R: o.radiusLy * LY_PC };
 }
 
 /** Posizione (pc) di un oggetto del catalogo profondo; la Via Lattea usa il centro galattico. */
@@ -413,8 +504,19 @@ export class DeepRenderer {
    * Andromeda si vedono anche da lontano. A 0 tutto torna in scala reale.
    */
   localBoost = 0;
+  /** Stelle risolte della galassia (senza modello 3D proprio) più vicina. */
+  private resolved = new THREE.Points(new THREE.BufferGeometry(), new THREE.ShaderMaterial({
+    vertexShader: resVert, fragmentShader: resFrag,
+    uniforms: { uObs: { value: new THREE.Vector3() }, uCenter: { value: new THREE.Vector3() }, uA: { value: new THREE.Vector3() }, uB: { value: new THREE.Vector3() }, uN: { value: new THREE.Vector3() }, uR: { value: 1 }, uPix: { value: 1000 }, uK: { value: 0 } },
+    blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true,
+  }));
+  private resolvedFor: GalaxyMesh | null = null;
 
   constructor(gc: [number, number, number], mwPlane: { a: THREE.Vector3; b: THREE.Vector3 }) {
+    this.resolved.frustumCulled = false;
+    this.resolved.renderOrder = 0.3;
+    this.resolved.visible = false;
+    this.group.add(this.resolved);
     const plane = new THREE.PlaneGeometry(1, 1, 24, 24);
     const quad = new THREE.PlaneGeometry(1, 1, 1, 1);
     let seed = 1;
@@ -424,7 +526,7 @@ export class DeepRenderer {
         const R = o.radiusLy * LY_PC;
         // foto reale: l'inclinazione è quella misurata sulla foto, così da Terra il render coincide con la foto
         const photo = o.id === 'milkyway' ? undefined : galaxyPhotos[o.id];
-        const inclPhoto = photo?.kind === 'face' ? Math.min(74, (Math.acos(Math.max(0.28, Math.min(1, photo.q))) * 180) / Math.PI) : photo?.kind === 'edge' ? 87 : undefined;
+        const inclPhoto = photo?.kind === 'face' ? photo.incl ?? Math.min(74, (Math.acos(Math.max(0.28, Math.min(1, photo.q))) * 180) / Math.PI) : photo?.kind === 'edge' ? 87 : undefined;
         const { a, b } = diskBasis(o, o.id === 'milkyway' ? mwPlane : undefined, inclPhoto);
         const g = o.galaxy;
         const tint = new THREE.Color(...(g.tint ?? [1, 1, 1]));
@@ -436,10 +538,10 @@ export class DeepRenderer {
             uObs: this.obs, uCenter: { value: center }, uA: { value: a }, uB: { value: b }, uR: { value: R },
             uShape: { value: SHAPES[g.shape] }, uArms: { value: g.arms ?? 2 }, uSeed: { value: seed++ * 3.7 },
             uK: { value: 0 }, uSpin: { value: 0 }, uTint: { value: tint },
-            uMap: { value: map ?? blankTexture }, uUseMap: { value: map ? 1 : 0 }, uMirror: { value: ownPhoto ? 1 : seed % 2 ? -1 : 1 },
+            uMap: { value: map ?? blankTexture }, uUseMap: { value: map ? 1 : 0 }, uMirror: { value: photo?.kind === 'face' ? -1 : ownPhoto ? 1 : seed % 2 ? -1 : 1 },
             uRot: { value: ownPhoto ? 0 : (seed * 2.399) % 6.283 }, uBright: { value: 1 }, uPhoto: { value: photo?.kind === 'face' ? 1 : 0 },
             // le galassie viste di taglio "vere" (profilo fotografato o catalogate di taglio) restano tali
-            uMinCos: { value: o.id === 'milkyway' || photo?.kind === 'edge' || (!photo && g.incl > 78) ? 0 : 0.5 },
+            uMinCos: { value: o.id === 'milkyway' || o.id === 'm31g' || photo?.kind === 'edge' || (!photo && g.incl > 78) ? 0 : 0.5 },
           },
           blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide,
         }));
@@ -471,7 +573,7 @@ export class DeepRenderer {
           edge.renderOrder = 0.22;
           this.group.add(edge);
         }
-        this.galaxies.push({ obj: o, center, R, coreR: (core.material as THREE.ShaderMaterial).uniforms.uR.value, disk, core, hasParticles: PARTICLE_GALAXIES.includes(o.id), edge, normal, spin: 0, spinDir: seed % 3 ? 1 : -1 });
+        this.galaxies.push({ a, b, close: o.id === 'm31g', obj: o, center, R, coreR: (core.material as THREE.ShaderMaterial).uniforms.uR.value, disk, core, hasParticles: PARTICLE_GALAXIES.includes(o.id), edge, normal, spin: 0, spinDir: seed % 3 ? 1 : -1 });
       } else if (o.type === 'gc' || o.type === 'oc') {
         // bagliore d'insieme dell'ammasso: si dissolve quando le singole stelle si risolvono
         const center = deepCenterPc(o);
@@ -513,10 +615,20 @@ export class DeepRenderer {
     this.lastTime = time;
     this.obs.value.copy(obsPc);
     this.time.value = time;
+    let bestRes = Infinity, resG: GalaxyMesh | null = null, resK = 0;
     for (const g of this.galaxies) {
       const d = this.tmp.copy(g.center).sub(obsPc).length();
       // da lontano il render "fotografico", da vicino le particelle
-      const far = g.hasParticles ? smooth(0.45 * g.R, 1.25 * g.R, d) : smooth(0.3 * g.R, 0.9 * g.R, d);
+      let far = g.hasParticles ? smooth(0.45 * g.R, 1.25 * g.R, d) : smooth(0.3 * g.R, 0.9 * g.R, d);
+      // Andromeda: la mappa (Hubble PHAT + DSS) resta anche da vicino, sotto le stelle 3D; si assottiglia solo
+      // quando si è quasi nel piano del disco, dove una superficie piatta diventerebbe una riga
+      let nearM = 0;
+      if (g.close) {
+        const h = Math.abs(this.tmp.copy(obsPc).sub(g.center).dot(g.normal));
+        nearM = smooth(2.2 * g.R, 0.6 * g.R, d);
+        far = 1 - smooth(1.2 * g.R, 0.7 * g.R, d) * (1 - smooth(0.008 * g.R, 0.05 * g.R, h));
+        this.tmp.copy(g.center).sub(obsPc);
+      }
       let px = (g.R / d) * pixPerRad;
       let grow = 1;
       if (this.localBoost > 0 && g.center.length() < 1.9e6) {
@@ -532,7 +644,11 @@ export class DeepRenderer {
       if (g.edge) (g.edge.material as THREE.ShaderMaterial).uniforms.uR.value = g.R * grow;
       const visible = smooth(1.5, 6, px);
       // nel filmato d'apertura le nane del Gruppo Locale sono un po' più visibili
-      const k = far * visible * dim * Math.max(g.obj.bright ?? 1, grow > 1 ? 0.6 * this.localBoost : 0);
+      // vicino a una galassia senza modello 3D: le sue stelle risolte prendono il posto del bagliore
+      const nearR = g.hasParticles ? 0 : smooth(6 * g.R, 1.6 * g.R, d);
+      if (nearR > 0 && d / g.R < bestRes) { bestRes = d / g.R; resG = g; resK = nearR; }
+      const k = far * visible * dim * Math.max(g.obj.bright ?? 1, grow > 1 ? 0.6 * this.localBoost : 0) * (1 - 0.15 * nearM) * (1 - 0.8 * nearR);
+      if (g.close && px > 260) { const u = (g.disk.material as THREE.ShaderMaterial).uniforms; u.uMap.value = wantHiRes(u.uMap.value); }
       // quanto è "di taglio": il disco piatto lascia il posto allo strato con spessore e polveri
       const cosv = Math.abs(this.tmp.normalize().dot(g.normal));
       const tilted = (g.disk.material as THREE.ShaderMaterial).uniforms.uMinCos.value > 0;
@@ -544,16 +660,29 @@ export class DeepRenderer {
       const edgePhoto = !!g.edge && (g.edge.material as THREE.ShaderMaterial).uniforms.uUseMap.value > 0.5;
       (g.disk.material as THREE.ShaderMaterial).uniforms.uK.value = k * 0.95 * (1 - (edgePhoto ? 1 : 0.75) * edgeK);
       // ogni galassia ruota lentamente quando la si guarda da vicino (come la Via Lattea)
-      if (g.obj.id !== 'milkyway') {
+      if (g.obj.id !== 'milkyway' && !g.close) {
         const near = smooth(7 * g.R, 1.6 * g.R, d);
         g.spin += dt * 0.035 * near * g.spinDir;
       }
       (g.disk.material as THREE.ShaderMaterial).uniforms.uSpin.value = g.obj.id === 'milkyway' ? -spin : g.spin;
       // le foto di profilo hanno già il loro nucleo: il bagliore aggiunto lo trasformerebbe in una "stella" bianca
-      (g.core.material as THREE.ShaderMaterial).uniforms.uK.value = k * 0.8 * (1 - (edgePhoto ? 0.97 : 0.45) * edgeK) * ((g.disk.material as THREE.ShaderMaterial).uniforms.uUseMap.value ? 0.35 : 1);
+      (g.core.material as THREE.ShaderMaterial).uniforms.uK.value = k * 0.8 * (1 - (edgePhoto ? 0.97 : 0.45) * edgeK) * ((g.disk.material as THREE.ShaderMaterial).uniforms.uUseMap.value ? 0.35 : 1) * (1 - nearM) * (1 - 0.95 * nearR);
       g.disk.visible = g.core.visible = k > 0.005;
-      if (g.hasParticles) this.particleFactor[g.obj.id] = 1 - 0.97 * far;
+      if (g.hasParticles) this.particleFactor[g.obj.id] = g.close ? 0.03 + 0.97 * nearM : 1 - 0.97 * far;
     }
+    const ru = (this.resolved.material as THREE.ShaderMaterial).uniforms;
+    if (resG !== this.resolvedFor) {
+      this.resolvedFor = resG;
+      if (resG) {
+        this.resolved.geometry.dispose();
+        this.resolved.geometry = resolvedStars(resG.obj.galaxy!.shape, resG.obj.id.length * 131 + resG.obj.id.charCodeAt(0), 7000);
+        ru.uCenter.value.copy(resG.center); ru.uA.value.copy(resG.a); ru.uB.value.copy(resG.b); ru.uN.value.copy(resG.normal); ru.uR.value = resG.R;
+      }
+    }
+    ru.uObs.value.copy(obsPc);
+    ru.uPix.value = pixPerRad;
+    ru.uK.value = resK * dim * Math.min(1.2, Math.max(0.5, resG?.obj.bright ?? 1)) * 0.45;
+    this.resolved.visible = !!resG && ru.uK.value > 0.003;
     for (const c of this.clusters) {
       const d = this.tmp.copy(c.center).sub(obsPc).length();
       const px = (c.R / d) * pixPerRad;

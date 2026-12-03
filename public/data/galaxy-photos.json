@@ -9,11 +9,12 @@
  },
  "m31g": {
   "kind": "face",
-  "q": 0.378,
-  "file": "Andromeda Galaxy (with h-alpha).jpg",
-  "license": "CC BY 2.0",
-  "credit": "Adam Evans",
-  "source": "https://commons.wikimedia.org/wiki/File:Andromeda_Galaxy_(with_h-alpha).jpg"
+  "q": 0.225,
+  "incl": 77,
+  "file": "Hubble PHAT mosaic (heic1502a) + DSS2 wide field (heic1502b), deprojected",
+  "license": "CC BY 4.0",
+  "credit": "NASA, ESA, J. Dalcanton, B.F. Williams, L.C. Johnson (University of Washington), the PHAT team, R. Gendler; Digitized Sky Survey 2 (Davide De Martin)",
+  "source": "https://esahubble.org/images/heic1502a/"
  },
  "m87g": {
   "kind": "face",

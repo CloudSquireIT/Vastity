@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { MESSIER_EXTRA, constellations, messier, radecToVec, stars } from '../data/catalog';
 import { deepObjects } from '../data/deep';
-import { DeepRenderer } from './deepRender';
+import { DeepRenderer, galaxyFrame } from './deepRender';
 import { quality } from '../core/quality';
 import { planetTexture } from '../core/textures';
 
@@ -495,7 +495,7 @@ function buildDiskGalaxy(p: Particles, dust: Particles, n: number, raDeg: number
   const r = rng(seed);
   const L = new THREE.Vector3(...radecToVec(raDeg, decDeg));
   const n0 = new THREE.Vector3(0, 0, 1).sub(L.clone().multiplyScalar(L.z)).normalize();
-  const e0 = new THREE.Vector3().crossVectors(n0, L).normalize().negate();
+  const e0 = new THREE.Vector3().crossVectors(n0, L).normalize();
   const a = n0.clone().multiplyScalar(Math.cos(pa)).add(e0.clone().multiplyScalar(Math.sin(pa)));
   const m = new THREE.Vector3().crossVectors(L, a);
   const normal = L.clone().multiplyScalar(Math.cos(incl)).add(m.multiplyScalar(Math.sin(incl))).normalize();
@@ -517,6 +517,65 @@ function buildDiskGalaxy(p: Particles, dust: Particles, n: number, raDeg: number
     const rad = radiusPc * (0.15 + r() * 0.7);
     const th = Math.log(rad / (radiusPc * 0.1) + 1) * 3.2 + Math.floor(r() * 2) * Math.PI - 0.15 + gauss(r) * 0.15;
     put(dust, rad, th, gauss(r) * radiusPc * 0.006, [0.35, 0.38, 0.5], radiusPc * 0.01);
+  }
+}
+
+/**
+ * Andromeda in 3D: le stelle si dispongono seguendo la mappa vista di fronte (Hubble PHAT + DSS), cioè bracci,
+ * anello, corsie di polvere e rigonfiamento veri; ognuna prende il colore del punto della mappa da cui nasce.
+ * Il rigonfiamento centrale ha spessore, il disco è sottile. Le polveri nascono dove la mappa è più scura del
+ * dintorno (le corsie). Le stelle sono piccole: da vicino si vede grana, non macchie.
+ */
+function buildM31(p: Particles, dust: Particles, n: number, nd: number, px: Uint8ClampedArray, W: number) {
+  const o = deepObjects().find((d) => d.id === 'm31g');
+  if (!o) return;
+  const f = galaxyFrame(o);
+  const HW = 1.12 * f.R;
+  const r = rng(31);
+  const N = W * W;
+  const lin = new Float32Array(N * 3), lum = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    for (let c = 0; c < 3; c++) lin[i * 3 + c] = Math.pow(px[i * 4 + c] / 255, 2.2);
+    lum[i] = lin[i * 3] * 0.3 + lin[i * 3 + 1] * 0.55 + lin[i * 3 + 2] * 0.15;
+  }
+  // luce media dei dintorni (box 9x9, due passate) per trovare le corsie di polvere
+  const blur = (src: Float32Array) => {
+    const tmp = new Float32Array(N), out = new Float32Array(N), R = 4;
+    for (let y = 0; y < W; y++) { let acc = 0; for (let x = -R; x < W + R; x++) { const xa = Math.min(W - 1, Math.max(0, x + R)), xr = Math.min(W - 1, Math.max(0, x - R - 1)); acc += src[y * W + xa] - (x - R - 1 >= -R ? src[y * W + xr] : 0); if (x >= 0 && x < W) tmp[y * W + x] = acc / (2 * R + 1); } }
+    for (let x = 0; x < W; x++) { let acc = 0; for (let y = -R; y < W + R; y++) { const ya = Math.min(W - 1, Math.max(0, y + R)), yr = Math.min(W - 1, Math.max(0, y - R - 1)); acc += tmp[ya * W + x] - (y - R - 1 >= -R ? tmp[yr * W + x] : 0); if (y >= 0 && y < W) out[y * W + x] = acc / (2 * R + 1); } }
+    return out;
+  };
+  const lb = blur(blur(lum));
+  const cdf = (w: (i: number) => number) => { const c = new Float64Array(N); let s = 0; for (let i = 0; i < N; i++) { s += Math.max(0, w(i)); c[i] = s; } return c; };
+  const pick = (c: Float64Array) => { const t = r() * c[N - 1]; let lo = 0, hi = N - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (c[m] < t) lo = m + 1; else hi = m; } return lo; };
+  const place = (q: Particles, i: number, zs: (rr: number) => number, col: number[], s: number) => {
+    const x = (((i % W) + r()) / W) * 2 - 1, y = ((Math.floor(i / W) + r()) / W) * 2 - 1;
+    const rr = Math.hypot(x, y) * HW;
+    // a destra della mappa c'è SO (−a), in basso SE (−b)
+    const u = -x * HW, v = -y * HW, z = gauss(r) * zs(rr);
+    q.pos.push(f.center.x + f.a.x * u + f.b.x * v + f.n.x * z, f.center.y + f.a.y * u + f.b.y * v + f.n.y * z, f.center.z + f.a.z * u + f.b.z * v + f.n.z * z);
+    q.col.push(col[0], col[1], col[2]); q.size.push(s); q.kind.push(1); q.seed.push(r()); q.gal.push(1);
+  };
+  const kpc = 1000;
+  // spessore: rigonfiamento quasi sferico al centro, disco sottile fuori
+  const zStar = (rr: number) => 0.09 * kpc + 0.6 * Math.min(rr, 2.5 * kpc) * Math.exp(-Math.pow(rr / (3 * kpc), 2));
+  const starCdf = cdf((i) => Math.pow(lum[i], 0.6));
+  for (let k = 0; k < n; k++) {
+    const i = pick(starCdf);
+    const L = Math.max(lum[i], 1e-6);
+    const glow = r() < 0.1;
+    // la luminosità per stella compensa il campionamento (più stelle dove c'è più luce, ma non tutte al centro)
+    const b = Math.pow(L, 0.4) * (glow ? 0.4 : 1) * (0.6 + 0.8 * r()) * 3.0;
+    // colori un po' più saturi della mappa: sommandosi, le stelle tenderebbero al bianco
+    const cr = lin[i * 3] / L, cg = lin[i * 3 + 1] / L, cb = lin[i * 3 + 2] / L;
+    const col = [Math.max(0, 1 + (cr - 1) * 1.5) * b, Math.max(0, 1 + (cg - 1) * 1.5) * b, Math.max(0, 1 + (cb - 1) * 1.5) * b];
+    place(p, i, zStar, col, glow ? 90 + r() * 110 : 18 + Math.pow(r(), 2) * 50);
+  }
+  const dustCdf = cdf((i) => { const d = 1 - lum[i] / Math.max(lb[i], 1e-6); return d > 0.06 ? d * Math.sqrt(lb[i]) : 0; });
+  for (let k = 0; k < nd; k++) {
+    const i = pick(dustCdf);
+    const kk = 0.5 + r() * 0.5;
+    place(dust, i, () => 0.05 * kpc, [0.55 * kk, 0.6 * kk, 0.75 * kk], 60 + r() * 90);
   }
 }
 
@@ -785,7 +844,6 @@ export class Background {
     const glow = P();
     const dust = P();
     buildMilkyWay(glow, dust, quality.galaxyParticles, quality.dustParticles);
-    buildDiskGalaxy(glow, dust, quality.tier === 'low' ? 9000 : 18000, 10.6847, 41.2687, 2537000 / 3.26156, 30000, (77 * Math.PI) / 180, (38 * Math.PI) / 180, 1.6, 7, 1);
     buildDiskGalaxy(glow, dust, quality.tier === 'low' ? 2500 : 5000, 23.4621, 30.6599, 2730000 / 3.26156, 9000, (55 * Math.PI) / 180, (23 * Math.PI) / 180, 1.2, 9, 2);
     buildBlob(glow, 3500, 80.894, -69.756, 163000 / 3.26156, 1600, 1.2, 11, 3);
     buildBlob(glow, 1800, 13.187, -72.829, 200000 / 3.26156, 1000, 1.1, 13, 4);
@@ -892,6 +950,32 @@ export class Background {
     this.deepObjects = new DeepRenderer(GALACTIC_CENTER_PC, mwPlane);
 
     this.group.add(this.intergalactic, this.deep, this.panorama, this.deepObjects.group, this.galaxy, this.dust, this.nebulae, this.lines, this.starPoints);
+    this.loadM31();
+  }
+
+  /** Stelle 3D di Andromeda, generate dalla sua mappa appena l'immagine è disponibile. */
+  private m31: THREE.Points[] = [];
+  private loadM31() {
+    if (typeof document === 'undefined') return;
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      const W = 512;
+      const cv = document.createElement('canvas'); cv.width = cv.height = W;
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return;
+      ctx.drawImage(img, 0, 0, W, W);
+      const px = ctx.getImageData(0, 0, W, W).data;
+      const t = quality.tier;
+      const n = t === 'low' ? 22000 : t === 'mid' ? 34000 : t === 'high' ? 50000 : 70000;
+      const glow = P(), dust = P();
+      buildM31(glow, dust, n, Math.round(n * 0.22), px, W);
+      const g = new THREE.Points(toGeometry(glow), this.galMat); g.frustumCulled = false; g.renderOrder = 0;
+      const d = new THREE.Points(toGeometry(dust), this.dustMat); d.frustumCulled = false; d.renderOrder = 0.5;
+      this.m31 = [g, d];
+      this.group.add(g, d);
+    };
+    img.src = 'textures/1k/gal_m31g.webp';
   }
 
   private drawStart: number | null = null;
@@ -961,6 +1045,7 @@ export class Background {
     this.dustMat.uniforms.uSpin.value = u.galSpin ?? 0;
     this.galaxy.visible = this.dust.visible = this.nebulae.visible = galVis > 0.001;
     if (this.lite) this.dust.visible = false;
+    if (this.m31.length) { this.m31[0].visible = this.galaxy.visible; this.m31[1].visible = this.dust.visible; }
     // render "fotografici" delle galassie e oggetti esotici; dissolvenza delle particelle
     this.deepObjects.update(u.obsPc, u.time, u.galaxyDim, u.galSpin ?? 0, u.pixPerRad);
     const pf = this.deepObjects.particleFactor;

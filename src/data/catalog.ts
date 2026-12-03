@@ -175,7 +175,7 @@ export let stars: StarCatalog;
 export let constellations: Constellation[] = [];
 export let messier: Messier[] = [];
 /** Foto reali delle galassie (texture gal_<id>): tipo, rapporto assiale misurato e crediti. */
-export interface GalaxyPhoto { kind: 'face' | 'edge'; q: number; file: string; license: string; credit: string; source: string }
+export interface GalaxyPhoto { kind: 'face' | 'edge'; q: number; incl?: number; file: string; license: string; credit: string; source: string }
 export let galaxyPhotos: Record<string, GalaxyPhoto> = {};
 
 /** Avanzamento del caricamento (0–1), per la schermata iniziale. */

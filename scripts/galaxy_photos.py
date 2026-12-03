@@ -305,7 +305,8 @@ def main():
     preview = []
     for g in gal:
         gid = g['id']
-        if gid == 'milkyway' or (only and gid not in only): continue
+        # Andromeda ha una mappa propria (Hubble PHAT + DSS): scripts/m31_texture/
+        if gid in ('milkyway', 'm31g') or (only and gid not in only): continue
         title = page_title(g, ngc)
         cands = ([OVERRIDE[gid]] if gid in OVERRIDE else []) + candidate_images(title)
         fname, info = None, None

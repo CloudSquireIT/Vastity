@@ -2,6 +2,17 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.8.7
+
+- Andromeda (M31) ricostruita dal mosaico Hubble PHAT (heic1502a) e dal campo largo DSS2 (heic1502b): mappa
+  vista di fronte con il bulbo, le bande di polvere e gli anelli di formazione stellare veri, senza M32 e M110
+  sovrapposte. Da vicino (per esempio entrando in M32) Andromeda non è più fatta di macchie: è un campo di
+  stelle in 3D campionate dalla mappa reale, con la polvere che le oscura, come la Via Lattea vista da dentro.
+- Galassie nane vicine (M32, M110 e le altre): da vicino si vedono le singole stelle e il nucleo non è più un «sole».
+- Orientamento delle galassie corretto: l'angolo di posizione era specchiato (est e ovest invertiti) e le foto
+  viste di fronte uscivano rovesciate.
+- Le etichette degli oggetti che riempiono lo schermo restano al centro invece di finire lontano, sotto.
+
 ## 0.8.6
 
 - Sombrero e galassie di profilo più belle: i colori della foto si convertono in luce lineare (prima uscivano
