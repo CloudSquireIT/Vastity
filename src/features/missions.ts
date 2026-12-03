@@ -1,4 +1,5 @@
 // Idea 5 — Caccia al tesoro celeste: missioni quotidiane, diario, badge e livelli.
+import { tzOpt } from './location';
 import { A, BODIES, eqjToHor, observer, v3 } from '../astro/astro';
 import { constellations, messier, radecToVec, starRaDec, stars } from '../data/catalog';
 import { rng } from '../render/background';
@@ -8,7 +9,7 @@ import { bus, save, state } from '../state';
 import { LOCALE, lang, tx } from '../i18n';
 
 function issHint(t: Date) {
-  const h = t.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+  const h = t.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', ...tzOpt() });
   return tx(`Passa alle ${h}: inquadrala mentre attraversa il cielo.`, `It passes at ${h}: frame it as it crosses the sky.`, `Elle passe à ${h} : cadrez-la pendant qu'elle traverse le ciel.`);
 }
 

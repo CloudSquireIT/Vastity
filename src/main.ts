@@ -1,4 +1,7 @@
 // Vastity — punto di ingresso: crea il renderer, le due viste (Cielo e Navicella) e l'interfaccia.
+import { tzOpt } from './features/location';
+import { initFold, sceneHeight, updateFold } from './core/fold';
+import { initPower, power } from './core/power';
 import * as THREE from 'three';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/space-grotesk';
@@ -145,6 +148,8 @@ async function main() {
     ar: () => sky.ar,
     gl: () => renderer.getContext() as WebGL2RenderingContext,
     landSky: () => sky.landIn(),
+    compassReady: () => state.gyro && sky.compassAbsolute,
+    alignCompass: (r) => sky.alignOn(r),
     setAR: async (on) => {
       if (on) {
         try {
@@ -152,6 +157,7 @@ async function main() {
           video.srcObject = arStream;
           await video.play().catch(() => {});
           sky.ar = true;
+          sky.arVideo = video;
           renderer.setClearColor(0x000000, 0);
           document.body.classList.add('ar');
           if (!state.gyro) await sky.setGyro(true);
@@ -168,6 +174,13 @@ async function main() {
     },
   };
   initPanels(api);
+  // bussola imprecisa (interferenze, magneti, custodie): si chiede la calibrazione a 8, al massimo ogni 5 minuti
+  let poorT = 0;
+  bus.on('compass-poor', () => {
+    if (Date.now() - poorT < 300e3) return;
+    poorT = Date.now();
+    toast(tx('Bussola imprecisa: muovi il telefono disegnando un 8 nell\'aria, lontano da magneti e metalli', 'Compass inaccurate: wave your phone in a figure 8, away from magnets and metal', 'Boussole imprécise : dessinez un 8 en l\'air avec le téléphone, loin des aimants et du métal'), 5000);
+  });
 
   // ------------------------------------------------------------------ HUD
   const placeLbl = h('button', { class: 'place-lbl', onclick: () => openWorlds() });
@@ -538,8 +551,8 @@ async function main() {
     const d = simDate();
     const tt = timePill.querySelector('.tp-t')!;
     const sameDay = new Date().toDateString() === d.toDateString();
-    tt.textContent = (sameDay ? '' : d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: Math.abs(d.getFullYear() - new Date().getFullYear()) > 0 ? 'numeric' : undefined }) + ' · ') +
-      d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }) +
+    tt.textContent = (sameDay ? '' : d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: Math.abs(d.getFullYear() - new Date().getFullYear()) > 0 ? 'numeric' : undefined, ...tzOpt() }) + ' · ') +
+      d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', ...tzOpt() }) +
       (state.live ? '' : state.timeRate === 0 ? ' · ' + tx('pausa', 'paused', 'pause') : state.timeRate === 1 ? '' : ` · ${rateLabel(state.timeRate)}`);
     timePill.classList.toggle('live', state.live);
     const paused = !state.live && state.timeRate === 0;
@@ -637,14 +650,33 @@ async function main() {
 
   // ------------------------------------------------------------------ resize & loop
   function resize() {
-    const w = window.innerWidth, hgt = window.innerHeight;
+    updateFold();
+    // pieghevole appoggiato a «tavolo»: la scena occupa solo la metà superiore, i comandi quella inferiore
+    const w = window.innerWidth, hgt = sceneHeight();
     renderer.setSize(w, hgt);
     sky.resize(w, hgt);
     ship.resize(w, hgt);
   }
   window.addEventListener('resize', resize);
+  initFold();
+  initPower();
+  bus.on('power', (lvl: number, before: number) => {
+    adaptive.setSaver(lvl);
+    applyAccessibility();
+    if (lvl > before) toast(lvl >= 2
+      ? tx('Il telefono è caldo: grafica alleggerita per farlo raffreddare', 'Your phone is warm: lighter graphics to let it cool down', 'Le téléphone chauffe : graphismes allégés pour le refroidir')
+      : tx('Risparmio energetico: grafica alleggerita', 'Low Power Mode: lighter graphics', 'Économie d\'énergie : graphismes allégés'));
+  });
+  bus.on('fold', () => resize());
   resize();
-  if (state.location.source === 'default' && state.settings.welcomeDone) locate(false);
+  // GPS: si rilegge a ogni avvio e quando si torna nell'app (anche se il permesso è stato dato dopo,
+  // dalle impostazioni del telefono); un luogo fisso scelto dall'utente non viene mai sovrascritto
+  const refreshGps = (ask: boolean) => { const s = state.location.source; if ((s === 'gps' || s === 'default') && state.settings.welcomeDone) locate(false, ask && s === 'default'); };
+  refreshGps(true);
+  let lastGps = Date.now();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - lastGps > 90e3) { lastGps = Date.now(); refreshGps(false); }
+  });
   readHash();
   sky.setView(180, 25, 75);
   if (location.hash) readHash();
@@ -672,6 +704,8 @@ async function main() {
   var zoomBadgeT = 0;
   var quietZoomUntil = 0;
   function frame(now: number) {
+    // risparmio energetico o telefono caldo: circa 30 fotogrammi al secondo
+    if (power.saver && now - last < 30) return;
     const raw = (now - last) / 1000;
     const dt = Math.min(0.1, raw);
     last = now;
@@ -712,8 +746,24 @@ async function main() {
       hudT = 0;
       if (state.mode === 'ship') updateShipHud();
       if (!state.live || Math.floor(now / 1000) % 15 === 0) updateHud();
+      // descrizione della vista per i lettori di schermo (ogni 3 s, solo se cambia)
+      a11yT += 0.2;
+      if (a11yT > 3 && state.mode === 'sky') {
+        a11yT = 0;
+        const d = sky.describe();
+        if (d !== renderer.domElement.getAttribute('aria-label')) renderer.domElement.setAttribute('aria-label', d);
+      }
     }
   }
+  let a11yT = 0;
+  renderer.domElement.setAttribute('role', 'img');
+  // annuncio dell'oggetto selezionato (lettori di schermo)
+  const srLive = h('div', { class: 'sr-only', 'aria-live': 'polite', role: 'status' });
+  document.body.append(srLive);
+  bus.on('select', (r: any) => {
+    if (!r) return;
+    try { srLive.textContent = tx('Selezionato: ', 'Selected: ', 'Sélectionné : ') + refName(r); } catch { /* */ }
+  });
   renderer.setAnimationLoop(frame);
   // si entra quando la Y è accesa (4 s in tutto, o di più se il dispositivo è lento); i menu restano nascosti
   loadReal = 1;
@@ -739,7 +789,7 @@ async function main() {
   function revealMissions() { document.body.classList.add('missions-ready'); }
   if (location.hash && state.settings.tutorialDone) revealMissions();
   if (!location.hash && !state.settings.welcomeDone) {
-    showWelcome({ root: app, locate: () => locate(false), motion: () => sky.requestMotion(), onStart: () => playOpening(afterOpening) });
+    showWelcome({ root: app, locate: () => locate(false, true), motion: () => sky.requestMotion(), onStart: () => playOpening(afterOpening) });
   } else if (!state.settings.prologueDone && !location.hash) playOpening(afterOpening);
   else if (!location.hash) afterOpening();
   setTimeout(() => loader?.remove(), 1300);
@@ -751,7 +801,7 @@ async function main() {
     const today = ev.filter((e) => e.quality > 0 && e.date.getTime() - Date.now() < 12 * 3600e3 && e.date.getTime() > Date.now());
     if (today.length && !sessionStorage.getItem('vastity.greeted')) {
       sessionStorage.setItem('vastity.greeted', '1');
-      { const hh = today[0].date.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }); toast(tx(`Stanotte: ${today[0].title} alle ${hh}`, `Tonight: ${today[0].title} at ${hh}`, `Cette nuit : ${today[0].title} à ${hh}`), 'alert'); }
+      { const hh = today[0].date.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', ...tzOpt() }); toast(tx(`Stanotte: ${today[0].title} alle ${hh}`, `Tonight: ${today[0].title} at ${hh}`, `Cette nuit : ${today[0].title} à ${hh}`), 'alert'); }
     }
   });
 

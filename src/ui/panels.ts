@@ -1,3 +1,7 @@
+import { tzOpt } from '../features/location';
+import { freshnessLine } from '../features/freshness';
+import { power } from '../core/power';
+import { coordinatesSection, locate, locationSection, useplace } from './locationUI';
 import { APP_VERSION, openFeedback } from './feedback';
 import { AppIcon, LiveActivitySpec, native } from '../core/native';
 import { openTours } from '../features/tours';
@@ -14,7 +18,7 @@ import { computeTonight } from '../features/tonight';
 import { achievements, activeMissions, ensureDailyMissions, isLogged, logObservation, progress, rankOf, removeJournalEntry, setJournalText, unlogObservation, visitPlace } from '../features/missions';
 import { ALERT_TYPES, SkyEvent, computeEvents, downloadICS, fmtDay, notificationsEnabled, requestNotifications, scheduleNotifications } from '../features/alerts';
 import { PLACES, SkyFrame } from '../astro/astro';
-import { bus, saveSettings, setLocation, setTime, state } from '../state';
+import { bus, saveSettings, setTime, state } from '../state';
 import { azName } from '../features/iss';
 import { LANGS, LOCALE, lang, num, setLang, tx } from '../i18n';
 import { objectThumb } from './thumb';
@@ -35,6 +39,10 @@ export interface AppApi {
   ar(): boolean;
   gl(): WebGL2RenderingContext;
   landSky(): void;
+  /** true se la vista segue il telefono ed è agganciata al nord (si può allineare su un astro). */
+  compassReady(): boolean;
+  /** Allinea la bussola sull'astro centrato; restituisce la correzione applicata (gradi). */
+  alignCompass(ref: ObjRef): number | null;
 }
 
 let api: AppApi;
@@ -121,6 +129,10 @@ export function showInfo(ref: ObjRef) {
   actions.append(logBtn);
   // le azioni subito sotto il titolo: visibili anche con la scheda a metà altezza
   body.append(actions);
+  if (state.mode === 'sky' && state.gyro && api.compassReady()) {
+    body.append(h('button', { class: 'link small align-link', onclick: () => { closeSheet(); startAlign(ref, d.title); } },
+      icon('compass'), tx(`Allinea la bussola su ${d.title}`, `Align the compass on ${d.title}`, `Aligner la boussole sur ${d.title}`)));
+  }
   if (d.desc) body.append(h('p', { class: 'info-desc' }, d.desc));
   const st = story(storyKey(ref));
   if (st) body.append(h('div', { class: 'story' }, h('div', { class: 'story-k' }, tx('La storia', 'The story', 'L\'histoire')), h('p', {}, st)));
@@ -285,7 +297,9 @@ export async function openTonight() {
     }
     const moon = h('p', { class: 'muted small' }, `${tx('Luna', 'Moon', 'Lune')}: ${t.moon.phase} (${Math.round(t.moon.illum * 100)}%)${t.moon.rise ? ` · ${tx('sorge', 'rises', 'lever')} ${fmtTime(t.moon.rise)}` : ''}${t.moon.set ? ` · ${tx('tramonta', 'sets', 'coucher')} ${fmtTime(t.moon.set)}` : ''}`);
     const go = h('button', { class: 'btn primary block', onclick: () => { closeSheet(); setTime(t.best.getTime()); bus.emit('time-ui'); } }, icon('clock'), tx(`Mostrami il cielo delle ${fmtTime(t.best)}`, `Show me the sky at ${fmtTime(t.best)}`, `Montrez-moi le ciel à ${fmtTime(t.best)}`));
-    body.replaceChildren(head, h('div', { class: 'chart' }, bars, axis, tip), factors, h('h3', {}, tx('Cosa guardare', 'What to look at', 'Quoi observer')), sugg, moon, go);
+    const fr = freshnessLine();
+    body.replaceChildren(head, h('div', { class: 'chart' }, bars, axis, tip), factors, h('h3', {}, tx('Cosa guardare', 'What to look at', 'Quoi observer')), sugg, moon, go,
+      h('p', { class: 'fresh small' + (fr.stale ? ' stale' : '') }, fr.text));
     // da non perdere questo mese: i migliori eventi dei prossimi 30 giorni
     refreshAlerts().then((ev) => {
       const top = ev.filter((e) => e.quality >= 2 && e.type !== 'iss').slice(0, 4);
@@ -451,6 +465,28 @@ export function openWorlds() {
     'Les étoiles sont à leur vraie position en 3D : depuis les exoplanètes, les constellations se déforment et le Soleil devient une étoile parmi d\'autres.')), grid), { wide: true });
 }
 
+/** Allineamento della bussola: l'utente inquadra l'astro vero nel cerchio al centro e conferma. */
+function startAlign(ref: ObjRef, name: string) {
+  document.querySelector('.align-ui')?.remove();
+  const done = () => { ui.remove(); document.body.classList.remove('aligning'); };
+  const ui = h('div', { class: 'align-ui', role: 'dialog', 'aria-label': tx('Allinea la bussola', 'Align the compass', 'Aligner la boussole') },
+    h('div', { class: 'align-ring' }),
+    h('div', { class: 'align-card' },
+      h('p', {}, tx(`Punta il telefono verso ${name} nel cielo vero e mettilo al centro del cerchio.`, `Point your phone at the real ${name} and put it in the centre of the circle.`, `Pointez le téléphone vers ${name} dans le vrai ciel et placez-le au centre du cercle.`)),
+      h('div', { class: 'actions' },
+        h('button', { class: 'btn ghost', onclick: done }, tx('Annulla', 'Cancel', 'Annuler')),
+        h('button', { class: 'btn primary', onclick: () => {
+          const dlt = api.alignCompass(ref);
+          done();
+          if (dlt != null && isNaN(dlt)) { toast(tx(`Differenza troppo grande: sicuro di aver inquadrato ${name}? Riprova.`, `Difference too large: are you sure that was ${name}? Try again.`, `Écart trop grand : était-ce bien ${name} ? Réessayez.`), 4500); return; }
+          if (dlt == null) { toast(tx('Allineamento non riuscito: riprova con la bussola attiva', 'Alignment failed: try again with the compass on', 'Échec de l\'alignement : réessayez avec la boussole active')); return; }
+          feel.toggle(true);
+          toast(tx(`Bussola allineata (correzione ${num(dlt, 1)}°)`, `Compass aligned (corrected by ${num(dlt, 1)}°)`, `Boussole alignée (correction ${num(dlt, 1)}°)`));
+        } }, icon('check'), tx('Allinea', 'Align', 'Aligner')))));
+  document.body.classList.add('aligning');
+  document.body.append(ui);
+}
+
 // ---------------------------------------------------------------------------
 // Impostazioni
 // ---------------------------------------------------------------------------
@@ -479,22 +515,17 @@ function iconPicker() {
 export function openSettings() {
   const st = state.settings;
   const set = (k: keyof typeof st) => (v: boolean) => { (st as any)[k] = v; saveSettings(); };
-  const loc = state.location;
-  const lat = h('input', { type: 'number', step: '0.0001', value: loc.lat.toFixed(4), class: 'num' }) as HTMLInputElement;
-  const lon = h('input', { type: 'number', step: '0.0001', value: loc.lon.toFixed(4), class: 'num' }) as HTMLInputElement;
-  const name = h('input', { type: 'text', value: loc.name, class: 'txt' }) as HTMLInputElement;
   const bortle = h('input', { type: 'range', min: '1', max: '9', step: '1', value: String(st.bortle) }) as HTMLInputElement;
   const bortleLbl = h('span', { class: 'muted small' }, bortleName(st.bortle));
-  bortle.addEventListener('input', () => { st.bortle = +bortle.value; bortleLbl.textContent = bortleName(st.bortle); saveSettings(); });
+  bortle.addEventListener('input', () => { st.bortle = +bortle.value; st.bortleManual = true; bortleLbl.textContent = bortleName(st.bortle); saveSettings(); });
   const langs = h('div', { class: 'chips' }, ...LANGS.map((l) => h('button', { class: 'chip' + (l.id === lang ? ' on' : ''), lang: l.id, onclick: () => { if (l.id !== lang) setLang(l.id); } }, l.name)));
   const body = h('div', { class: 'settings' },
     h('h3', {}, tx('Lingua', 'Language', 'Langue')),
     langs,
     h('h3', {}, tx('Posizione', 'Location', 'Position')),
-    h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => locate(true) }, icon('place'), tx('Usa il GPS', 'Use GPS', 'Utiliser le GPS'))),
-    h('div', { class: 'grid2' }, h('label', {}, tx('Latitudine', 'Latitude', 'Latitude'), lat), h('label', {}, tx('Longitudine', 'Longitude', 'Longitude'), lon)),
-    h('label', { class: 'full' }, tx('Nome del luogo', 'Place name', 'Nom du lieu'), name),
-    h('button', { class: 'btn ghost', onclick: () => { setLocation({ lat: +lat.value, lon: +lon.value, height: 0, name: name.value || tx('Personalizzata', 'Custom', 'Personnalisée'), source: 'manual' }); toast(tx('Posizione aggiornata', 'Location updated', 'Position mise à jour')); } }, tx('Salva posizione', 'Save location', 'Enregistrer la position')),
+    locationSection(),
+    toggle(tx('Posizione precisa (GPS)', 'Precise location (GPS)', 'Position précise (GPS)'), st.preciseLocation !== false, (v) => { st.preciseLocation = v; saveSettings(); if (state.location.source === 'gps') locate(false, false); }),
+    coordinatesSection(),
     h('h3', {}, tx('Cielo', 'Sky', 'Ciel')),
     toggle(tx('Costellazioni e orbite', 'Constellations and orbits', 'Constellations et orbites'), st.constellations, set('constellations')),
     toggle(tx('Nomi', 'Labels', 'Noms'), st.labels, set('labels')),
@@ -509,12 +540,19 @@ export function openSettings() {
     toggle(tx('Atmosfera e luce del giorno', 'Atmosphere and daylight', 'Atmosphère et lumière du jour'), st.atmosphere, set('atmosphere')),
     toggle(tx('Cielo realistico per la mia zona', 'Realistic sky for my area', 'Ciel réaliste pour ma zone'), st.realisticSky, set('realisticSky')),
     h('label', { class: 'full' }, h('span', {}, tx('Inquinamento luminoso (scala di Bortle) ', 'Light pollution (Bortle scale) ', 'Pollution lumineuse (échelle de Bortle) ')), bortleLbl, bortle),
+    st.bortleManual
+      ? h('button', { class: 'link small', onclick: () => { st.bortleManual = false; saveSettings(); toast(tx('Il cielo verrà stimato dal luogo', 'The sky will be estimated from your location', 'Le ciel sera estimé depuis le lieu')); const l = state.location; if (l.source !== 'default') useplace({ ...l } as any); openSettings(); } }, tx('Stima automatica dal luogo', 'Estimate from my location', 'Estimer depuis le lieu'))
+      : h('p', { class: 'muted small' }, tx('Stimato dal luogo (puoi correggerlo).', 'Estimated from your location (you can adjust it).', 'Estimé depuis le lieu (modifiable).')),
     h('h3', {}, tx('Grafica', 'Graphics', 'Graphismes')), qualityControl(),
     h('h3', {}, tx('Immersione', 'Immersion', 'Immersion')),
     toggle(tx('Modalità notte (rossa, protegge la vista al buio)', 'Night mode (red, protects your dark vision)', 'Mode nuit (rouge, préserve la vision nocturne)'), st.nightMode, set('nightMode')),
     toggle(tx('Relatività realistica (le stelle si comprimono davanti a te vicino alla velocità della luce)', 'Realistic relativity (stars bunch up ahead of you near light speed)', 'Relativité réaliste (les étoiles se resserrent devant vous près de la vitesse de la lumière)'), st.realRelativity, set('realRelativity')),
     toggle(tx('Eclittica (il percorso del Sole e dei pianeti)', 'Ecliptic (the path of the Sun and planets)', 'Écliptique (le chemin du Soleil et des planètes)'), st.ecliptic !== false, (v) => { st.ecliptic = v; saveSettings(); }),
     toggle(tx('Realtà aumentata con la fotocamera', 'Augmented reality with the camera', 'Réalité augmentée avec la caméra'), api.ar(), async (v) => { const ok = await api.setAR(v); if (!ok && v) toast(tx('Fotocamera non disponibile', 'Camera unavailable', 'Caméra indisponible')); }),
+    st.compassTrim ? h('div', { class: 'compass-trim' },
+      h('span', { class: 'muted small' }, tx(`Correzione della bussola: ${num(st.compassTrim, 1)}°`, `Compass correction: ${num(st.compassTrim, 1)}°`, `Correction de la boussole : ${num(st.compassTrim, 1)}°`)),
+      h('button', { class: 'link small', onclick: () => { st.compassTrim = 0; saveSettings(); toast(tx('Correzione azzerata', 'Correction reset', 'Correction réinitialisée')); openSettings(); } }, tx('Azzera', 'Reset', 'Réinitialiser'))) : null,
+    h('p', { class: 'muted small' }, tx('Il cielo si orienta sul nord geografico. Se le stelle risultano spostate, apri una stella o la Luna con «Punta il telefono» attivo e usa «Allinea la bussola».', 'The sky is aligned to true north. If stars look shifted, open a star or the Moon with phone-pointing on and use “Align the compass”.', 'Le ciel est orienté sur le nord géographique. Si les étoiles semblent décalées, ouvrez une étoile ou la Lune avec le pointage actif et utilisez « Aligner la boussole ».')),
     h('div', { class: 'actions' },
       h('button', { class: 'btn', onclick: () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); } }, icon('fullscreen'), tx('Schermo intero', 'Full screen', 'Plein écran')),
       h('button', { class: 'btn', onclick: () => api.share() }, icon('share'), tx('Condividi questa vista', 'Share this view', 'Partager cette vue')),
@@ -575,7 +613,7 @@ export function openJournal() {
     for (const e of list) {
       const d = new Date(e.t);
       const k = d.toDateString();
-      if (k !== day) { day = k; body.append(h('h3', { class: 'sec' }, d.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))); }
+      if (k !== day) { day = k; body.append(h('h3', { class: 'sec' }, d.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', ...tzOpt() }))); }
       const note = e.note === 'mission' || e.note === 'Missione completata' ? tx('Missione completata', 'Mission complete', 'Mission accomplie')
         : e.note === 'visit' ? tx('Visitato con la navicella', 'Visited by spaceship', 'Visité en vaisseau') : e.note;
       const from = e.place === 'ship' ? (e.dist ? `${e.dist} ${tx('dalla Terra', 'from Earth', 'de la Terre')}` : '')
@@ -604,19 +642,28 @@ export function openJournal() {
   openSheet('journal', tx('Diario delle osservazioni', 'Observation log', 'Journal d\'observation'), body, { wide: true });
 }
 
-/** Dimensione del testo dell'interfaccia (90–130%). */
+/** Dimensione del testo di sistema riportata all'intervallo dell'interfaccia (90–140%). */
+const systemTextScale = () => (power.fontScale ? Math.max(0.9, Math.min(1.4, 1 + (power.fontScale - 1) * 0.6)) : 1);
+const effectiveTextScale = () => state.settings.textScale ?? systemTextScale();
+
+/** Dimensione del testo dell'interfaccia (90–140%): segue il telefono finché non la si cambia a mano. */
 function textSizeControl() {
-  const v = state.settings.textScale ?? 1;
+  const v = effectiveTextScale();
+  const follow = state.settings.textScale == null;
   const lbl = h('b', {}, `${Math.round(v * 100)}%`);
-  const r = h('input', { type: 'range', min: '0.9', max: '1.3', step: '0.05', value: String(v), class: 'range', 'aria-label': tx('Dimensione del testo', 'Text size', 'Taille du texte') }) as HTMLInputElement;
+  const r = h('input', { type: 'range', min: '0.9', max: '1.4', step: '0.05', value: String(v), class: 'range', 'aria-label': tx('Dimensione del testo', 'Text size', 'Taille du texte') }) as HTMLInputElement;
   r.addEventListener('input', () => { state.settings.textScale = +r.value; lbl.textContent = `${Math.round(+r.value * 100)}%`; applyAccessibility(); });
-  r.addEventListener('change', () => saveSettings());
-  return h('label', { class: 'full' }, h('span', {}, tx('Dimensione del testo: ', 'Text size: ', 'Taille du texte : '), lbl), r);
+  r.addEventListener('change', () => { saveSettings(); openSettings(); });
+  return h('div', { class: 'full' },
+    h('label', { class: 'full' }, h('span', {}, tx('Dimensione del testo: ', 'Text size: ', 'Taille du texte : '), lbl), r),
+    follow
+      ? h('p', { class: 'muted small' }, tx('Segue la dimensione del testo impostata nel telefono.', 'Follows the text size set on your phone.', 'Suit la taille du texte réglée sur le téléphone.'))
+      : h('button', { class: 'link small', onclick: () => { delete state.settings.textScale; saveSettings(); applyAccessibility(); openSettings(); } }, tx('Usa la dimensione del telefono', 'Use my phone\'s text size', 'Utiliser la taille du téléphone')));
 }
 
 /** Applica le preferenze di accessibilità all'interfaccia. */
 export function applyAccessibility() {
-  document.documentElement.style.setProperty('--ts', String(state.settings.textScale ?? 1));
+  document.documentElement.style.setProperty('--ts', String(effectiveTextScale()));
   document.body.classList.toggle('reduce-motion', reducedMotion());
 }
 
@@ -696,14 +743,7 @@ function bortleName(b: number) {
   return `${b} · ${tx(it[b - 1], en[b - 1], fr[b - 1])}`;
 }
 
-export async function locate(verbose = false) {
-  const p = await native.position();
-  if (p) {
-    setLocation({ lat: p.lat, lon: p.lon, height: p.alt, name: tx('La tua posizione', 'Your location', 'Votre position'), source: 'gps' });
-    if (verbose) { toast(tx('Posizione aggiornata', 'Location updated', 'Position mise à jour')); if (sheetOpen('settings')) openSettings(); }
-  } else if (verbose) toast(tx('Non riesco a ottenere la posizione: controlla il permesso nelle impostazioni del telefono', 'Couldn\'t get your location: check the permission in your phone settings', 'Impossible d\'obtenir votre position : vérifiez l\'autorisation dans les réglages du téléphone'));
-  return !!p;
-}
+export { locate };
 
 // ---------------------------------------------------------------------------
 // Macchina del tempo

@@ -18,6 +18,14 @@ export class LabelLayer<R = unknown> {
       const ref = this.refs[i];
       if (ref !== undefined && this.onPick) { e.stopPropagation(); this.onPick(ref); }
     });
+    // da tastiera e con i lettori di schermo le etichette toccabili sono pulsanti
+    this.el.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const t = (e.target as HTMLElement).closest('.label.tap') as HTMLDivElement | null;
+      if (!t) return;
+      e.preventDefault();
+      t.click();
+    });
   }
 
   begin() {
@@ -48,7 +56,11 @@ export class LabelLayer<R = unknown> {
     this.used++;
     if (d.textContent !== text) d.textContent = text;
     const c = 'label ' + cls + (ref !== undefined ? ' tap' : '') + (under ? ' under' : '');
-    if (d.className !== c) d.className = c;
+    if (d.className !== c) {
+      d.className = c;
+      if (ref !== undefined) { d.setAttribute('role', 'button'); d.tabIndex = 0; }
+      else { d.removeAttribute('role'); d.removeAttribute('tabindex'); }
+    }
     d.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)` + (under ? ' translateX(-50%)' : '');
     if (d.style.display) d.style.display = '';
     return true;
@@ -62,4 +74,11 @@ export class LabelLayer<R = unknown> {
   }
 
   clear() { this.begin(); this.end(); }
+
+  /** Nomi degli oggetti toccabili ora visibili (per descrivere la vista ai lettori di schermo). */
+  visibleNames(max = 8): string[] {
+    const out: string[] = [];
+    for (let i = 0; i < this.used && out.length < max; i++) if (this.refs[i] !== undefined) out.push(this.pool[i].textContent || '');
+    return out.filter(Boolean);
+  }
 }

@@ -29,6 +29,15 @@ export const AppIcon = registerPlugin<AppIconPlugin>('AppIcon');
 const LiveActivity = registerPlugin<LiveActivityPlugin>('LiveActivity');
 let liveAvail: Promise<boolean> | null = null;
 export const GlassDock = registerPlugin<GlassDockPlugin>('GlassDock');
+/** Orientamento del telefono da Core Motion (iOS), riferito al nord geografico. Ogni campione dà
+ *  gli assi est, nord e alto espressi nel sistema del telefono; cal: 0 scarsa … 2 alta. */
+export interface MotionSample { e: number[]; n: number[]; u: number[]; cal: number }
+interface MotionPlugin {
+  start(): Promise<{ ok: boolean }>;
+  stop(): Promise<void>;
+  addListener(ev: 'motion', cb: (d: MotionSample) => void): Promise<{ remove: () => void }>;
+}
+export const Motion = registerPlugin<MotionPlugin>('Motion');
 
 export interface NativeNotification { id: number; title: string; body: string; at: Date }
 
@@ -55,20 +64,42 @@ export const native = {
       return true;
     } catch { return false; }
   },
-  /** Posizione dal GPS. Nell'app nativa usa il permesso di sistema (col nome «Vastity», non «localhost»). */
-  async position(): Promise<{ lat: number; lon: number; alt: number } | null> {
+  /** Posizione dal GPS. Nell'app nativa usa il permesso di sistema (col nome «Vastity», non «localhost»).
+   *  `precise`: GPS vero (pochi metri) invece della posizione approssimativa; `ask`: può mostrare la
+   *  richiesta di permesso (solo da un gesto dell'utente o al primo avvio). */
+  async position(o: { precise?: boolean; ask?: boolean } = {}): Promise<{ lat: number; lon: number; alt: number; acc: number } | null> {
+    const precise = o.precise !== false;
+    const opts = { enableHighAccuracy: precise, timeout: precise ? 20000 : 12000, maximumAge: precise ? 30000 : 300000 };
     try {
       if (isNative) {
-        const p = await Geolocation.requestPermissions({ permissions: ['coarseLocation'] });
-        if (p.location !== 'granted' && p.coarseLocation !== 'granted') return null;
-        const c = (await Geolocation.getCurrentPosition({ enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 })).coords;
-        return { lat: c.latitude, lon: c.longitude, alt: c.altitude ?? 0 };
+        let p = await Geolocation.checkPermissions();
+        if (p.location !== 'granted' && p.coarseLocation !== 'granted') {
+          if (o.ask === false) return null;
+          p = await Geolocation.requestPermissions({ permissions: [precise ? 'location' : 'coarseLocation'] });
+          if (p.location !== 'granted' && p.coarseLocation !== 'granted') return null;
+        }
+        const c = (await Geolocation.getCurrentPosition(opts)).coords;
+        return { lat: c.latitude, lon: c.longitude, alt: c.altitude ?? 0, acc: c.accuracy ?? 0 };
       }
       if (!navigator.geolocation) return null;
+      if (o.ask === false && navigator.permissions) {
+        try { if ((await navigator.permissions.query({ name: 'geolocation' as PermissionName })).state !== 'granted') return null; } catch { /* */ }
+      }
       return await new Promise((res) => navigator.geolocation.getCurrentPosition(
-        (q) => res({ lat: q.coords.latitude, lon: q.coords.longitude, alt: q.coords.altitude ?? 0 }), () => res(null),
-        { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 }));
+        (q) => res({ lat: q.coords.latitude, lon: q.coords.longitude, alt: q.coords.altitude ?? 0, acc: q.coords.accuracy ?? 0 }), () => res(null), opts));
     } catch { return null; }
+  },
+  /** Stato del permesso di posizione, senza chiederlo. */
+  async locationPermission(): Promise<'granted' | 'denied' | 'prompt'> {
+    try {
+      if (isNative) {
+        const p = await Geolocation.checkPermissions();
+        return p.location === 'granted' || p.coarseLocation === 'granted' ? 'granted' : p.location === 'denied' ? 'denied' : 'prompt';
+      }
+      if (!navigator.permissions) return 'prompt';
+      const s = (await navigator.permissions.query({ name: 'geolocation' as PermissionName })).state;
+      return s === 'granted' ? 'granted' : s === 'denied' ? 'denied' : 'prompt';
+    } catch { return 'prompt'; }
   },
   /** Permesso per le notifiche (promemoria di eclissi e passaggi della ISS). */
   async notificationsPermission(): Promise<boolean> {

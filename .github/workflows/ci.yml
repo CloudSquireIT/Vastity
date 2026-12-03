@@ -1,0 +1,71 @@
+# Controlli a ogni push: tipi e build, precisione astronomica contro NASA/JPL Horizons,
+# controllo multi-dispositivo (errori JavaScript/WebGL e screenshot) e, solo quando cambia
+# il progetto iOS, una compilazione per il simulatore.
+name: CI
+
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Tipi e build
+        run: npm run build
+      - name: Browser per i test
+        run: npm i --no-save playwright && npx playwright install --with-deps chromium
+      - name: Precisione astronomica (Sole, Luna e pianeti contro JPL Horizons)
+        run: |
+          npx vite --port 5173 --host 127.0.0.1 > vite.log 2>&1 &
+          npx wait-on -t 60000 http://127.0.0.1:5173/ || sleep 15
+          node tests/accuracy.cjs http://127.0.0.1:5173/?q=low
+      - name: Controllo multi-dispositivo
+        run: |
+          npx vite preview --port 4173 --host 127.0.0.1 > preview.log 2>&1 &
+          npx wait-on -t 60000 http://127.0.0.1:4173/ || sleep 10
+          PROFILES=iphone-13,pixel-7,ipad-pro-11,desktop-1280 node tests/device-check.mjs http://127.0.0.1:4173/ test-results/devices
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: screenshots, path: test-results/, if-no-files-found: ignore }
+
+  ios-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      ios: ${{ steps.f.outputs.ios }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - id: f
+        run: |
+          if git diff --name-only HEAD~1 HEAD 2>/dev/null | grep -qE '^(ios/|src/core/native.ts|package.json)'; then echo "ios=true" >> $GITHUB_OUTPUT; else echo "ios=false" >> $GITHUB_OUTPUT; fi
+
+  ios:
+    needs: ios-changes
+    if: needs.ios-changes.outputs.ios == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: VASTITY_NATIVE=1 npm run build && npx cap sync ios
+      - name: Compila per il simulatore (app, Live Activity e widget)
+        run: |
+          set -o pipefail
+          cd ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath simbuild \
+            CODE_SIGNING_ALLOWED=NO build | grep -E "error:|warning: .*Swift|BUILD (SUCCEEDED|FAILED)" | tail -60

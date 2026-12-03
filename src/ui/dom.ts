@@ -1,6 +1,7 @@
 // Piccole utilità DOM: creazione elementi, pannelli a scomparsa, notifiche "toast".
 import { IconName, icons } from './icons';
 import { bus } from '../state';
+import { tzOpt } from '../features/location';
 import { feel } from '../core/feel';
 import { LOCALE, tx } from '../i18n';
 
@@ -173,5 +174,5 @@ export function toast(msg: string, kind: string | number = '', ms = 4200) {
   setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 400); }, ms);
 }
 
-export const fmtTime = (d: Date) => d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
-export const fmtDate = (d: Date) => d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
+export const fmtTime = (d: Date) => d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', ...tzOpt() });
+export const fmtDate = (d: Date) => d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric', ...tzOpt() });

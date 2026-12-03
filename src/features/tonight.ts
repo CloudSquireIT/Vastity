@@ -1,5 +1,6 @@
 // Idea 1 — "Stasera vale la pena?": un punteggio della serata che unisce meteo reale,
 // Luna, buio e inquinamento luminoso, e suggerisce cosa guardare e quando.
+import { tzOpt } from './location';
 import { A, BODIES, eqjToHor, moonPhaseName, nightWindow, observer, sunAltitude, v3 } from '../astro/astro';
 import { MESSIER_EXTRA, constellations, messier, messierName, radecToVec } from '../data/catalog';
 import { ObjRef } from './objects';
@@ -156,7 +157,7 @@ export async function computeTonight(now = new Date()): Promise<Tonight> {
     { name: tx('Umidità', 'Humidity', 'Humidité'), value: w ? `${Math.round(w.humidity)}%` : NA(), ok: w ? w.humidity < 85 : true },
     { name: tx('Inquinamento luminoso', 'Light pollution', 'Pollution lumineuse'), value: `Bortle ${state.settings.bortle}`, ok: state.settings.bortle <= 4 },
   ];
-  const fmtT = (d: Date) => d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+  const fmtT = (d: Date) => d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', ...tzOpt() });
   let summary: string;
   if (score < 22) summary = w && effectiveCloud(w) > 70 ? tx('Il cielo sarà coperto per gran parte della notte.', 'The sky will be overcast for most of the night.', 'Le ciel sera couvert une grande partie de la nuit.') : tx('Condizioni difficili: prova un\'altra sera.', 'Tough conditions: try another night.', 'Conditions difficiles : essayez un autre soir.');
   else summary = tx(`Il momento migliore è intorno alle ${fmtT(best)}`, `The best time is around ${fmtT(best)}`, `Le meilleur moment est vers ${fmtT(best)}`) + (moon.illum > 0.6 && bestH.moonUp ? tx(', ma la Luna illuminerà il cielo', ', but the Moon will brighten the sky', ', mais la Lune éclairera le ciel') : '') + '.';

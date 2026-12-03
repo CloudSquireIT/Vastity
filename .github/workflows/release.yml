@@ -89,6 +89,7 @@ jobs:
       - run: VASTITY_NATIVE=1 npm run build && npx cap sync ios
       - name: Compila per iPhone (senza firma) e crea il .ipa
         run: |
+          set -o pipefail
           cd ios/App
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
@@ -98,6 +99,7 @@ jobs:
           zip -qry "$GITHUB_WORKSPACE/vastity-$VER-unsigned.ipa" Payload
       - name: Compila per il simulatore iOS (verifica)
         run: |
+          set -o pipefail
           cd ios/App
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath simbuild \
@@ -106,8 +108,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: ios, path: 'vastity-*' }
 
+  # la release non aspetta più iOS: se manca un runner macOS, web e Android escono comunque;
+  # i file iOS si aggiungono alla stessa release appena la compilazione per iPhone finisce
   release:
-    needs: [web, android, ios]
+    needs: [web, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -134,4 +138,15 @@ jobs:
           files: |
             artifacts/web/*
             artifacts/android/*
-            artifacts/ios/*
+
+  ios-attach:
+    needs: [ios, release]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: package.json, sparse-checkout-cone-mode: false }
+      - uses: actions/download-artifact@v4
+        with: { name: ios, path: artifacts/ios }
+      - run: echo "TAG=${VER:-v$(node -p "require('./package.json').version")}" >> $GITHUB_ENV
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release upload "$TAG" artifacts/ios/* --clobber -R "$GITHUB_REPOSITORY"

@@ -10,6 +10,8 @@ import { planetTexture, wantHiRes } from '../core/textures';
 import { deepForMessier, deepObjects } from '../data/deep';
 import { LOOKS, bodySphere, planetMaterial, ringMaterial } from '../render/planet';
 import { damp } from '../core/motion';
+import { magvar } from 'magvar';
+import { Motion, MotionSample, native } from '../core/native';
 
 /** Campo visivo minimo: circa 30″, abbastanza per vedere gli anelli di Saturno. */
 const MIN_FOV = 0.008;
@@ -19,7 +21,7 @@ const TEXTURED = new Set(['sun', 'mercury', 'venus', 'earth', 'moon', 'mars', 'j
 import { constellations, messier, messierName, radecToVec, starAppMag, starName, stars } from '../data/catalog';
 import { ObjRef, refDirection, sameRef } from '../features/objects';
 import { issLook } from '../features/iss';
-import { bus, simDate, state } from '../state';
+import { bus, saveSettings, simDate, state } from '../state';
 import { LabelLayer } from '../ui/labels';
 import { tx } from '../i18n';
 import { PointerHandlers } from '../ui/pointer';
@@ -94,6 +96,19 @@ export class SkyView {
   place: Place = placeById('earth');
   selected: ObjRef | null = null;
   ar = false;
+  /** Video della fotocamera (realtà aumentata): il campo visivo del cielo deve combaciare con l'obiettivo. */
+  arVideo: HTMLVideoElement | null = null;
+  /** Campo visivo verticale (gradi) che coincide con la fotocamera mostrata a tutto schermo (object-fit: cover).
+   *  Obiettivo principale degli smartphone: circa 26 mm equivalenti, cioè ~67° sul lato lungo del sensore 4:3. */
+  private arFov() {
+    const v = this.arVideo, w = Math.max(1, this.w), hh = Math.max(1, this.h);
+    const LONG = 67 * D2R;
+    let vw = v?.videoWidth || 0, vh = v?.videoHeight || 0;
+    if (!vw || !vh) { vw = w >= hh ? 4 : 3; vh = w >= hh ? 3 : 4; }
+    const k = Math.tan(LONG / 2) / (Math.max(vw, vh) / 2); // tangente per pixel del video
+    const scale = Math.max(w / vw, hh / vh); // object-fit: cover
+    return 2 * Math.atan(k * (hh / scale) / 2) / D2R;
+  }
 
   private sprites = new Map<string, BodySprite>();
   /** Modelli 3D (sfere con texture, anelli) per i corpi abbastanza grandi sullo schermo. */
@@ -314,38 +329,90 @@ export class SkyView {
   private absSeen = false;
   private offSamples: number[] = [];
   get gyroLive() { return this.gyroHas; }
-  private onOrientAbs = (e: DeviceOrientationEvent) => { if (e.alpha != null) { this.absSeen = true; this.onOrient(e, true); } };
-  private onOrientRel = (e: DeviceOrientationEvent) => { if (!this.absSeen) this.onOrient(e, !!e.absolute); };
+  private onOrientAbs = (e: DeviceOrientationEvent) => { if (this.nativeOk) return; if (e.alpha != null) { this.absSeen = true; this.onOrient(e, true); } };
+  private onOrientRel = (e: DeviceOrientationEvent) => { if (this.nativeOk) return; if (!this.absSeen) this.onOrient(e, !!e.absolute); };
+  /** Sensori nativi di iOS (Core Motion, nord geografico già corretto): più stabili e precisi degli eventi web. */
+  private nativeOk = false;
+  private nativeSub: { remove: () => void } | null = null;
+  /** Qualità della bussola: 'good', 'fair', 'poor' (serve la calibrazione a 8) o '' se sconosciuta. */
+  compassQuality: 'good' | 'fair' | 'poor' | '' = '';
+  /** true se la direzione è agganciata al nord (si può allineare su un astro). */
+  get compassAbsolute() { return this.nativeOk || this.absSeen || this.alphaOffset != null; }
+  private setQuality(q: 'good' | 'fair' | 'poor') {
+    if (q === this.compassQuality) return;
+    const was = this.compassQuality;
+    this.compassQuality = q;
+    if (q === 'poor' && was !== 'poor') bus.emit('compass-poor');
+  }
+  /** Declinazione magnetica del luogo (gradi, + = nord magnetico a est del nord vero), modello WMM2025. */
+  private declKey = '';
+  private declVal = 0;
+  get declination() {
+    const l = state.location, k = `${l.lat.toFixed(1)},${l.lon.toFixed(1)}`;
+    if (k !== this.declKey) {
+      this.declKey = k;
+      try { this.declVal = magvar(l.lat, l.lon, Math.max(0, (l.height || 0) / 1000)); } catch { this.declVal = 0; }
+      if (!isFinite(this.declVal)) this.declVal = 0;
+    }
+    return this.declVal;
+  }
+  private onNative = (d: MotionSample) => {
+    if (!state.gyro) return;
+    this.nativeOk = true;
+    this.gyroEvents++;
+    // righe: est, nord, alto espressi nel sistema del telefono = matrice telefono → terra (W3C);
+    // da lì gli angoli alpha/beta/gamma con la stessa convenzione degli eventi del browser
+    const R = [d.e, d.n, d.u];
+    const alpha = Math.atan2(-R[0][1], R[1][1]) / D2R;
+    const beta = Math.asin(Math.max(-1, Math.min(1, R[2][1]))) / D2R;
+    const gamma = Math.atan2(-R[2][0], R[2][2]) / D2R;
+    this.setQuality(d.cal >= 2 ? 'good' : d.cal === 1 ? 'fair' : 'poor');
+    this.applyOrient({ alpha, beta, gamma } as DeviceOrientationEvent, alpha, 'true');
+  };
   private onOrient(e: DeviceOrientationEvent, absolute: boolean) {
     if (e.alpha == null || e.beta == null || e.gamma == null) return;
     this.gyroEvents++;
-    let alpha = e.alpha;
+    const alpha = e.alpha;
+    if (absolute) {
+      // Android: orientamento assoluto riferito al nord magnetico
+      return this.applyOrient(e, alpha, 'mag');
+    }
     const heading = (e as any).webkitCompassHeading as number | undefined;
     const acc = (e as any).webkitCompassAccuracy as number | undefined;
-    if (!absolute && heading != null && !isNaN(heading) && (acc == null || acc < 0 || acc <= 50)) {
+    if (heading != null && !isNaN(heading)) {
+      if (acc != null && acc >= 0) this.setQuality(acc <= 12 ? 'good' : acc <= 30 ? 'fair' : 'poor');
       // iOS: alpha è relativo al punto di partenza; lo agganciamo al nord della bussola con un
-      // offset filtrato (mediana iniziale, poi correzioni lente; scarta i salti di gimbal)
-      // direzione della fotocamera posteriore calcolata dagli angoli relativi (esempio delle
-      // specifiche W3C): webkitCompassHeading è il nord di quella stessa direzione, in qualunque
-      // modo si tenga il telefono (verticale, orizzontale, inclinato)
+      // offset filtrato (mediana di più letture, poi correzioni lente; scarta i salti di gimbal).
+      // Direzione della fotocamera posteriore dagli angoli relativi (esempio delle specifiche W3C):
+      // webkitCompassHeading è il nord di quella stessa direzione, comunque si tenga il telefono.
       const b = e.beta * D2R, g = e.gamma * D2R, z = alpha * D2R;
       const vx = -Math.cos(z) * Math.sin(g) - Math.sin(z) * Math.sin(b) * Math.cos(g);
       const vy = -Math.sin(z) * Math.sin(g) + Math.cos(z) * Math.sin(b) * Math.cos(g);
-      if (Math.hypot(vx, vy) < 0.3) return this.applyOrient(e, alpha); // fotocamera quasi verticale: bussola inaffidabile
-      const relHeading = Math.atan2(vx, vy) / D2R;
-      const off = wrap180(relHeading - heading);
-      if (this.alphaOffset == null) {
-        this.offSamples.push(off);
-        if (this.offSamples.length >= 5) this.alphaOffset = circMedian(this.offSamples);
-      } else {
-        const d = wrap180(off - this.alphaOffset);
-        if (Math.abs(d) < 25) this.alphaOffset = wrap180(this.alphaOffset + d * 0.04);
+      const usable = Math.hypot(vx, vy) >= 0.3; // fotocamera quasi verticale: bussola inaffidabile
+      const good = acc == null || acc < 0 || acc <= 30;
+      if (usable && good) {
+        const relHeading = Math.atan2(vx, vy) / D2R;
+        const off = wrap180(relHeading - heading);
+        if (this.alphaOffset == null) {
+          this.offSamples.push(off);
+          if (this.offSamples.length >= 12) this.alphaOffset = circMedian(this.offSamples);
+        } else {
+          const d = wrap180(off - this.alphaOffset);
+          // correzioni lente e solo con una bussola affidabile
+          if (Math.abs(d) < 25 && (acc == null || acc < 0 || acc <= 20)) this.alphaOffset = wrap180(this.alphaOffset + d * 0.03);
+        }
       }
     }
-    this.applyOrient(e, alpha);
+    this.applyOrient(e, alpha, this.alphaOffset != null ? 'mag' : 'rel');
   }
-  private applyOrient(e: DeviceOrientationEvent, alpha: number) {
-    if (this.alphaOffset != null) alpha += this.alphaOffset;
+  /** frame: 'rel' = direzione arbitraria, 'mag' = nord magnetico, 'true' = nord geografico. */
+  private applyOrient(e: DeviceOrientationEvent, alpha: number, frame: 'rel' | 'mag' | 'true') {
+    if (frame === 'mag') {
+      if (this.alphaOffset != null && !this.absSeen) alpha += this.alphaOffset;
+      // alpha cresce in senso antiorario: il nord vero è "declinazione" gradi a ovest di quello magnetico
+      alpha -= this.declination;
+    }
+    if (frame !== 'rel') alpha += state.settings.compassTrim ?? 0;
     const orient = ((screen.orientation?.angle ?? (window as any).orientation ?? 0) * D2R);
     const euler = new THREE.Euler(e.beta! * D2R, alpha * D2R, -e.gamma! * D2R, 'YXZ');
     const q = new THREE.Quaternion().setFromEuler(euler);
@@ -355,6 +422,35 @@ export class SkyView {
     if (!this.gyroHas) this.camera.quaternion.copy(q);
     this.gyroQ.copy(q);
     this.gyroHas = true;
+  }
+
+  /** Descrizione della vista per i lettori di schermo: direzione, altezza e oggetti visibili. */
+  describe(): string {
+    const az = ((this.yaw / D2R) % 360 + 360) % 360, alt = Math.round(this.pitch / D2R);
+    const pts = [tx('nord', 'north', 'nord'), tx('nord-est', 'north-east', 'nord-est'), tx('est', 'east', 'est'), tx('sud-est', 'south-east', 'sud-est'),
+      tx('sud', 'south', 'sud'), tx('sud-ovest', 'south-west', 'sud-ouest'), tx('ovest', 'west', 'ouest'), tx('nord-ovest', 'north-west', 'nord-ouest')];
+    const dir = pts[Math.round(az / 45) % 8];
+    const names = this.labels.visibleNames(8);
+    const where = alt > 80 ? tx('verso lo zenit', 'towards the zenith', 'vers le zénith')
+      : tx(`verso ${dir}, ${alt}° sopra l'orizzonte`, `towards the ${dir}, ${alt}° above the horizon`, `vers le ${dir}, ${alt}° au-dessus de l'horizon`);
+    return tx(`Cielo ${where}.`, `Sky ${where}.`, `Ciel ${where}.`) + (names.length ? ' ' + tx('Visibili: ', 'Visible: ', 'Visibles : ') + names.join(', ') + '.' : '');
+  }
+
+  /** Allineamento manuale: l'utente ha centrato davvero `ref` nel mirino; la differenza tra dove
+   *  l'astro è e dove il telefono crede di guardare diventa la correzione della bussola. */
+  alignOn(ref: ObjRef): number | null {
+    const d = refDirection(ref, this.frame, this.issDir);
+    if (!d || !this.gyroHas) return null;
+    const v = new THREE.Vector3(...d).applyMatrix4(this.celestial.matrix).normalize();
+    const az = Math.atan2(v.x, -v.z) / D2R;
+    const f = new THREE.Vector3(0, 0, -1).applyQuaternion(this.gyroQ);
+    const cur = Math.atan2(f.x, -f.z) / D2R;
+    const delta = wrap180(cur - az);
+    // una differenza enorme vuol dire quasi sempre che si è inquadrato l'astro sbagliato
+    if (Math.abs(delta) > 60) return NaN;
+    state.settings.compassTrim = wrap180((state.settings.compassTrim ?? 0) + delta);
+    saveSettings();
+    return delta;
   }
 
   /** Accende/spegne "punta il telefono". La richiesta di permesso di iOS deve essere la prima
@@ -383,9 +479,17 @@ export class SkyView {
       this.gyroHas = false;
       this.absSeen = false;
       this.gyroEvents = 0;
+      this.nativeOk = false;
+      this.compassQuality = '';
       w.addEventListener('deviceorientationabsolute', this.onOrientAbs);
       w.addEventListener('deviceorientation', this.onOrientRel);
       state.gyro = true;
+      if (native.isNative && native.platform === 'ios' && !this.nativeSub) {
+        Motion.start().then(async (r) => {
+          if (!r?.ok || !state.gyro) return;
+          this.nativeSub = await Motion.addListener('motion', this.onNative);
+        }).catch(() => { /* app senza il plugin: restano gli eventi del browser */ });
+      }
       // nessun dato dopo 2,5 s: sensori assenti o bloccati (es. anteprima dentro un riquadro)
       setTimeout(() => {
         if (state.gyro && this.gyroEvents === 0) {
@@ -398,6 +502,8 @@ export class SkyView {
       w.removeEventListener('deviceorientationabsolute', this.onOrientAbs);
       w.removeEventListener('deviceorientation', this.onOrientRel);
       state.gyro = false;
+      this.nativeSub?.remove(); this.nativeSub = null; this.nativeOk = false;
+      if (native.isNative && native.platform === 'ios') Motion.stop().catch(() => {});
     }
     bus.emit('gyro');
     return true;
@@ -565,6 +671,7 @@ export class SkyView {
     }
     // deselezionando un pianeta mentre si è oltre il limite del telescopio, si torna al limite
     if (this.tFov < this.minFov()) this.tFov = this.minFov();
+    if (this.ar) this.tFov = this.arFov();
     this.fov = Math.exp(damp(Math.log(this.fov), Math.log(this.tFov), this.slewing ? 3.5 : 11, dt));
     if (state.gyro && this.gyroHas) {
       this.camera.quaternion.slerp(this.gyroQ, 1 - Math.pow(0.001, dt));

@@ -401,9 +401,13 @@ export function sunAltitude(date: Date) {
 /** Inizio/fine della notte astronomica attorno a `date`. */
 export function nightWindow(date: Date) {
   const obs = observer();
-  const noon = new Date(date);
-  if (noon.getHours() < 12) noon.setDate(noon.getDate() - 1);
-  noon.setHours(12, 0, 0, 0);
+  // mezzogiorno solare del luogo osservato (non del telefono): conta anche per un luogo cercato
+  // dall'altra parte del mondo
+  const lonH = state.location.lon / 15;
+  const solar = date.getTime() + lonH * 3600e3;
+  const day = Math.floor(solar / 86400e3) * 86400e3;
+  const solarNoon = (solar - day) / 3600e3 < 12 ? day - 12 * 3600e3 : day + 12 * 3600e3;
+  const noon = new Date(solarNoon - lonH * 3600e3);
   const find = (dir: number, alt: number, from: Date) => { try { return A.SearchAltitude(A.Body.Sun, obs, dir, from, 1, alt)?.date ?? null; } catch { return null; } };
   const dusk = find(-1, -18, noon) ?? find(-1, -12, noon) ?? find(-1, -6, noon);
   const dawn = dusk ? (find(+1, -18, dusk) ?? find(+1, -12, dusk) ?? find(+1, -6, dusk)) : null;

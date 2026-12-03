@@ -497,7 +497,8 @@ body[data-mode="ship"] .toasts { top: calc(84px + var(--safe-t)); }
 .rotate-hint p { font-family: var(--f-text); color: var(--t-body); max-width: 300px; margin: 0 auto; }
 .rotate-hint b { font-family: var(--f-display); font-size: 20px; color: #fff; display: block; }
 @keyframes rot { 40%, 60% { transform: rotate(-90deg); } }
-@media (orientation: portrait) and (pointer: coarse) { body:not(.portrait-ok) .rotate-hint { display: grid; } }
+/* solo schermi davvero stretti e alti: lo schermo interno quasi quadrato di un pieghevole aperto va bene così */
+@media (max-aspect-ratio: 4/5) and (pointer: coarse) { body:not(.portrait-ok):not(.fold-book):not(.fold-table) .rotate-hint { display: grid; } }
 
 /* ---- Round 4: dock senza stato "sempre selezionato", pulsante nascondi UI ---- */
 .dbtn.main, .dbtn.accent { background: transparent; box-shadow: none; }
@@ -1255,3 +1256,85 @@ body[data-mode="ship"] .throttle-wrap .throttle { width: var(--thr-h); }
   body.sheet-open:has(.sheet.wide.open) .telemetry, body.sheet-open:has(.sheet.wide.open) .mission-chip { left: calc((100vw - 492px) / 2); }
   body.sheet-open .telemetry { max-width: min(560px, calc(100vw - 480px)); }
 }
+
+/* ---- 0.7.7: posizione (ricerca di luoghi, preferiti), allineamento della bussola, dati aggiornati ---- */
+.loc { display: flex; flex-direction: column; gap: 10px; }
+.loc-now { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .05); border: 1px solid var(--line); }
+.loc-ico { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(143, 180, 255, .14); color: var(--accent); flex: none; }
+.loc-ico svg { width: 18px; height: 18px; }
+.loc-txt { flex: 1; min-width: 0; }
+.loc-txt .row-s { overflow-wrap: anywhere; }
+.loc-now .ibtn.on { color: var(--accent); }
+.loc .chips { margin: 0; }
+.loc > .muted { margin: -2px 0 0; }
+.loc-q { width: 100%; }
+.loc-list { display: flex; flex-direction: column; gap: 4px; }
+.loc-list .sec { margin: 8px 0 2px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); font-weight: 500; }
+.loc-list .pad { margin: 4px 2px; }
+details.adv { margin: 6px 0 4px; }
+details.adv > summary { cursor: pointer; font-size: 14px; color: var(--ink-2); padding: 6px 0; list-style: none; }
+details.adv > summary::-webkit-details-marker { display: none; }
+details.adv > summary::before { content: '›'; display: inline-block; width: 14px; transition: transform var(--dur-1) var(--ease-out); }
+details.adv[open] > summary::before { transform: rotate(90deg); }
+details.adv[open] > summary { margin-bottom: 8px; }
+.compass-trim { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 2px 0; }
+.align-link { display: inline-flex; align-items: center; gap: 6px; margin: -2px 0 10px; }
+.align-link svg { width: 16px; height: 16px; }
+
+/* allineamento: cerchio al centro e scheda in basso; il cielo resta visibile */
+.align-ui { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+.align-ring { position: absolute; left: 50%; top: 50%; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%;
+  border: 2px solid rgba(201, 219, 255, .9); box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), 0 0 24px rgba(143, 180, 255, .35); }
+.align-ring::after { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--accent-2); }
+.align-card { position: absolute; left: 50%; bottom: calc(16px + var(--safe-b)); transform: translateX(-50%); width: min(460px, calc(100vw - 32px));
+  padding: 12px 14px; border-radius: 20px; background: var(--lg-fill-strong); -webkit-backdrop-filter: var(--blur-panel); backdrop-filter: var(--blur-panel);
+  box-shadow: var(--lg-shadow); pointer-events: auto; animation: vx-rise var(--dur-2) var(--ease-out) both; }
+.align-card p { margin: 0 0 10px; font-size: 14px; }
+.align-card .actions { display: flex; gap: 8px; justify-content: flex-end; margin: 0; }
+body.aligning .bottom, body.aligning .time-ctl, body.aligning .zoom-ctl { opacity: 0; pointer-events: none; }
+
+/* stato dei dati (meteo, orbite) in fondo a «Stanotte» */
+.fresh { margin: 14px 0 0; color: var(--ink-3); }
+.fresh:empty { display: none; }
+.fresh.stale { color: var(--warn); }
+
+/* ---- 0.7.8: pieghevoli e doppio schermo ---- */
+/* «libro»: cielo e comandi nella metà sinistra, scheda agganciata alla metà destra (la cerniera resta libera) */
+body.fold-book .sheet { left: var(--seg-b-l) !important; right: 0 !important; top: 0 !important; bottom: 0 !important; width: auto !important;
+  max-height: none !important; border-radius: 0 !important; transform: translateX(105%); }
+body.fold-book .sheet.open { transform: none; }
+body.fold-book .sheet-grip { display: none; }
+body.fold-book .bottom { left: 0; right: auto; width: var(--seg-a-w); }
+body.fold-book .telemetry, body.fold-book .mission-chip { left: calc(var(--seg-a-w) / 2); max-width: calc(var(--seg-a-w) - 32px); }
+body.fold-book .top { width: var(--seg-a-w); }
+body.fold-book.sheet-open .bottom { opacity: 1; transform: none; pointer-events: auto; }
+/* «tavolo»: scena nella metà superiore, comandi e schede in quella inferiore */
+body.fold-table canvas.gl, body.fold-table .ar-video { height: var(--seg-a-h) !important; }
+body.fold-table .bottom { top: var(--seg-b-t); bottom: auto; padding-top: 14px; }
+body.fold-table .time-ctl { top: calc(var(--seg-b-t) + 14px); bottom: auto; }
+body.fold-table .zoom-ctl, body.fold-table .throttle-wrap { top: calc(var(--seg-b-t) + 14px); bottom: auto; }
+body.fold-table .hide-ui { top: calc(var(--seg-b-t) + 14px); bottom: auto; }
+body.fold-table .sheet { top: var(--seg-b-t) !important; bottom: 0 !important; max-height: var(--seg-b-h) !important; }
+body.fold-table .toasts { top: auto; bottom: calc(var(--seg-b-h) + 12px); }
+body.fold-table .sky-overlay, body.fold-table .labels { height: var(--seg-a-h) !important; bottom: auto; }
+body.fold-table .reticle { top: calc(var(--seg-a-h) / 2); }
+body.fold-table { background: radial-gradient(120% 60% at 50% 100%, #0b1226, #03050c 70%); }
+
+/* ---- 0.7.8: accessibilità ---- */
+/* «Aumenta contrasto» del telefono: vetro più scuro e bordi visibili, testo secondario più chiaro */
+@media (prefers-contrast: more) {
+  :root { --lg-fill: rgba(10, 13, 24, 0.82); --lg-fill-strong: rgba(8, 10, 20, 0.92); --ink-2: rgba(240, 244, 255, 0.92); --ink-3: rgba(232, 238, 255, 0.78); --line: rgba(255, 255, 255, 0.32); }
+  .sheet { background: rgba(8, 10, 18, 0.95) !important; }
+  .row-s, .muted { color: rgba(236, 241, 255, 0.86) !important; }
+  .label { text-shadow: 0 0 3px #000, 0 0 6px #000; }
+  .ibtn, .dock, .time-pill, .chip, .btn:not(.primary), .toast { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35); }
+}
+/* «Riduci trasparenza»: superfici piene invece del vetro sfocato */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --lg-fill: rgba(16, 20, 34, 0.96); --lg-fill-strong: rgba(14, 18, 30, 0.98); }
+  .sheet, .tour-card, .badge-pop.glass-pop, .align-card, .sheet-body.scrolled .info > .actions { background: rgb(14, 18, 30) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .ibtn, .dock, .time-pill, .mission-chip, .toast, .label.pill, .chip, .btn:not(.primary), .telemetry, .zoom-track { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+/* focus da tastiera ben visibile */
+:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.label.tap:focus-visible { outline-offset: 1px; border-radius: 999px; }

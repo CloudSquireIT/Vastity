@@ -1,6 +1,7 @@
 // Idea 9 — Avvisi intelligenti: eventi del cielo calcolati per la tua posizione,
 // incrociati con il meteo. Funziona senza server: notifiche locali mentre l'app è aperta
 // ed esportazione nel calendario (.ics) per promemoria affidabili.
+import { tzOpt } from './location';
 import { A, bodyById, observer } from '../astro/astro';
 import { ObjRef } from './objects';
 import { issPasses, loadISS, azName } from './iss';
@@ -46,8 +47,8 @@ const SHOWERS: { name: [string, string, string]; m: number; d: number; zhr: numb
   { name: ['Ursidi', 'Ursids', 'Ursides'], m: 12, d: 22, zhr: 10, con: 'UMi' },
 ];
 
-const fmtDay = (d: Date) => d.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' });
-const fmtTime = (d: Date) => d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+const fmtDay = (d: Date) => d.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', ...tzOpt() });
+const fmtTime = (d: Date) => d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', ...tzOpt() });
 const pick = (n: [string, string, string]) => (lang === 'it' ? n[0] : lang === 'fr' ? n[2] : n[1]);
 const bname = (id: string) => bodyById(id)?.name ?? id;
 

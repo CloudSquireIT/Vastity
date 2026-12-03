@@ -9,6 +9,14 @@ export interface Location {
   height: number;
   name: string;
   source: 'default' | 'gps' | 'manual';
+  /** Regione e paese (o indirizzo) sotto il nome. */
+  detail?: string;
+  /** Fuso orario IANA del luogo (es. "Asia/Tokyo"): gli orari si mostrano nell'ora di quel luogo. */
+  tz?: string;
+  /** Precisione del GPS in metri. */
+  acc?: number;
+  /** Quando è stata letta (ms). */
+  at?: number;
 }
 
 export interface Settings {
@@ -22,6 +30,12 @@ export interface Settings {
   nightMode: boolean;
   /** Scala di Bortle 1 (cielo perfetto) – 9 (centro città). */
   bortle: number;
+  /** true se la scala di Bortle è stata scelta a mano (altrimenti si stima dal luogo). */
+  bortleManual?: boolean;
+  /** Posizione precisa (GPS) invece che approssimativa. */
+  preciseLocation?: boolean;
+  /** Correzione della bussola in gradi, impostata allineando il telefono su un astro. */
+  compassTrim?: number;
   /** true: il cielo mostra le stelle visibili davvero dalla tua zona. */
   realisticSky: boolean;
   /** Effetti relativistici fedeli (altrimenti attenuati per chiarezza). */

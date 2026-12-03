@@ -70,6 +70,14 @@ export class AdaptiveResolution {
   private minDelta = 1 / 60;
   private cooldown = 2;
   private slowChecks = 0;
+  /** Risparmio energetico/temperatura: 0 nessuno, 1 leggero, 2 forte (risoluzione al minimo). */
+  saver = 0;
+  setSaver(level: number) {
+    this.saver = level;
+    if (level >= 2) { this.scale = 1; this.renderer.setPixelRatio(1); }
+    else if (level === 1) { const cap = Math.min(this.scale, 1.5); if (cap !== this.scale) { this.scale = cap; this.renderer.setPixelRatio(cap); } }
+    this.cooldown = 3;
+  }
   /** Chiamata una volta se il dispositivo resta lento anche alla risoluzione minima. */
   onStruggle: (() => void) | null = null;
 
@@ -93,7 +101,8 @@ export class AdaptiveResolution {
     this.frames = 0;
     if (this.cooldown > 0) return;
     // obiettivo: almeno ~50 fps; non scendere mai sotto una nitidezza minima
-    const maxS = Math.min(window.devicePixelRatio || 1, quality.maxDpr);
+    const maxS = Math.min(window.devicePixelRatio || 1, quality.maxDpr, this.saver >= 2 ? 1 : this.saver === 1 ? 1.5 : 99);
+    if (this.saver >= 2) return;
     const minS = Math.min(maxS, (window.devicePixelRatio || 1) >= 2 ? 1.5 : 1);
     let next = this.scale;
     // regolatore: se resta sotto i ~30 fps anche alla risoluzione minima, si alleggeriscono gli effetti
@@ -101,8 +110,10 @@ export class AdaptiveResolution {
       if (++this.slowChecks === 3) this.onStruggle?.();
     } else this.slowChecks = 0;
     if (quality.tier === 'ultra') return;
-    if (avg > 1 / 45) next = Math.max(minS, this.scale * 0.88);
-    else if (avg < 1 / 56 && this.scale < maxS) next = Math.min(maxS, this.scale * 1.12);
+    // in risparmio si punta a 30 fps (i fotogrammi in più vengono saltati di proposito)
+    const slow = this.saver ? 1 / 26 : 1 / 45, fast = this.saver ? 1 / 29 : 1 / 56;
+    if (avg > slow) next = Math.max(minS, this.scale * 0.88);
+    else if (avg < fast && this.scale < maxS) next = Math.min(maxS, this.scale * 1.12);
     if (Math.abs(next - this.scale) > 0.02) {
       this.scale = next;
       this.renderer.setPixelRatio(next);

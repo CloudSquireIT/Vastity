@@ -2,6 +2,38 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.7.7
+
+- Posizione, rifatta:
+  - si cerca un luogo per nome o indirizzo («Milano», «Via Roma 1, Torino», «Mauna Kea») con Apple Maps su
+    iPhone, il geocodificatore di Android nell'app e OpenStreetMap sul web; le coordinate restano tra le opzioni avanzate;
+  - luoghi preferiti e ricerche recenti; scelta chiara tra «Segui il GPS» e «Luogo fisso»;
+  - il punto GPS prende il nome reale del luogo, la quota vera e la precisione (±m);
+  - corretto: la posizione GPS non si aggiornava più dopo il primo avvio, né dopo aver dato il permesso
+    dalle impostazioni del telefono; ora si rilegge a ogni apertura dell'app;
+  - posizione precisa (GPS) invece di quella approssimata e vecchia fino a 10 minuti; si può tornare
+    all'approssimata per privacy;
+  - gli orari si mostrano nel fuso orario del luogo scelto; la «notte» si calcola sul mezzogiorno del luogo;
+  - l'inquinamento luminoso (Bortle) si stima dal luogo, se non lo si è scelto a mano.
+- Cielo puntato col telefono, più preciso:
+  - correzione della declinazione magnetica (modello WMM2025): prima il cielo era ruotato della differenza
+    tra nord magnetico e nord geografico (circa 3° in Italia, oltre 10° in parte del Nord America);
+  - su iPhone si usano i sensori nativi (Core Motion, nord geografico) al posto degli eventi del browser;
+    la bussola meno affidabile viene scartata;
+  - «Allinea la bussola su…»: si inquadra la Luna o una stella vera e la correzione viene salvata;
+  - avviso di calibrazione (movimento a 8) quando la bussola è imprecisa;
+  - realtà aumentata: il campo visivo del cielo coincide con quello della fotocamera.
+- «Stanotte» dice quanto sono aggiornati meteo e orbite, e se si è offline.
+- Pieghevoli e doppio schermo: aperto «a libro» il cielo sta a sinistra e la scheda a destra, senza la cerniera
+  in mezzo; piegato «a tavolo» il cielo sta sopra e i comandi sotto (API Viewport Segments, Jetpack WindowManager su Android).
+- Risparmio energetico e calore: con «Risparmio energetico» attivo, batteria scarica o telefono caldo l'app scende
+  a 30 fotogrammi al secondo e a una risoluzione più bassa, e lo dice.
+- Accessibilità: il testo segue la dimensione scelta nelle impostazioni del telefono (si può ancora cambiare a mano);
+  VoiceOver/TalkBack descrivono cosa si sta guardando e annunciano l'oggetto scelto; etichette nel cielo
+  raggiungibili da tastiera; più contrasto con «Aumenta contrasto» e superfici piene con «Riduci trasparenza».
+- Sviluppo: la release non aspetta più la compilazione iOS (i file iOS si aggiungono dopo); controlli automatici
+  a ogni push (tipi, build, precisione contro JPL Horizons, controllo multi-dispositivo, compilazione iOS).
+
 ## 0.7.6
 
 - iPhone: Dynamic Island e Live Activity. Dalla scheda «Stanotte» (passaggi della ISS) e da «Avvisi» (eventi del cielo)
