@@ -160,7 +160,9 @@ Nothing secret goes in the repo. App IDs and ad unit IDs are public (they ship i
 6. **Domain for app-ads.txt** (see §6) — tell me which.
 
 **Decisions:**
-- Price of Pro (one-time recommended; local pricing tiers per store).
+- Price of Pro — proposal: one-time **€6.99 / $6.99**, launch price **€4.99 / $4.99** for the first
+  3–4 weeks, ceiling €9.99. Net per €6.99 sale in Italy ≈ €4.87 (minus 22% VAT, minus 15% store fee
+  under Apple's Small Business Program / Google's first-$1M rate). No subscription at launch.
 - Reset rule for the free 20 min (recommended: per day).
 - Final tier table (§4).
 - Web build: gated or fully free.
