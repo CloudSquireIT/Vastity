@@ -1,0 +1,8 @@
+name = "vastity-redeem"
+main = "redeem-worker.js"
+compatibility_date = "2026-11-01"
+
+# npx wrangler kv namespace create USED  → incolla qui l'id
+[[kv_namespaces]]
+binding = "USED"
+id = ""

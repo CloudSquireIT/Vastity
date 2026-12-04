@@ -36,7 +36,7 @@ export const PASS_MS = (Number(params.get('passSec')) || 30 * 60) * 1000;
 export const IDLE_MS = 90 * 1000;
 
 const KEY = 'vastity.access.v1';
-interface Stored { day: string; usedMs: number; passMs: number; plan: Plan; lastWall: number }
+interface Stored { day: string; usedMs: number; passMs: number; plan: Plan; lastWall: number; /** Sbloccata con un codice beta (resta anche se gli store dicono «nessun acquisto»). */ beta?: boolean }
 
 export function dayKey(t: number) {
   const d = new Date(t);
@@ -61,19 +61,19 @@ export class AccessClock {
     if (d > this.s.day) { this.s.day = d; this.s.usedMs = 0; return true; }
     return false;
   }
-  get plan() { return this.s.plan; }
+  get plan(): Plan { return this.s.beta ? 'pro' : this.s.plan; }
   /** Tutto sbloccato in questo momento (prova del giorno, annuncio o piano). */
-  get full() { return this.s.plan !== 'free' || this.s.passMs > 0 || this.s.usedMs < FREE_MS; }
-  get onPass() { return this.s.plan === 'free' && this.s.passMs > 0; }
+  get full() { return this.plan !== 'free' || this.s.passMs > 0 || this.s.usedMs < FREE_MS; }
+  get onPass() { return this.plan === 'free' && this.s.passMs > 0; }
   /** Tempo di accesso completo rimasto (Infinity con un piano). */
   get remainingMs() {
-    if (this.s.plan !== 'free') return Infinity;
+    if (this.plan !== 'free') return Infinity;
     return this.s.passMs + Math.max(0, FREE_MS - this.s.usedMs);
   }
   /** Avanza di dtMs di uso reale. Restituisce true se l'accesso completo è appena finito. */
   tick(dtMs: number, now: number) {
     this.rollDay(now);
-    if (this.s.plan !== 'free' || dtMs <= 0) return false;
+    if (this.plan !== 'free' || dtMs <= 0) return false;
     const was = this.full;
     dtMs = Math.min(dtMs, 1000);
     if (this.s.passMs > 0) this.s.passMs = Math.max(0, this.s.passMs - dtMs);
@@ -83,7 +83,8 @@ export class AccessClock {
   grantPass() { this.s.passMs = PASS_MS; }
   setPlan(p: Plan) { this.s.plan = p; }
   /** Accesso garantito dal piano (indipendente dalla prova e dagli annunci). */
-  planAllows(f: Feature) { return this.s.plan === 'pro' || (this.s.plan === 'plus' && PLUS.has(f)); }
+  planAllows(f: Feature) { return this.plan === 'pro' || (this.plan === 'plus' && PLUS.has(f)); }
+  setBeta() { this.s.beta = true; }
 }
 
 function load(): Partial<Stored> | null {
@@ -112,6 +113,7 @@ function emit() { const f = isFull(); for (const l of listeners) l(f); }
 
 export function grantPass() { clock.grantPass(); save(); emit(); }
 export function setPlan(p: Plan) { clock.setPlan(p); save(); emit(); }
+export function unlockBeta() { clock.setBeta(); save(); emit(); }
 
 // --- Uso reale -----------------------------------------------------------------
 let lastActivity = typeof performance !== 'undefined' ? performance.now() : 0;

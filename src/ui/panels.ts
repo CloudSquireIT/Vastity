@@ -1,6 +1,6 @@
 import { AstroPlan, Interval, computeAstroPlan } from '../features/astrophoto';
 import { can } from '../core/access';
-import { openGate, planSection, requireFeature } from '../features/paywall';
+import { codeRow, openGate, planSection, requireFeature } from '../features/paywall';
 import { cloud, exportBackup, importBackup } from '../features/backup';
 import { EVENT_SYMBOL, ISLAND_LABELS, autoCountdown, eventEnd, setAutoCountdown, updateWidgets } from '../features/widgets';
 import { tzOpt } from '../features/location';
@@ -626,7 +626,7 @@ export function openSettings() {
   const langs = h('div', { class: 'chips' }, ...LANGS.map((l) => h('button', { class: 'chip' + (l.id === lang ? ' on' : ''), lang: l.id, onclick: () => { if (l.id !== lang) setLang(l.id); } }, l.name)));
   const plan = planSection();
   const body = h('div', { class: 'settings' },
-    plan ? h('h3', {}, tx('Il tuo piano', 'Your plan', 'Votre offre', 'Tu plan', 'Dein Tarif')) : null, plan,
+    h('h3', {}, tx('Il tuo piano', 'Your plan', 'Votre offre', 'Tu plan', 'Dein Tarif')), plan, codeRow(),
     h('h3', {}, tx('Lingua', 'Language', 'Langue', 'Idioma', 'Sprache')),
     langs,
     h('h3', {}, tx('Posizione', 'Location', 'Position', 'Ubicación', 'Standort')),

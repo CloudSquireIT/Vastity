@@ -8,6 +8,7 @@ import { Product, buy, price, restore } from '../native/purchases';
 import { messier } from '../data/catalog';
 import { deepById } from '../data/deep';
 import type { ObjRef } from './objects';
+import { betaUnlocked, redeemCode } from './betaCode';
 
 export interface PaywallHost {
   /** Si è tornati all'accesso completo (annuncio o acquisto). */
@@ -131,9 +132,41 @@ export function gateIsOpen() { return gateOpen && sheetOpen('gate'); }
 
 function fmtMin(ms: number) { return Math.max(0, Math.ceil(ms / 60000)); }
 
+/** Inserimento di un codice beta. */
+export function openCodeEntry() {
+  const input = h('input', { type: 'text', class: 'txt code-input', autocapitalize: 'characters', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', placeholder: 'VAST-XXXX-XXXX-XXXX-XXXX', 'aria-label': tx('Codice', 'Code', 'Code', 'Código', 'Code') }) as HTMLInputElement;
+  const msg = h('p', { class: 'muted small', role: 'status' });
+  const go = h('button', { class: 'btn primary block', onclick: async () => {
+    go.setAttribute('disabled', ''); msg.textContent = '…';
+    const r = await redeemCode(input.value);
+    go.removeAttribute('disabled');
+    if (r === 'ok') {
+      closeSheet();
+      toast(tx('Codice valido: Vastity è tutto sbloccato ✨', 'Valid code: Vastity is fully unlocked ✨', 'Code valide : Vastity est entièrement débloqué ✨', 'Código válido: Vastity está totalmente desbloqueado ✨', 'Gültiger Code: Vastity ist komplett freigeschaltet ✨'));
+      host.unlocked();
+      return;
+    }
+    msg.textContent = r === 'used' ? tx('Questo codice è già stato usato.', 'This code has already been used.', 'Ce code a déjà été utilisé.', 'Este código ya se ha usado.', 'Dieser Code wurde bereits verwendet.')
+      : r === 'offline' ? tx('Serve la connessione per controllare il codice. Riprova.', 'A connection is needed to check the code. Try again.', 'Une connexion est nécessaire pour vérifier le code. Réessayez.', 'Se necesita conexión para comprobar el código. Inténtalo de nuevo.', 'Zum Prüfen des Codes ist eine Verbindung nötig. Versuch es erneut.')
+      : tx('Codice non valido.', 'Invalid code.', 'Code non valide.', 'Código no válido.', 'Ungültiger Code.');
+  } }, tx('Sblocca', 'Unlock', 'Débloquer', 'Desbloquear', 'Freischalten'));
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go.click(); });
+  openSheet('code', tx('Inserisci codice', 'Enter code', 'Saisir un code', 'Introducir código', 'Code eingeben'), h('div', { class: 'gate' },
+    h('p', { class: 'muted' }, tx('Hai un codice da beta tester? Inseriscilo qui per sbloccare tutto.', 'Got a beta tester code? Enter it here to unlock everything.', 'Vous avez un code de bêta-testeur ? Saisissez-le ici pour tout débloquer.', '¿Tienes un código de beta tester? Introdúcelo aquí para desbloquearlo todo.', 'Hast du einen Betatester-Code? Gib ihn hier ein, um alles freizuschalten.')),
+    input, go, msg), { compact: true });
+  setTimeout(() => input.focus(), 350);
+}
+
+/** Riga «Inserisci codice» nelle impostazioni (sempre visibile). */
+export function codeRow(): HTMLElement {
+  return h('div', { class: 'full plan-section' }, betaUnlocked()
+    ? h('p', {}, h('b', {}, tx('Sbloccata con un codice beta', 'Unlocked with a beta code', 'Débloqué avec un code bêta', 'Desbloqueada con un código beta', 'Mit einem Beta-Code freigeschaltet')))
+    : h('button', { class: 'btn', onclick: () => { closeSheet(); setTimeout(openCodeEntry, 300); } }, tx('Inserisci codice', 'Enter code', 'Saisir un code', 'Introducir código', 'Code eingeben')));
+}
+
 /** Sezione «Il tuo piano» nelle impostazioni. */
 export function planSection(): HTMLElement | null {
-  if (!MONETIZATION) return null;
+  if (!MONETIZATION || betaUnlocked()) return null;
   const p = clock.plan;
   const status = p === 'pro' ? 'Vastity Pro' : p === 'plus' ? 'Vastity Plus' : clock.full
     ? tx(`Gratis · tutto sbloccato ancora per ${fmtMin(clock.remainingMs)} min`, `Free · everything unlocked for ${fmtMin(clock.remainingMs)} more min`, `Gratuit · tout débloqué encore ${fmtMin(clock.remainingMs)} min`, `Gratis · todo desbloqueado ${fmtMin(clock.remainingMs)} min más`, `Kostenlos · alles freigeschaltet noch ${fmtMin(clock.remainingMs)} Min.`)

@@ -2,6 +2,16 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.8.19
+
+- Codici beta: in **Impostazioni → Il tuo piano → Inserisci codice** un codice valido sblocca tutto, come Pro.
+  - Ogni codice vale per iPhone/iPad oppure per Android; nell'app ci sono solo le impronte dei codici, mai i
+    codici in chiaro (`scripts/gen-codes.mjs` li genera fuori dal repository).
+  - Uso singolo tra dispositivi diversi con il server di riscatto (`server/`), attivo quando `REDEEM_URL` è impostato.
+- Versione gratuita (spenta finché annunci e acquisti non sono configurati; si prova con `?paywall`): 5 minuti al
+  giorno con tutto sbloccato, un annuncio per altri 30 minuti senza annunci, piani Plus e Pro, qualità ridotta
+  per chi continua gratis. Il primo giorno il conteggio parte dopo il «Primo viaggio».
+
 ## 0.8.18
 
 - Galassie: i bordi dell'alone non finiscono più con un taglio dritto (sembravano incollate sullo sfondo).

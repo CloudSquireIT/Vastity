@@ -1489,3 +1489,4 @@ body:not([data-mode="ship"]) .zoom-ctl.zoom-only { right: auto; left: calc(14px 
 .plan-section { display: grid; gap: 8px; justify-items: start; }
 .ad-test { position: fixed; inset: 0; z-index: 9999; display: grid; place-content: center; gap: 14px; text-align: center; padding: 24px; background: #05070d; color: var(--ink); }
 .ad-test-k { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .6; }
+.code-input { width: 100%; font-family: 'JetBrains Mono Variable', monospace; letter-spacing: .06em; text-transform: uppercase; }
