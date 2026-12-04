@@ -961,7 +961,8 @@ export class SkyView {
     const l = this.issL, dir = this.issDir;
     if (!l || !dir) { this.issOrbit.visible = false; return; }
     this.updateIssOrbit(date);
-    if (l.alt < -1) return;
+    // sotto l'orizzonte si vede solo se selezionata (il terreno diventa trasparente)
+    if (l.alt < -1 && this.selected?.kind !== 'iss') return;
     // dimensione apparente reale (109 m alla sua distanza): da puntino luminoso a modello 3D
     const ang = 0.109 / l.rangeKm;
     const px = ang * pixPerRad;

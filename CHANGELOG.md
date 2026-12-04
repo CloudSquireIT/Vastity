@@ -2,6 +2,17 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.8.11
+
+- Controlli del tempo: tornano su una sola riga. Se accanto al menu centrale non c'è spazio si accorciano da soli:
+  prima sparisce lo stato («pausa», «×60», già indicato dal pulsante centrale e dalle frecce), poi la data, infine
+  i tasti si rimpiccioliscono un poco. Non toccano mai il menu.
+- Cielo: torna lo slider dello zoom, a destra accanto a quello della magnitudine.
+- ISS nel cielo: c'è sempre, anche quando gli elementi orbitali del cielo non si scaricano (si usano quelli della
+  navicella, aggiornati o di riserva). Selezionata, si vede e si segue anche sotto l'orizzonte (il terreno diventa
+  trasparente).
+- Navicella: i comandi restano bloccati per tutto il viaggio e si sbloccano all'arrivo (o con «Ferma»).
+
 ## 0.8.10
 
 - Controlli del tempo: sui telefoni in orizzontale la barra non si sovrappone più al menu centrale. Se accanto al

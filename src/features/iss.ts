@@ -5,7 +5,7 @@ const sat = satImpl as unknown as typeof satTypes;
 import * as A from 'astronomy-engine';
 import { state } from '../state';
 import { lang } from '../i18n';
-import { fetchTLE } from '../data/ephem';
+import { fetchTLE, leoSatrecs } from '../data/ephem';
 
 const KEY = 'vastity.iss.tle';
 let satrec: satTypes.SatRec | null = null;
@@ -37,8 +37,16 @@ export function issReady() { return satrec !== null; }
 
 export interface IssLook { az: number; alt: number; rangeKm: number; sunlit: boolean; latDeg: number; lonDeg: number; heightKm: number; eci: [number, number, number] }
 
+/**
+ * Posizione della ISS vista dal luogo. Se gli elementi scaricati per il cielo mancano (rete assente o bloccata)
+ * o non si propagano più, si usano quelli della navicella (aggiornati, in cache o di riserva, anche senza attrito):
+ * così la Stazione c'è sempre.
+ */
 export function issLook(date: Date): IssLook | null {
-  return satLook(satrec, date);
+  const l = satLook(satrec, date);
+  if (l) return l;
+  for (const r of leoSatrecs('iss')) { const x = satLook(r, date); if (x) return x; }
+  return null;
 }
 
 /** Direzione, distanza e illuminazione di un satellite qualunque visto dal luogo scelto. */

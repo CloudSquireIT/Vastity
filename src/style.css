@@ -654,7 +654,6 @@ body.reduce-motion .warp-flash { display: none; }
   display: flex; flex-direction: column; align-items: center; gap: 6px; transition: opacity var(--dur-4) var(--ease-out), transform var(--dur-4) var(--ease-out); }
 body[data-mode="ship"] .zoom-ctl { right: auto; left: calc(14px + var(--safe-l)); bottom: calc(14px + var(--safe-b)); }
 /* cielo: a destra la magnitudine limite (lo zoom è col pizzico); navicella: a sinistra lo zoom */
-body:not([data-mode="ship"]) .zoom-ctl.zoom-only { display: none; }
 body[data-mode="ship"] .zoom-ctl.mag-ctl { display: none; }
 .mag-lbl { border: 0; font: 500 11px/1 var(--f-mono); cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
 .zoom-track { position: relative; width: 34px; height: 116px; border-radius: 17px; background: var(--lg-fill); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-shadow); }
@@ -1423,8 +1422,13 @@ body[data-mode="ship"] .gyro-btn { display: none; }
 .time-ctl .time-pill::after { display: none; }
 .time-ctl .tp-dot { width: 7px; height: 7px; }
 
-/* barra del tempo su due righe centrate quando accanto al menu centrale non c'è spazio (telefoni in orizzontale) */
+/* barra del tempo sempre su una riga: se non c'è spazio accanto al menu si accorcia (prima lo stato, poi la data) */
 .time-ctl .time-pill { white-space: nowrap; }
-.time-ctl.stack { flex-direction: column; align-items: center; gap: 0; padding: 4px 8px 3px; border-radius: 22px; }
-.time-ctl.stack .time-pill { height: 24px; margin: 0; padding: 0 6px; font-size: 12px; }
-.time-ctl.stack .time-pill::before { display: none; }
+.time-ctl .tp-d:empty, .time-ctl .tp-s:empty { display: none; }
+.time-ctl[data-fit="1"] .tp-s, .time-ctl[data-fit="2"] .tp-s, .time-ctl[data-fit="3"] .tp-s,
+.time-ctl[data-fit="2"] .tp-d, .time-ctl[data-fit="3"] .tp-d { display: none; }
+.time-ctl[data-fit="3"] .tbtn { width: 28px; height: 28px; }
+.time-ctl[data-fit="3"] .time-btns > .tbtn:nth-child(2) { width: 34px; height: 34px; }
+.time-ctl[data-fit="3"] .time-pill { padding: 0 8px 0 8px; }
+/* cielo: lo slider dello zoom torna, a destra accanto a quello della magnitudine */
+body:not([data-mode="ship"]) .zoom-ctl.zoom-only { right: calc(82px + var(--safe-r)); }

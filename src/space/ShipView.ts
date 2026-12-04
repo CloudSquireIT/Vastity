@@ -430,7 +430,7 @@ export class ShipView {
     if (instant) { this.speed = 0; this.logSpeed.value = -1; this.logSpeed.velocity = 0; }
   }
 
-  /** Durante un viaggio i comandi sono bloccati (resta solo «Ferma»); si sbloccano poco prima dell'arrivo. */
+  /** Durante un viaggio i comandi sono bloccati (resta solo «Ferma»); si sbloccano all'arrivo. */
   travelLocked = false;
 
   goTo(ref: ObjRef) {
@@ -676,8 +676,8 @@ export class ShipView {
         // soglia minima di 1 km per pianeti e stelle, di pochi metri per i veicoli
         const tiny = scale < 1;
         const arriveAt = Math.max(tiny ? scale * 0.04 : 1, scale * 0.015);
-        // comandi sbloccati nell'ultimo tratto (circa un secondo prima dell'arrivo: entro 25× la soglia)
-        this.travelLocked = remaining > arriveAt * 25;
+        // comandi bloccati per tutto il viaggio: si sbloccano all'arrivo (o con «Ferma»)
+        this.travelLocked = true;
         if (remaining <= arriveAt) {
           this.stop(true);
           if (t.look) this.settleLook = t.look;

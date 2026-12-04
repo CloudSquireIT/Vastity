@@ -184,6 +184,14 @@ function dragFree(id: string): satTypes.SatRec | null {
   if (l) { try { r = sat.twoline2satrec(l[0].slice(0, 33) + ' .00000000' + l[0].slice(43, 53) + ' 00000-0' + l[0].slice(61), l[1]); } catch { r = null; } }
   return (noDrag[id] = r);
 }
+/** Elementi SGP4 di un satellite (aggiornati, in cache o di riserva) e la stessa orbita senza attrito. */
+export function leoSatrecs(id: string): satTypes.SatRec[] {
+  const out: satTypes.SatRec[] = [];
+  if (satrecs[id]) out.push(satrecs[id]);
+  const d = satrecs[id] ? dragFree(id) : null;
+  if (d) out.push(d);
+  return out;
+}
 /** Posizione geocentrica EQJ (km) di un satellite in orbita terrestre. */
 export function leoGeoKm(id: string, date: Date): V3 | null {
   const s = satrecs[id];

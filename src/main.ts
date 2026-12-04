@@ -210,7 +210,7 @@ async function main() {
   const top = h('div', { class: 'top' }, brand, h('div', { class: 'top-r' }, searchBtn, iconButton('journal', tx('Diario', 'Log', 'Journal', 'Diario', 'Tagebuch'), () => openJournal(), 'ibtn journal-btn'), gyroBtn, iconButton('settings', tx('Impostazioni', 'Settings', 'Réglages', 'Ajustes', 'Einstellungen'), () => openSettings())));
 
   // controlli del tempo: ora (tocco = presente, pressione lunga = macchina del tempo), indietro, pausa, avanti
-  const timePill = h('button', { class: 'time-pill', 'aria-label': tx('Torna al presente · tieni premuto per la macchina del tempo', 'Back to now · press and hold for the time machine', 'Revenir au présent · maintenez pour la machine à remonter le temps', 'Volver al presente · mantén pulsado para la máquina del tiempo', 'Zurück zu jetzt · gedrückt halten für die Zeitmaschine') }, h('span', { class: 'tp-dot' }), h('span', { class: 'tp-t' }));
+  const timePill = h('button', { class: 'time-pill', 'aria-label': tx('Torna al presente · tieni premuto per la macchina del tempo', 'Back to now · press and hold for the time machine', 'Revenir au présent · maintenez pour la machine à remonter le temps', 'Volver al presente · mantén pulsado para la máquina del tiempo', 'Zurück zu jetzt · gedrückt halten für die Zeitmaschine') }, h('span', { class: 'tp-dot' }), h('span', { class: 'tp-d' }), h('span', { class: 'tp-t' }), h('span', { class: 'tp-s' }));
   const TIME_STEPS = [60, 600, 3600, 21600, 86400];
   let timeLevel = 0;
   let resumeRate = 1;
@@ -606,11 +606,14 @@ async function main() {
   // ------------------------------------------------------------------ HUD update
   function updateHud() {
     const d = simDate();
-    const tt = timePill.querySelector('.tp-t')!;
+    const tt = timePill.querySelector('.tp-t')!, td = timePill.querySelector('.tp-d')!, ts = timePill.querySelector('.tp-s')!;
     const sameDay = new Date().toDateString() === d.toDateString();
-    tt.textContent = (sameDay ? '' : d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: Math.abs(d.getFullYear() - new Date().getFullYear()) > 0 ? 'numeric' : undefined, ...tzOpt() }) + ' · ') +
-      d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', ...tzOpt() }) +
-      (state.live ? '' : state.timeRate === 0 ? ' · ' + tx('pausa', 'paused', 'pause', 'en pausa', 'pausiert') : state.timeRate === 1 ? '' : ` · ${rateLabel(state.timeRate)}`);
+    const dTxt = sameDay ? '' : d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: Math.abs(d.getFullYear() - new Date().getFullYear()) > 0 ? 'numeric' : undefined, ...tzOpt() }) + ' · ';
+    const tTxt = d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', ...tzOpt() });
+    const sTxt = state.live ? '' : state.timeRate === 0 ? ' · ' + tx('pausa', 'paused', 'pause', 'en pausa', 'pausiert') : state.timeRate === 1 ? '' : ` · ${rateLabel(state.timeRate)}`;
+    if (td.textContent !== dTxt) td.textContent = dTxt;
+    if (tt.textContent !== tTxt) tt.textContent = tTxt;
+    if (ts.textContent !== sTxt) ts.textContent = sTxt;
     timePill.classList.toggle('live', state.live);
     const paused = !state.live && state.timeRate === 0;
     tPause.replaceChildren(icon(paused ? 'play' : 'pause'));
@@ -629,18 +632,27 @@ async function main() {
     fitTimeCtl();
   }
   /**
-   * Barra del tempo: su una riga se c'è spazio a sinistra del menu centrale, altrimenti su due righe centrate
-   * (tasti sopra, ora sotto), così non si sovrappone mai al menu.
+   * Barra del tempo sempre su una riga, mai sopra il menu centrale: se accanto al menu non c'è spazio si toglie
+   * prima lo stato («pausa», «×60»: lo dicono già il pulsante centrale e le frecce evidenziate), poi la data,
+   * infine la barra si stringe un po'.
    */
+  const fitCtx = document.createElement('canvas').getContext('2d');
+  let fitOver = 0;
   function fitTimeCtl() {
-    if (state.mode !== 'sky') return;
+    if (state.mode !== 'sky' || !fitCtx) return;
     const dock = dockSky.getBoundingClientRect();
     if (!dock.width) return;
-    const btns = timeCtl.firstElementChild as HTMLElement;
-    const rowW = btns.offsetWidth + timePill.offsetWidth + 14;
-    const left = timeCtl.getBoundingClientRect().left;
-    const stack = left + rowW > dock.left - 10;
-    if (stack !== timeCtl.classList.contains('stack')) timeCtl.classList.toggle('stack', stack);
+    const box = timeCtl.getBoundingClientRect();
+    const room = dock.left - 10 - box.left;
+    fitCtx.font = getComputedStyle(timePill.querySelector('.tp-t')!).font;
+    const tw = (sel: string) => fitCtx.measureText(timePill.querySelector(sel)!.textContent || '').width;
+    const t = tw('.tp-t'), s1 = tw('.tp-s'), d1 = tw('.tp-d');
+    const lv0 = +(timeCtl.dataset.fit || 0);
+    // larghezza fissa della barra (tasti, pallino, margini) ricavata da quella reale meno il testo mostrato
+    if (lv0 < 3) fitOver = box.width - t - (lv0 < 1 ? s1 : 0) - (lv0 < 2 ? d1 : 0);
+    const base = fitOver + t;
+    const lv = base + s1 + d1 <= room ? 0 : base + d1 <= room ? 1 : base <= room ? 2 : 3;
+    if (lv !== lv0) timeCtl.dataset.fit = String(lv);
   }
   function rateLabel(r: number) {
     const a = Math.abs(r), s = r < 0 ? '−' : '';
@@ -653,8 +665,6 @@ async function main() {
   function updateShipHud() {
     const t = ship.telemetry();
     feel.setWarp(Math.max(0, Math.min(1, (Math.log10(Math.max(1, t.speed)) - 3) / 7)));
-    // in viaggio i comandi sono bloccati (resta solo «Ferma») e si sbloccano poco prima dell'arrivo
-    document.body.classList.toggle('travel-lock', ship.travelLocked);
     setLandMode(ship.landingSite() ? 'land' : ship.target && !ship.autopilot ? 'approach' : 'sky');
     // da ferma la telemetria si riduce al minimo (stato e bersaglio); si espande solo in movimento
     const moving = t.autopilot || t.speed > 0.5;
@@ -863,6 +873,7 @@ async function main() {
     if (idleT > 6 && !sheetOpen() && !throttleActive && !document.body.classList.contains('touring')) document.body.classList.add('idle');
     if (state.mode === 'sky') {
       sky.update(dt); sky.updateOverlay(); sky.render(renderer);
+      if (document.body.classList.contains('travel-lock')) document.body.classList.remove('travel-lock');
       // ingrandimento come in un telescopio: 1× ≈ campo dell'occhio
       syncZoom(); syncMag();
       // zoom su un oggetto: il tempo va in pausa, così l'oggetto resta fermo nell'inquadratura
@@ -879,6 +890,8 @@ async function main() {
     else {
       if (prologue?.running) prologue.tick(dt);
       ship.update(dt); ship.updateOverlay(); ship.render(renderer); syncZoom();
+      // blocco dei comandi in viaggio: aggiornato a ogni fotogramma, così si scioglie nell'istante dell'arrivo
+      if (document.body.classList.contains('travel-lock') !== ship.travelLocked) document.body.classList.toggle('travel-lock', ship.travelLocked);
       // curvatura: il tunnel cresce sopra la velocità della luce; lampo azzurro quando la si supera
       const sp = ship.speed / C_KMS;
       const w = reducedMotion() ? 0 : Math.max(0, Math.min(1, Math.log10(Math.max(sp, 1e-9)) / 4 + 0.15));
