@@ -1,7 +1,7 @@
 {
   "name": "vastity",
   "private": true,
-  "version": "0.8.19",
+  "version": "0.8.20",
   "type": "module",
   "description": "Vastity — esplora il cielo e lo spazio in full immersion",
   "scripts": {

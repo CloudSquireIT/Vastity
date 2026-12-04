@@ -2,6 +2,16 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.8.20
+
+- Codici beta a uso singolo: il server di riscatto ricorda su quale dispositivo è stato usato ogni codice
+  (lo stesso dispositivo può reinserirlo); il codice personale vale ovunque.
+- Annunci con premio pronti con Google AdMob (consenso GDPR, permesso di tracciamento su iPhone,
+  «Privacy degli annunci» nelle impostazioni). Restano spenti finché gli acquisti non sono collegati;
+  Android e iPhone si accendono ciascuno per conto suo.
+- Impostazioni: link alla privacy policy, ora su danielemancini.eu/vastity, aggiornata con annunci,
+  acquisti e codici beta.
+
 ## 0.8.19
 
 - Codici beta: in **Impostazioni → Il tuo piano → Inserisci codice** un codice valido sblocca tutto, come Pro.
