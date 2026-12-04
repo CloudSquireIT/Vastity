@@ -20,4 +20,16 @@ fs.writeFileSync(path.join(out, '.htaccess'), `<IfModule mod_headers.c>
   </Files>
 </IfModule>
 `);
+// i file passano anche da file.php, che imposta l'intestazione CORS via PHP (Aruba e altri hosting
+// condivisi non sempre applicano mod_headers dal .htaccess)
+fs.writeFileSync(path.join(out, 'file.php'), `<?php
+// Vastity: serve i dati aggiornabili dell'app con l'intestazione CORS.
+$files = [${files.map((f) => `'${f}'`).join(', ')}];
+$f = isset($_GET['f']) ? $_GET['f'] : '';
+if (!in_array($f, $files, true) || !is_file(__DIR__ . '/' . $f)) { http_response_code(404); exit; }
+header('Access-Control-Allow-Origin: *');
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: ' . ($f === 'version.json' ? 'no-cache' : 'public, max-age=86400'));
+readfile(__DIR__ . '/' . $f);
+`);
 console.log(`dati del sito in ${out}: ${files.join(', ')}`);

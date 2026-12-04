@@ -45,7 +45,7 @@ jobs:
         run: |
           sudo apt-get install -y -qq lftp
           # version.json per ultimo: le app vedono la nuova versione solo quando i file sono già al loro posto
-          lftp -u "$FTP_USER,$FTP_PASSWORD" "$FTP_HOST" -e "set ftp:ssl-allow true;set ssl:verify-certificate no;  mkdir -p -f $FTP_DIR; cd $FTP_DIR; mput site-data/exoplanets.json site-data/deepsky.json site-data/galaxy-photos.json site-data/smallbodies.json site-data/.htaccess; put site-data/version.json; bye"
+          lftp -u "$FTP_USER,$FTP_PASSWORD" "$FTP_HOST" -e "set ftp:ssl-allow true;set ssl:verify-certificate no;  mkdir -p -f $FTP_DIR; cd $FTP_DIR; mput site-data/exoplanets.json site-data/deepsky.json site-data/galaxy-photos.json site-data/smallbodies.json site-data/.htaccess site-data/file.php; put site-data/version.json; bye"
       - name: FTP non configurato
         if: env.HAS_FTP != 'true'
         run: echo "::warning::Secret FTP_* mancanti, i dati sono solo nell'artefatto 'site-data', da caricare a mano in /vastity/data"
