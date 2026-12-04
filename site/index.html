@@ -39,6 +39,7 @@
     --spark: #cfe0ff;
     --warm: #ffcf8a;
     --glass: rgba(12, 16, 28, .58);
+    --band: rgba(5, 8, 18, .9);
     --f-display: "Space Grotesk", system-ui, sans-serif;
     --f-text: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --pad: clamp(20px, 5vw, 72px);
@@ -65,13 +66,16 @@
   html[lang="it"] [data-l="it"], html[lang="en"] [data-l="en"], html[lang="fr"] [data-l="fr"] { display: revert !important; }
 
   /* --- N3 · pillola fluttuante ----------------------------------------------------- */
-  .bar { position: fixed; z-index: 20; top: calc(14px + env(safe-area-inset-top, 0px)); left: var(--pad); right: var(--pad);
-    display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+  .bar { position: fixed; z-index: 20; top: 0; left: 0; right: 0; padding: calc(10px + env(safe-area-inset-top, 0px)) var(--pad) 10px;
+    display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+    border-bottom: 1px solid transparent; transition: background-color .25s, border-color .25s; }
   .bar > * { pointer-events: auto; }
+  /* dopo l'apertura: un'unica fascia con marchio e lingue, della stessa tinta del righello */
+  .bar.solid { background: var(--band); border-bottom-color: var(--line); pointer-events: auto;
+    -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); }
   .pill { display: inline-flex; align-items: center; gap: 12px; padding: 6px 16px 6px 8px; border-radius: var(--r-pill);
     border: 1px solid transparent; transition: background-color .25s, border-color .25s; }
-  .bar.solid .pill, .bar.solid .langs { background: var(--glass); border-color: var(--line);
-    -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); }
+  .bar.solid .langs { background: transparent; border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .logo { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; min-height: 44px; }
   .logo .mark { width: 42px; height: 38px; }
   .wordmark { font: 300 14px/1 var(--f-display); letter-spacing: .42em; margin-right: -.42em; }
@@ -216,10 +220,11 @@
   /* --- schermi stretti ----------------------------------------------------------------------- */
   @media (max-width: 900px) {
     .j-grid, .ledger { grid-template-columns: minmax(0, 1fr); }
-    .pane { grid-column: 1; grid-row: 1; position: sticky; top: calc(76px + env(safe-area-inset-top, 0px)); height: auto; z-index: 5; gap: 0;
-      margin: 0 calc(var(--pad) * -1); padding: 12px var(--pad) 10px; background: rgba(3, 5, 12, .72); border-bottom: 1px solid var(--line);
+    .pane { grid-column: 1; grid-row: 1; position: sticky; top: var(--bar-h, 76px); height: auto; z-index: 5; gap: 0;
+      margin: 0 calc(var(--pad) * -1); padding: 6px var(--pad) 12px; background: var(--band); border-bottom: 1px solid var(--line);
       -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); }
     .frames { display: none; }
+    .bar.solid { border-bottom-color: transparent; }
     .steps { grid-row: 2; }
     .step, .step:last-child { min-height: 0; padding: 56px 0 24px; }
     .step figure.inline { display: block; margin: 0 0 24px; border-radius: var(--r-m); overflow: hidden; border: 1px solid var(--line); background: var(--deep); aspect-ratio: 16 / 9; }
@@ -373,7 +378,7 @@
 
         <li class="step" style="--c: #e6dcff">
           <div class="dist"><b class="num"><span class="count" data-to="2537000">2537000</span> <span data-l="it">anni</span><span data-l="en">years</span><span data-l="fr">ans</span></b><span class="sub"><span data-l="it">di luce</span><span data-l="en">of light</span><span data-l="fr">de lumière</span></span></div>
-          <figure class="inline"><img src="img/andromeda-800.webp" srcset="img/andromeda-800.webp 800w, img/andromeda.webp 1600w" sizes="100vw" alt="La Galassia di Andromeda vista dalla navicella, con la piccola galassia M32 accanto" width="1600" height="900" loading="lazy"></figure>
+          <figure class="inline"><img src="img/andromeda-800.webp" srcset="img/andromeda-800.webp 800w, img/andromeda.webp 1600w" sizes="100vw" alt="La Galassia di Andromeda nel cielo di Vastity, con le piccole galassie M32 e M110" width="1600" height="900" loading="lazy"></figure>
           <div class="body">
             <h3><span data-l="it">Andromeda, la galassia vicina</span><span data-l="en">Andromeda, the galaxy next door</span><span data-l="fr">Andromède, la galaxie voisine</span></h3>
             <p><span data-l="it">La regina del Gruppo Locale, più grande della Via Lattea. Le due si stanno avvicinando: tra qualche miliardo di anni potrebbero fondersi in un'unica grande galassia.</span><span data-l="en">Queen of the Local Group, bigger than the Milky Way. The two are drawing closer: in a few billion years they may merge into one great galaxy.</span><span data-l="fr">Reine du Groupe local, plus grande que la Voie lactée. Les deux se rapprochent : dans quelques milliards d'années, elles pourraient fusionner en une seule grande galaxie.</span></p>

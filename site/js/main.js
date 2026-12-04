@@ -44,7 +44,9 @@
   var bar = document.querySelector('.bar');
   var hero = document.querySelector('.hero');
   function onScrollBar() { bar.classList.toggle('solid', window.scrollY > hero.offsetHeight - 120); }
+  function barHeight() { root.style.setProperty('--bar-h', bar.offsetHeight + 'px'); }
   addEventListener('scroll', onScrollBar, { passive: true }); onScrollBar();
+  addEventListener('resize', barHeight); barHeight();
 
   // --- il viaggio: immagine attiva, righello, contatori ----------------------------------------
   var steps = [].slice.call(document.querySelectorAll('.step'));
