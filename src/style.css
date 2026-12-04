@@ -1473,3 +1473,19 @@ body:not([data-mode="ship"]) .zoom-ctl.zoom-only { right: auto; left: calc(14px 
 /* 0.8.17: viaggio della luce da sinistra (partenza) a destra (oggi) */
 .timeline.interactive .timeline-fill.photon { margin-left: calc(100% - var(--w)); }
 .tl-scale span:first-child { transform: translateX(-100%); }
+
+/* --- Accesso: schermata di scelta, piani, annuncio di prova --- */
+.gate { display: grid; gap: 12px; }
+.gate .btn.block, .plan-card .btn.block { width: 100%; justify-content: center; }
+.gate-ad { font-weight: 600; }
+.plan-cards { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.plan-card { padding: 14px; border-radius: 18px; border: 1px solid var(--line); background: linear-gradient(160deg, rgba(156, 194, 255, .10), rgba(255, 255, 255, .03)); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); display: grid; gap: 8px; }
+.plan-card.pro { background: linear-gradient(160deg, rgba(190, 150, 255, .16), rgba(255, 255, 255, .03)); }
+.plan-card.owned { opacity: .75; }
+.plan-n { font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.plan-tag { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--accent-2); color: #050814; }
+.plan-perks { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
+.plan-card p { margin: 0; }
+.plan-section { display: grid; gap: 8px; justify-items: start; }
+.ad-test { position: fixed; inset: 0; z-index: 9999; display: grid; place-content: center; gap: 14px; text-align: center; padding: 24px; background: #05070d; color: var(--ink); }
+.ad-test-k { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .6; }

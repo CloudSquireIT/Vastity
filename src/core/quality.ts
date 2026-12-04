@@ -1,6 +1,7 @@
 // Qualità grafica in base al dispositivo e risoluzione adattiva per restare fluidi
 // anche sugli schermi a 120 Hz.
 import * as THREE from 'three';
+import { fullAtLaunch } from './access';
 
 export type Tier = 'low' | 'mid' | 'high' | 'ultra';
 
@@ -75,7 +76,15 @@ export function rememberLagChoice(c: LagChoice) {
 const choice = userChoice();
 const reduced = lagChoice() === 'reduce';
 // automatica: massimo dettaglio; quella del dispositivo solo se l'utente ha chiesto di alleggerire
-const tier: Tier = choice === 'auto' ? (reduced ? detectedTier : 'ultra') : choice;
+const chosenTier: Tier = choice === 'auto' ? (reduced ? detectedTier : 'ultra') : choice;
+/** Versione gratuita a qualità ridotta (accesso completo finito): al massimo «media». */
+export const STANDARD_MAX: Tier = 'mid';
+export function capTier(t: Tier, max: Tier): Tier { return TIER_IDS.indexOf(t) > TIER_IDS.indexOf(max) ? max : t; }
+/** Avvio a qualità ridotta perché l'accesso completo di oggi è già finito. */
+export const launchedReduced = !fullAtLaunch && chosenTier !== capTier(chosenTier, STANDARD_MAX);
+const tier: Tier = fullAtLaunch ? chosenTier : capTier(chosenTier, STANDARD_MAX);
+/** Valori pieni del livello scelto (per tornare al massimo dopo un annuncio o un acquisto). */
+export const chosenQuality = { tier: chosenTier, ...TIERS[chosenTier] };
 export const quality: Quality & { auto: boolean; adaptive: boolean } = {
   tier, auto: choice === 'auto', ...TIERS[tier],
   /** riduzioni automatiche (risoluzione, risparmio energetico) solo se l'utente le ha accettate */
@@ -149,4 +158,21 @@ export class AdaptiveResolution {
       this.cooldown = 3;
     }
   }
+}
+
+/**
+ * Passaggio a qualità ridotta durante l'uso (accesso completo finito e l'utente continua gratis):
+ * risoluzione e texture nuove scendono subito; stelle e polveri già costruite restano fino al prossimo avvio.
+ */
+export function applyReducedLive(renderer: THREE.WebGLRenderer) {
+  const s = TIERS[capTier(chosenTier, STANDARD_MAX)];
+  quality.tex = s.tex;
+  quality.maxDpr = Math.min(quality.maxDpr, s.maxDpr);
+  if (renderer.getPixelRatio() > quality.maxDpr) renderer.setPixelRatio(quality.maxDpr);
+}
+/** Ritorno al massimo senza ricaricare (possibile solo se la scena è stata costruita al massimo). */
+export function applyFullLive(renderer: THREE.WebGLRenderer) {
+  quality.tex = chosenQuality.tex;
+  quality.maxDpr = chosenQuality.maxDpr;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.maxDpr));
 }

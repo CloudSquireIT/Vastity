@@ -1,6 +1,14 @@
 # Vastity — monetization plan (free / ads / Plus / Pro) and store screenshots
 
-Status: proposal, not implemented. Version baseline: 0.8.18.
+Status: steps 1–4 of §9 built behind a switch (off in release builds until §8 is configured).
+Try it: `npm run dev`, open `/?paywall&freeSec=20&passSec=30` (shortened times). Tests: `npm run test:access`.
+
+Built: `src/core/access.ts` (counter, plans), `src/features/paywall.ts` (choice sheet, locks, "Your plan"
+in Settings), `src/native/{config,ads,purchases}.ts` (test ad and test purchases; real AdMob/RevenueCat
+next), quality at launch + live reduce in `src/core/quality.ts`. Locked when not unlocked: galaxies,
+black holes and quasars (trips, teleports, ship presets), exoplanets past the first 50, tours, quality
+High/Maximum, journal, astrophoto planner, cloud backup. Not yet locked: widgets, share-card logo,
+moon atlas, weather, satellite passes. Day-one counter starts after the First voyage.
 
 ## 1. The model in one picture
 

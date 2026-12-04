@@ -28,7 +28,7 @@ import { deepById } from './data/deep';
 import { animateIcon, badgeUnlocked, initFx, rippleAtLastTap, startShootingStars, trackPointer } from './ui/fx';
 import { loadISS } from './features/iss';
 import { AU_IN_KM, C_KMS, setLoadProgress, stars } from './data/catalog';
-import { AdaptiveResolution, lagChoice, quality, rememberLagChoice } from './core/quality';
+import { AdaptiveResolution, applyFullLive, applyReducedLive, lagChoice, launchedReduced, quality, rememberLagChoice } from './core/quality';
 import { feel, haptic, reducedMotion } from './core/feel';
 import { initDiagnostics } from './core/diagnostics';
 import { initTextures, resetManagedTextures, textureTick } from './core/textures';
@@ -42,6 +42,8 @@ import { startFirstTrip } from './features/firstTrip';
 import { showWelcome } from './ui/welcome';
 import { liquidDock } from './ui/liquidDock';
 import { initTours, openTours } from './features/tours';
+import { MONETIZATION, clock, fullAtLaunch, isFull, tickAccess } from './core/access';
+import { initPaywall, openGate, requireRef } from './features/paywall';
 import { LOCALE, num, tx } from './i18n';
 
 const app = document.getElementById('app')!;
@@ -138,6 +140,8 @@ async function main() {
   trackPointer();
 
   const bg = new Background();
+  // versione gratuita a qualità ridotta: niente polveri e cielo profondo in più
+  if (!fullAtLaunch) bg.lite = true;
   const sky = new SkyView(bg, overlay);
   const ship = new ShipView(bg, overlay);
   sky.attach();
@@ -151,7 +155,7 @@ async function main() {
     centerSky: (r) => { if (state.mode !== 'sky') setMode('sky'); sky.centerOn(r); },
     selectSky: (r) => sky.select(r),
     flyTo: (r) => flyTo(r),
-    teleport: (r) => { if (state.mode !== 'ship') setMode('ship'); ship.placeNear(r); },
+    teleport: (r) => requireRef(r, () => { if (state.mode !== 'ship') setMode('ship'); ship.placeNear(r); }),
     setPlace: (id) => sky.setPlace(id),
     setMode: (m, instant) => setMode(m, instant),
     shareImage: (r) => shareImage(r),
@@ -440,7 +444,8 @@ async function main() {
     });
   }
 
-  function flyTo(r: ObjRef) {
+  function flyTo(r: ObjRef) { requireRef(r, () => flyToNow(r)); }
+  function flyToNow(r: ObjRef) {
     if (state.mode === 'sky') {
       setMode('ship');
       setTimeout(() => { ship.goTo(r); toast(routeTo(r)); }, 700);
@@ -451,6 +456,8 @@ async function main() {
   }
 
   function openPlacePanel() {
+    // mete nello spazio profondo: la funzione porta con sé l'oggetto, per il controllo dell'accesso
+    const G = (ref: ObjRef) => Object.assign(() => ship.placeNear(ref), { ref });
     const presets: [string, string, () => void][] = [
       [tx('Orbita terrestre', 'Earth orbit', 'Orbite terrestre', 'Órbita terrestre', 'Erdumlaufbahn'), tx('Terra', 'Earth', 'Terre', 'Tierra', 'Erde'), () => ship.placeNear({ kind: 'body', id: 'earth' })],
       [tx('Luna', 'Moon', 'Lune', 'Luna', 'Mond'), `${num(384400)} km`, () => ship.placeNear({ kind: 'body', id: 'moon' })],
@@ -464,16 +471,16 @@ async function main() {
       [tx('Betelgeuse', 'Betelgeuse', 'Bételgeuse', 'Betelgeuse', 'Beteigeuze'), tx('Supergigante rossa', 'Red supergiant', 'Supergéante rouge', 'Supergigante roja', 'Roter Überriese'), () => byHip('27989')],
       [tx('Pleiadi', 'Pleiades', 'Pléiades', 'Pléyades', 'Plejaden'), `444 ${LYS}`, () => ship.placeNear({ kind: 'messier', id: 'M45' })],
       [tx('Nebulosa di Orione', 'Orion Nebula', 'Nébuleuse d\'Orion', 'Nebulosa de Orión', 'Orionnebel'), `${num(1344)} ${LYS}`, () => ship.placeNear({ kind: 'messier', id: 'M42' })],
-      [tx('Via Lattea', 'Milky Way', 'Voie lactée', 'Vía Láctea', 'Milchstraße'), tx('Vista dall\'esterno', 'Seen from outside', 'Vue de l\'extérieur', 'Vista desde fuera', 'Von außen gesehen'), () => ship.placeNear({ kind: 'deep', id: 'milkyway' })],
-      ['Sagittarius A*', tx('Buco nero al centro galattico', 'Black hole at the galactic centre', 'Trou noir au centre galactique', 'Agujero negro del centro galáctico', 'Schwarzes Loch im galaktischen Zentrum'), () => ship.placeNear({ kind: 'deep', id: 'sgra' })],
-      ['Omega Centauri', tx('Ammasso globulare', 'Globular cluster', 'Amas globulaire', 'Cúmulo globular', 'Kugelsternhaufen'), () => ship.placeNear({ kind: 'deep', id: 'omegacen' })],
-      [tx('Pulsar del Granchio', 'Crab Pulsar', 'Pulsar du Crabe', 'Púlsar del Cangrejo', 'Krebspulsar'), tx('Stella di neutroni', 'Neutron star', 'Étoile à neutrons', 'Estrella de neutrones', 'Neutronenstern'), () => ship.placeNear({ kind: 'deep', id: 'crabpsr' })],
-      [tx('Andromeda', 'Andromeda', 'Andromède', 'Andrómeda', 'Andromeda'), tx(`${num(2.5, 1, 1)} milioni di anni luce`, `${num(2.5, 1, 1)} million light years`, `${num(2.5, 1, 1)} millions d'années-lumière`, `${num(2.5, 1, 1)} millones de años luz`, `${num(2.5, 1, 1)} Millionen Lichtjahre`), () => ship.placeNear({ kind: 'deep', id: 'm31g' })],
-      [tx('Galassia Sombrero', 'Sombrero Galaxy', 'Galaxie du Sombrero', 'Galaxia del Sombrero', 'Sombrerogalaxie'), tx('31 milioni di anni luce', '31 million light years', '31 millions d\'années-lumière', '31 millones de años luz', '31 Millionen Lichtjahre'), () => ship.placeNear({ kind: 'deep', id: 'm104g' })],
-      ['M87*', tx('Il primo buco nero fotografato', 'The first black hole imaged', 'Le premier trou noir photographié', 'El primer agujero negro fotografiado', 'Das erste abgebildete Schwarze Loch'), () => ship.placeNear({ kind: 'deep', id: 'm87bh' })],
-      ['TON 618', tx('Quasar a 10 miliardi di anni luce', 'Quasar 10 billion light years away', 'Quasar à 10 milliards d\'années-lumière', 'Cuásar a 10 000 millones de años luz', 'Quasar in 10 Milliarden Lichtjahren'), () => ship.placeNear({ kind: 'deep', id: 'ton618' })],
+      [tx('Via Lattea', 'Milky Way', 'Voie lactée', 'Vía Láctea', 'Milchstraße'), tx('Vista dall\'esterno', 'Seen from outside', 'Vue de l\'extérieur', 'Vista desde fuera', 'Von außen gesehen'), G({ kind: 'deep', id: 'milkyway' })],
+      ['Sagittarius A*', tx('Buco nero al centro galattico', 'Black hole at the galactic centre', 'Trou noir au centre galactique', 'Agujero negro del centro galáctico', 'Schwarzes Loch im galaktischen Zentrum'), G({ kind: 'deep', id: 'sgra' })],
+      ['Omega Centauri', tx('Ammasso globulare', 'Globular cluster', 'Amas globulaire', 'Cúmulo globular', 'Kugelsternhaufen'), G({ kind: 'deep', id: 'omegacen' })],
+      [tx('Pulsar del Granchio', 'Crab Pulsar', 'Pulsar du Crabe', 'Púlsar del Cangrejo', 'Krebspulsar'), tx('Stella di neutroni', 'Neutron star', 'Étoile à neutrons', 'Estrella de neutrones', 'Neutronenstern'), G({ kind: 'deep', id: 'crabpsr' })],
+      [tx('Andromeda', 'Andromeda', 'Andromède', 'Andrómeda', 'Andromeda'), tx(`${num(2.5, 1, 1)} milioni di anni luce`, `${num(2.5, 1, 1)} million light years`, `${num(2.5, 1, 1)} millions d'années-lumière`, `${num(2.5, 1, 1)} millones de años luz`, `${num(2.5, 1, 1)} Millionen Lichtjahre`), G({ kind: 'deep', id: 'm31g' })],
+      [tx('Galassia Sombrero', 'Sombrero Galaxy', 'Galaxie du Sombrero', 'Galaxia del Sombrero', 'Sombrerogalaxie'), tx('31 milioni di anni luce', '31 million light years', '31 millions d\'années-lumière', '31 millones de años luz', '31 Millionen Lichtjahre'), G({ kind: 'deep', id: 'm104g' })],
+      ['M87*', tx('Il primo buco nero fotografato', 'The first black hole imaged', 'Le premier trou noir photographié', 'El primer agujero negro fotografiado', 'Das erste abgebildete Schwarze Loch'), G({ kind: 'deep', id: 'm87bh' })],
+      ['TON 618', tx('Quasar a 10 miliardi di anni luce', 'Quasar 10 billion light years away', 'Quasar à 10 milliards d\'années-lumière', 'Cuásar a 10 000 millones de años luz', 'Quasar in 10 Milliarden Lichtjahren'), G({ kind: 'deep', id: 'ton618' })],
     ];
-    const grid = h('div', { class: 'worlds' }, ...presets.map(([n, s, f]) => h('button', { class: 'world', onclick: () => { closeSheet(); fade.classList.add('on'); setTimeout(() => { f(); fade.classList.remove('on'); }, 300); } }, h('div', { class: 'world-n' }, n), h('div', { class: 'world-s' }, s))));
+    const grid = h('div', { class: 'worlds' }, ...presets.map(([n, s, f]) => h('button', { class: 'world', onclick: () => requireRef((f as { ref?: ObjRef }).ref, () => { closeSheet(); fade.classList.add('on'); setTimeout(() => { f(); fade.classList.remove('on'); }, 300); }) }, h('div', { class: 'world-n' }, n), h('div', { class: 'world-s' }, s))));
     const toursBtn = h('button', { class: 'btn block tours-btn', onclick: () => openTours() }, tx('Tour guidati', 'Guided tours', 'Visites guidées', 'Visitas guiadas', 'Geführte Touren'), ' ›');
     openSheet('place', tx('Posiziona la navicella', 'Place the spaceship', 'Placer le vaisseau', 'Coloca la nave', 'Raumschiff platzieren'), h('div', {}, toursBtn, h('p', { class: 'muted' }, tx('Teletrasportati ovunque, poi pilota liberamente: trascina per girare, usa la manetta a destra per accelerare (fino a e oltre la velocità della luce).', 'Teleport anywhere, then fly freely: drag to turn and use the throttle on the right to accelerate (up to and beyond the speed of light).', 'Téléportez-vous n\'importe où, puis pilotez librement : glissez pour tourner, utilisez la manette à droite pour accélérer (jusqu\'à la vitesse de la lumière et au-delà).', 'Teletranspórtate a cualquier lugar y luego vuela libremente: arrastra para girar y usa el acelerador de la derecha para acelerar (hasta la velocidad de la luz y más allá).', 'Teleportiere dich irgendwohin und flieg dann frei: Ziehen zum Drehen, mit dem Schubregler rechts beschleunigen (bis zur Lichtgeschwindigkeit und darüber hinaus).')), grid), { wide: true });
   }
@@ -810,7 +817,8 @@ async function main() {
     // eventi, widget e conto alla rovescia automatico si aggiornano quando si torna nell'app
     if (Date.now() - lastAlerts > 10 * 60e3) { lastAlerts = Date.now(); void refreshAlerts(); }
   });
-  setTimeout(() => { void initCloudSync(); }, 3000);
+  // backup nel cloud: funzione di Pro (non basta la prova del giorno)
+  if (!MONETIZATION || clock.planAllows('cloud')) setTimeout(() => { void initCloudSync(); }, 3000);
   // Siri, Comandi rapidi, Spotlight, widget, scorciatoie dell'icona e link vastity://
   initIntents((a) => {
     if (!state.settings.welcomeDone) return;
@@ -860,6 +868,33 @@ async function main() {
     calm = now - lastInput > 1500 && now - movedT > 600 && Math.abs(state.timeRate) <= 60 && !prologue?.running
       && !(state.mode === 'ship' && (ship.speed > 0 || ship.autopilot || ship.isLanding)) && !document.body.classList.contains('touring');
   }
+  // --- Accesso: 5 minuti al giorno con tutto sbloccato, poi annuncio, piano o qualità ridotta ------------
+  const toReduced = () => {
+    applyReducedLive(renderer); adaptive.scale = renderer.getPixelRatio(); bg.lite = true;
+    toast(tx('Qualità ridotta · Impostazioni → Il tuo piano per tornare al massimo', 'Reduced quality · Settings → Your plan to go back to maximum', 'Qualité réduite · Réglages → Votre offre pour revenir au maximum', 'Calidad reducida · Ajustes → Tu plan para volver al máximo', 'Reduzierte Qualität · Einstellungen → Dein Tarif, um zurück zum Maximum zu gehen'));
+  };
+  initPaywall({
+    // tornati al massimo: se la scena è stata costruita ridotta si ricarica da qui (stessa vista), altrimenti subito
+    unlocked: () => {
+      if (launchedReduced) { snapshot(); setTimeout(() => location.reload(), 600); return; }
+      applyFullLive(renderer); adaptive.scale = renderer.getPixelRatio();
+      if (!quality.adaptive) bg.lite = false;
+    },
+    reduced: toReduced,
+  });
+  let gatePending = false, gateWait = 0, launchGate = MONETIZATION && !fullAtLaunch;
+  /** Il conteggio parte dopo il filmato, il benvenuto e (il primo giorno) il «Primo viaggio». */
+  const counting = () => !prologue && !!state.settings.welcomeDone && (state.settings.firstTrip ?? 0) >= 3;
+  const naturalPause = () => !sheetOpen() && !prologue && !document.body.classList.contains('travel-lock') && !document.body.classList.contains('touring') && !document.querySelector('.tutorial, .welcome');
+  function accessTick(dt: number) {
+    if (!MONETIZATION) return;
+    if (tickAccess(dt, counting())) { gatePending = true; gateWait = 0; }
+    if (launchGate && counting() && naturalPause()) { launchGate = false; if (!isFull()) setTimeout(() => { if (naturalPause()) openGate(); }, 2500); }
+    if (!gatePending) return;
+    gateWait += dt;
+    // si aspetta una pausa naturale (arrivo, pannello chiuso), al massimo un minuto
+    if (naturalPause() || gateWait > 60) { gatePending = false; if (!isFull()) openGate(); }
+  }
   function frame(now: number) {
     // risparmio energetico o telefono caldo: circa 30 fotogrammi al secondo
     if (power.saver && quality.adaptive && now - last < 30) return;
@@ -906,6 +941,7 @@ async function main() {
     // texture su richiesta: carica la risoluzione che serve, libera quella che non si vede più
     textureTick(now);
     updateCalm(now);
+    accessTick(dt);
     hudT += dt;
     if (hudT > 0.2) {
       checkMissions(hudT);

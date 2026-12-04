@@ -1,4 +1,6 @@
 import { AstroPlan, Interval, computeAstroPlan } from '../features/astrophoto';
+import { can } from '../core/access';
+import { openGate, planSection, requireFeature } from '../features/paywall';
 import { cloud, exportBackup, importBackup } from '../features/backup';
 import { EVENT_SYMBOL, ISLAND_LABELS, autoCountdown, eventEnd, setAutoCountdown, updateWidgets } from '../features/widgets';
 import { tzOpt } from '../features/location';
@@ -291,6 +293,7 @@ function astroPhotoSection() {
   let filled = false;
   box.addEventListener('toggle', () => {
     if (!box.open || filled) return;
+    if (!can('astrophoto')) { box.open = false; requireFeature('astrophoto', () => {}); return; }
     filled = true;
     let p: AstroPlan;
     try { p = computeAstroPlan(new Date()); } catch { box.append(h('p', { class: 'muted small' }, tx('Calcolo non riuscito.', 'Couldn\'t work it out.', 'Calcul impossible.', 'No se ha podido calcular.', 'Konnte nicht berechnet werden.'))); return; }
@@ -621,7 +624,9 @@ export function openSettings() {
   const bortleLbl = h('span', { class: 'muted small' }, bortleName(st.bortle));
   bortle.addEventListener('input', () => { st.bortle = +bortle.value; st.bortleManual = true; bortleLbl.textContent = bortleName(st.bortle); saveSettings(); });
   const langs = h('div', { class: 'chips' }, ...LANGS.map((l) => h('button', { class: 'chip' + (l.id === lang ? ' on' : ''), lang: l.id, onclick: () => { if (l.id !== lang) setLang(l.id); } }, l.name)));
+  const plan = planSection();
   const body = h('div', { class: 'settings' },
+    plan ? h('h3', {}, tx('Il tuo piano', 'Your plan', 'Votre offre', 'Tu plan', 'Dein Tarif')) : null, plan,
     h('h3', {}, tx('Lingua', 'Language', 'Langue', 'Idioma', 'Sprache')),
     langs,
     h('h3', {}, tx('Posizione', 'Location', 'Position', 'Ubicación', 'Standort')),
@@ -698,7 +703,8 @@ function countUp(text: string): HTMLElement {
 }
 
 /** Diario delle osservazioni: tutto ciò che hai salvato o trovato, raggruppato per giorno. */
-export function openJournal() {
+export function openJournal() { requireFeature('journal', openJournalNow); }
+function openJournalNow() {
   const body = h('div', { class: 'journal' });
   const render = () => {
     body.replaceChildren();
@@ -830,6 +836,7 @@ function qualityControl() {
   range.addEventListener('change', () => {
     const id = ids[+range.value];
     if (id === (state.settings.quality ?? 'auto')) return;
+    if ((id === 'high' || id === 'ultra') && !can('ultra')) { range.value = String(ids.indexOf(state.settings.quality ?? 'auto')); paint(ids[+range.value]); closeSheet(); setTimeout(() => openGate('ultra'), 300); return; }
     state.settings.quality = id;
     saveSettings();
     toast(tx('Applico la nuova qualità…', 'Applying the new quality…', 'Application de la nouvelle qualité…', 'Aplicando la nueva calidad…', 'Neue Qualität wird angewendet …'));

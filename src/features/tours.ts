@@ -5,6 +5,7 @@ import { stars } from '../data/catalog';
 import { bus } from '../state';
 import { feel } from '../core/feel';
 import { ObjRef, refName, sameRef } from './objects';
+import { requireFeature } from './paywall';
 
 type T3 = [string, string, string, string, string];
 type Spec = ObjRef | { hip: string };
@@ -83,7 +84,8 @@ let host: TourHost;
 let card: HTMLElement | null = null;
 export function initTours(h0: TourHost) { host = h0; }
 
-export function openTours() {
+export function openTours() { requireFeature('tours', openToursNow); }
+function openToursNow() {
   const list = h('div', { class: 'list tours' });
   for (const t of TOURS) {
     list.append(h('button', { class: 'row tour-row', onclick: () => { closeSheet(); setTimeout(() => playTour(t), 350); } },
