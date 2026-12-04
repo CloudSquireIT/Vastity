@@ -1430,5 +1430,5 @@ body[data-mode="ship"] .gyro-btn { display: none; }
 .time-ctl[data-fit="3"] .tbtn { width: 28px; height: 28px; }
 .time-ctl[data-fit="3"] .time-btns > .tbtn:nth-child(2) { width: 34px; height: 34px; }
 .time-ctl[data-fit="3"] .time-pill { padding: 0 8px 0 8px; }
-/* cielo: lo slider dello zoom torna, a destra accanto a quello della magnitudine */
-body:not([data-mode="ship"]) .zoom-ctl.zoom-only { right: calc(82px + var(--safe-r)); }
+/* cielo: lo slider dello zoom a sinistra, sopra la barra del tempo (a destra resta la magnitudine) */
+body:not([data-mode="ship"]) .zoom-ctl.zoom-only { right: auto; left: calc(14px + var(--safe-l)); bottom: calc(72px + var(--safe-b)); }

@@ -2,6 +2,10 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.8.12
+
+- Cielo: lo slider dello zoom passa a sinistra, sopra i controlli del tempo; a destra resta quello della magnitudine.
+
 ## 0.8.11
 
 - Controlli del tempo: tornano su una sola riga. Se accanto al menu centrale non c'è spazio si accorciano da soli:
