@@ -26,8 +26,9 @@ import { constellations, messier, messierName, radecToVec, starAppMag, starName,
 import { ObjRef, SMALL_LOCAL, refDirection, sameRef } from '../features/objects';
 import { smallBodies, smallName, smallState } from '../data/smallbodies';
 import { MoonFeature, moonFeatures } from '../features/moonAtlas';
-import { IssLook, issLook, loadISS } from '../features/iss';
-import { craftModel } from '../space/smallBodies';
+import { IssLook, issLook, loadISS, satLook } from '../features/iss';
+import { buildModel, craftModel } from '../space/smallBodies';
+import { CRAFT, leoSatrecs } from '../data/ephem';
 import { bus, saveSettings, simDate, state } from '../state';
 import { LabelLayer } from '../ui/labels';
 import { tx } from '../i18n';
@@ -134,6 +135,8 @@ export class SkyView {
   private issModelLoading = false;
   private issSun = new THREE.DirectionalLight(0xffffff, 2.6);
   private issAmb = new THREE.AmbientLight(0x8a9ac0, 0.3);
+  /** Luce riflessa dalla Terra: dal basso (cioè dal lato di chi guarda), illumina la pancia dei satelliti. */
+  private earthShine = new THREE.DirectionalLight(0x9fb8e0, 0);
   private issL: IssLook | null = null;
   private issVel: V3 = [0, 0, 1];
   /** Orbita della ISS sul cielo (±15 minuti): visibile solo zoomando abbastanza. */
@@ -142,6 +145,14 @@ export class SkyView {
   private issOrbitReal = 0;
   /** Dimensione apparente della ISS in px CSS (per tocchi e anello di selezione). */
   private issPx = 0;
+  /**
+   * Gli altri satelliti in orbita bassa (Tiangong, Hubble): come la ISS, da puntino a modello 3D in scala e
+   * assetto reali quando lo zoom li ingrandisce abbastanza. Il punto e il nome restano quelli del cielo 2D.
+   */
+  private leo = CRAFT.filter((c) => c.kind === 'leo' && c.id !== 'iss').map((c) => ({
+    id: c.id, sizeKm: c.sizeKm, holder: new THREE.Group(), model: null as THREE.Object3D | null, loading: false,
+    look: null as IssLook | null, dir: null as V3 | null, vel: [0, 0, 1] as V3, px: 0,
+  }));
   private dome: THREE.Mesh;
   private ground: THREE.Mesh;
   private domeMat: THREE.ShaderMaterial;
@@ -214,7 +225,8 @@ export class SkyView {
     this.celestial.add(this.issSprite.mesh);
     this.issHolder.visible = false;
     this.issHolder.renderOrder = 5;
-    this.celestial.add(this.issHolder, this.issSun, this.issSun.target, this.issAmb);
+    this.celestial.add(this.issHolder, this.issSun, this.issSun.target, this.issAmb, this.earthShine, this.earthShine.target);
+    for (const c of this.leo) { c.holder.visible = false; c.holder.renderOrder = 5; this.celestial.add(c.holder); }
     {
       const n = ISS_ORBIT_N * 2 + 1;
       const geo = new THREE.BufferGeometry();
@@ -304,6 +316,9 @@ export class SkyView {
     }
     // la ISS è piccola ma vicina: si ingrandisce fino a riempire metà dello schermo
     if (sel?.kind === 'iss' && this.issL) return Math.min(MIN_FOV * 4, Math.max(0.002, (0.109 / this.issL.rangeKm) * 2 / D2R));
+    // Tiangong e Hubble: lo stesso, fino a riempire metà dello schermo
+    const lc = sel?.kind === 'craft' ? this.leo.find((c) => c.id === sel.id && c.look) : undefined;
+    if (lc?.look) return Math.min(MIN_FOV * 4, Math.max(0.0003, (lc.sizeKm / lc.look.rangeKm) * 2 / D2R));
     return MIN_FOV;
   }
   get zoom() { return Math.log(this.tFov / MAX_FOV) / Math.log(this.minFov() / MAX_FOV); }
@@ -314,7 +329,7 @@ export class SkyView {
   }
   /** Ingrandendo con un oggetto selezionato non serve mirare: la vista si centra da sola su di lui. */
   private aimSelection() {
-    if (this.selected && !state.gyro && refDirection(this.selected, this.frame, this.issDir)) this.lockSel = true;
+    if (this.selected && !state.gyro && this.dirOf(this.selected)) this.lockSel = true;
   }
   get magnification() { return 60 / this.fov; }
   get viewAz() { return ((this.yaw / D2R) % 360 + 360) % 360; }
@@ -356,7 +371,7 @@ export class SkyView {
   centerOn(ref: ObjRef) {
     this.frame = skyFrame(this.place, simDate());
     this.applyFrame();
-    const d = refDirection(ref, this.frame, this.issDir);
+    const d = this.dirOf(ref);
     if (!d) return;
     this.trackRef = ref;
     // si parte sempre dallo zoom minimo: l'utente ingrandisce con lo slider
@@ -488,7 +503,7 @@ export class SkyView {
   /** Allineamento manuale: l'utente ha centrato davvero `ref` nel mirino; la differenza tra dove
    *  l'astro è e dove il telefono crede di guardare diventa la correzione della bussola. */
   alignOn(ref: ObjRef): number | null {
-    const d = refDirection(ref, this.frame, this.issDir);
+    const d = this.dirOf(ref);
     if (!d || !this.gyroHas) return null;
     const v = new THREE.Vector3(...d).applyMatrix4(this.celestial.matrix).normalize();
     const az = Math.atan2(v.x, -v.z) / D2R;
@@ -590,7 +605,7 @@ export class SkyView {
   /** Proietta una direzione EQJ sullo schermo (px CSS). */
   /** Posizione sullo schermo (px CSS) e raggio apparente di un oggetto, per la cartolina da condividere. */
   screenOf(ref: ObjRef): { x: number; y: number; r: number } | null {
-    const d = refDirection(ref, this.frame, this.issDir);
+    const d = this.dirOf(ref);
     if (!d) return null;
     const p = this.project(d);
     if (!p.front || p.x < 0 || p.y < 0 || p.x > this.w || p.y > this.h) return null;
@@ -635,6 +650,7 @@ export class SkyView {
       consider({ kind: 'body', id: b.id }, b.dir, 12 + 14 * wide, b.angRadius * pxPerRad);
     }
     if (this.issDir) consider({ kind: 'iss' }, this.issDir, 8, this.issPx / 2);
+    for (const c of this.leo) if (c.dir && c.px > 4) consider({ kind: 'craft', id: c.id }, c.dir, 6, c.px / 2);
     const lim = Math.max(this.magLimit(), this.dayFactor() > 0.3 ? 2.0 : -99);
     const o = this.frame.observerPc;
     for (let i = 0; i < stars.count; i++) {
@@ -711,7 +727,7 @@ export class SkyView {
     if (this.lockSel && (!this.selected || state.gyro)) this.lockSel = false;
     const follow = this.lockSel ? this.selected : this.slewing ? this.trackRef : null;
     if (follow) {
-      const d = refDirection(follow, this.frame, this.issDir);
+      const d = this.dirOf(follow);
       if (d) {
         const v = this.tmp.set(...d).applyMatrix4(this.celestial.matrix).normalize();
         let az = Math.atan2(v.x, -v.z);
@@ -733,7 +749,7 @@ export class SkyView {
       this.yaw = damp(this.yaw, this.tYaw, lam, dt);
       this.pitch = damp(this.pitch, this.tPitch, lam, dt);
       // la ISS attraversa il cielo fino a 1°/s: agganciata, la vista la segue senza ritardo (altrimenti esce dallo zoom)
-      if (this.lockSel && this.selected?.kind === 'iss' && Math.abs(this.yaw - this.tYaw) + Math.abs(this.pitch - this.tPitch) < Math.max(0.02, this.fov * D2R)) {
+      if (this.lockSel && this.isLeoSel() && Math.abs(this.yaw - this.tYaw) + Math.abs(this.pitch - this.tPitch) < Math.max(0.02, this.fov * D2R)) {
         this.yaw = this.tYaw; this.pitch = this.tPitch;
       }
       if (this.slewing && Math.abs(this.yaw - this.tYaw) + Math.abs(this.pitch - this.tPitch) < 1e-4) { this.slewing = false; this.trackRef = null; }
@@ -777,7 +793,7 @@ export class SkyView {
     this.groundMat.uniforms.uColor.value.setRGB(...this.place.ground);
     this.groundMat.uniforms.uLight.value = Math.max(0, Math.min(1, (this.frame.sunAlt + 8) / 20));
     // terreno semitrasparente quando guardi un oggetto sotto l'orizzonte
-    const selDir = this.selected ? refDirection(this.selected, this.frame, this.issDir) : null;
+    const selDir = this.selected ? this.dirOf(this.selected) : null;
     const selBelow = !!selDir && this.tmp.set(...selDir).applyMatrix4(this.celestial.matrix).y < 0 && this.pitch < 0.05;
     this.groundAlpha = damp(this.groundAlpha, selBelow ? 0.35 : (this.pitch < -0.05 ? 0.6 : 0.8), 5, dt);
     this.groundMat.uniforms.uAlpha.value = this.groundAlpha;
@@ -801,6 +817,7 @@ export class SkyView {
     // corpi del Sistema Solare
     this.updateBodies(pixPerRad, dpr, day);
     this.updateISS(date, pixPerRad, dpr, day);
+    this.updateLeo(pixPerRad, dpr, day);
   }
 
   private applyFrame() {
@@ -944,7 +961,20 @@ export class SkyView {
   private computeISS(date: Date) {
     this.issDir = null;
     this.issL = null;
+    for (const c of this.leo) { c.look = null; c.dir = null; }
     if (this.place.id !== 'earth') return;
+    // Tiangong e Hubble, con gli stessi elementi orbitali della navicella
+    for (const c of this.leo) {
+      for (const r of leoSatrecs(c.id)) {
+        const l = satLook(r, date);
+        if (!l) continue;
+        c.look = l;
+        c.dir = horToEqj(l.alt, l.az, date);
+        const l2 = satLook(r, new Date(date.getTime() + 1000));
+        if (l2) c.vel = v3.sub(l2.eci, l.eci);
+        break;
+      }
+    }
     const l = issLook(date);
     if (!l) return;
     this.issL = l;
@@ -1003,7 +1033,71 @@ export class SkyView {
       this.issSun.target.position.copy(H.position);
       this.issSun.intensity = l.sunlit ? 2.8 : 0;
       this.issAmb.intensity = l.sunlit ? 0.35 : 0.12;
+      this.setEarthShine(H.position, l.sunlit, day);
     }
+  }
+
+  /** Direzione di un oggetto dal luogo (ISS, Tiangong e Hubble compresi, con la loro parallasse). */
+  dirOf(ref: ObjRef): V3 | null { return this.leoDir(ref) ?? refDirection(ref, this.frame, this.issDir); }
+
+  /** Selezionato un satellite in orbita bassa (ISS, Tiangong, Hubble): si muove veloce e la vista lo insegue. */
+  private isLeoSel() {
+    const s = this.selected;
+    return s?.kind === 'iss' || (s?.kind === 'craft' && this.leo.some((c) => c.id === s.id));
+  }
+
+  /** Direzione di Tiangong e Hubble vista dal luogo (con la parallasse vera: sono a poche centinaia di km). */
+  private leoDir(ref: ObjRef | null | undefined): V3 | null {
+    if (ref?.kind !== 'craft') return null;
+    return this.leo.find((c) => c.id === ref.id)?.dir ?? null;
+  }
+
+  /** Tiangong e Hubble in 3D: compaiono quando lo zoom li ingrandisce abbastanza (sotto, resta il punto del cielo). */
+  private updateLeo(pixPerRad: number, dpr: number, day: number) {
+    let lit: { pos: THREE.Vector3; sunlit: boolean } | null = null;
+    for (const c of this.leo) {
+      const H = c.holder;
+      H.visible = false;
+      c.px = 0;
+      const l = c.look, dir = c.dir;
+      if (!l || !dir) continue;
+      const sel = this.selected?.kind === 'craft' && this.selected.id === c.id;
+      if (l.alt < -1 && !sel) continue;
+      const px = (c.sizeKm / l.rangeKm) * pixPerRad;
+      c.px = px / dpr;
+      if (px > 2 && !c.model && !c.loading) {
+        c.loading = true;
+        const p = craftModel(c.id) ?? Promise.resolve(buildModel(c.id) as THREE.Object3D);
+        p.then((m) => { c.model = m; H.add(m); }).catch(() => { c.model = buildModel(c.id); H.add(c.model); });
+      }
+      if (!c.model || px <= 2) continue;
+      H.visible = true;
+      H.position.set(dir[0] * ISS_D, dir[1] * ISS_D, dir[2] * ISS_D);
+      H.scale.setScalar(ISS_D / l.rangeKm);
+      // assetto: asse lungo il moto, la parte inferiore verso la Terra
+      const nadir = v3.norm(v3.scale(l.eci, -1));
+      const vel = v3.norm(v3.sub(c.vel, v3.scale(nadir, v3.dot(c.vel, nadir))));
+      const nrm = v3.cross(vel, nadir);
+      this.tm4.makeBasis(this.tmp.set(...nrm), this.tmp2.set(...vel), this.tmp3.set(...nadir));
+      H.quaternion.setFromRotationMatrix(this.tm4);
+      if (!lit || sel) lit = { pos: H.position, sunlit: l.sunlit };
+    }
+    // la luce del Sole è una sola: se la ISS non è in vista illumina il satellite inquadrato
+    if (lit && !this.issHolder.visible) {
+      const sd = this.frame.sunDir;
+      this.issSun.position.set(lit.pos.x + sd[0], lit.pos.y + sd[1], lit.pos.z + sd[2]);
+      this.issSun.target.position.copy(lit.pos);
+      this.issSun.intensity = lit.sunlit ? 2.8 : 0;
+      this.issAmb.intensity = lit.sunlit ? 0.35 : 0.12;
+      this.setEarthShine(lit.pos, lit.sunlit, day);
+    }
+  }
+
+  /** La Terra sotto il satellite riflette la luce del Sole: forte se qui è giorno, debole di notte. */
+  private setEarthShine(at: THREE.Vector3, sunlit: boolean, day: number) {
+    this.earthShine.position.set(0, 0, 0);
+    this.earthShine.target.position.copy(at);
+    this.earthShine.intensity = sunlit ? 0.25 + 1.1 * day : 0.06;
   }
 
   /**
@@ -1148,7 +1242,7 @@ export class SkyView {
     this.skyOverlay.update({ proj: (d) => this.project(d), w: this.w, h: this.h, fov: this.fov, observerPc: this.frame.observerPc, showGround: this.groundOn(), earth: this.place.id === 'earth', selected: this.selected });
     // selezione
     const sel = this.selected;
-    const dir = sel ? refDirection(sel, this.frame, this.issDir) : null;
+    const dir = sel ? this.dirOf(sel) : null;
     focusObj.r = 0;
     if (!sel || !dir) { this.ring.style.display = 'none'; this.arrow.style.display = 'none'; return; }
     const p = this.project(dir);
@@ -1160,7 +1254,7 @@ export class SkyView {
       // le lineette stanno appena fuori dal disco (pianeti, Luna, Sole) o attorno al punto
       const body = sel.kind === 'body' ? this.frame.bodies.find((b) => b.id === sel.id) : null;
       const pxr = this.h / (2 * Math.tan((this.fov * D2R) / 2));
-      const discPx = body ? body.angRadius * pxr * 2 : sel.kind === 'iss' ? this.issPx : 0;
+      const discPx = body ? body.angRadius * pxr * 2 : sel.kind === 'iss' ? this.issPx : sel.kind === 'craft' ? (this.leo.find((c) => c.id === sel.id)?.px ?? 0) : 0;
       this.ring.style.setProperty('--s', `${Math.round(Math.max(34, Math.min(this.h * 0.9, discPx + 22)))}px`);
       if (big) { focusObj.x = p.x; focusObj.y = p.y; focusObj.r = Math.max(22, discPx / 2 + 10); }
       this.arrow.style.display = 'none';

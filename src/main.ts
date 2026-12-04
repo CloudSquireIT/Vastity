@@ -878,9 +878,9 @@ async function main() {
       // ingrandimento come in un telescopio: 1× ≈ campo dell'occhio
       syncZoom(); syncMag();
       // zoom su un oggetto: il tempo va in pausa, così l'oggetto resta fermo nell'inquadratura
-      // (non con la ISS: si muove in tempo reale e la vista la insegue)
+      // (non con la ISS, Tiangong o Hubble: si muovono in tempo reale e la vista li insegue)
       const zf = sky.zoomFov;
-      if (zf < 12 && lastZoomFov >= 12 && !(state.timeRate === 0 && !state.live) && sky.selected?.kind !== 'iss') {
+      if (zf < 12 && lastZoomFov >= 12 && !(state.timeRate === 0 && !state.live) && sky.selected?.kind !== 'iss' && !(sky.selected?.kind === 'craft' && ['tiangong', 'hubble'].includes(sky.selected.id))) {
         resumeRate = state.live ? 1 : state.timeRate;
         state.live = false; state.timeRate = 0;
         toast(tx('Tempo in pausa durante lo zoom · ▶ per riprendere', 'Time paused while zoomed · ▶ to resume', 'Temps en pause pendant le zoom · ▶ pour reprendre', 'Tiempo en pausa durante el zoom · ▶ para reanudar', 'Zeit beim Zoomen angehalten · ▶ zum Fortsetzen'));

@@ -207,6 +207,25 @@ export function leoGeoKm(id: string, date: Date): V3 | null {
   const v = A.RotateVector(A.Rotation_EQD_EQJ(date), new A.Vector(p.x, p.y, p.z, A.MakeTime(date)));
   return [v.x, v.y, v.z];
 }
+/**
+ * Percorso del satellite (geocentrico EQJ, km) agli istanti t + offs[i] secondi. La rotazione TEME → J2000 si
+ * calcola una volta sola (in un'ora e mezza cambia di meno di un metro), così si può ricalcolare a ogni fotogramma.
+ */
+export function leoTrackAtKm(id: string, t: number, offs: number[]): (V3 | null)[] {
+  const s = satrecs[id];
+  if (!s) return offs.map(() => null);
+  const R = A.Rotation_EQD_EQJ(new Date(t));
+  const d = dragFree(id);
+  return offs.map((o) => {
+    const date = new Date(t + o * 1000);
+    let pv = sat.propagate(s, date);
+    if ((!pv || !pv.position || typeof pv.position === 'boolean') && d) pv = sat.propagate(d, date);
+    if (!pv || !pv.position || typeof pv.position === 'boolean') return null;
+    const p = pv.position as satTypes.EciVec3<number>;
+    const v = A.RotateVector(R, new A.Vector(p.x, p.y, p.z, A.MakeTime(date)));
+    return [v.x, v.y, v.z] as V3;
+  });
+}
 /** Percorso del satellite (geocentrico EQJ, km) tra −min e +min minuti. */
 export function leoTrackKm(id: string, t: number, minutes = 46, step = 1): V3[] {
   const out: V3[] = [];

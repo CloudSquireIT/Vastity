@@ -2,6 +2,18 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.8.15
+
+- Navicella alla ISS: l'orbita non si piega più e i trattini non scorrono. Prima era fatta di segmenti da un
+  minuto (460 km) ricalcolati una volta al secondo, così da vicino la Stazione stava fino a 4 km fuori dalla sua
+  linea, che saltava a ogni ricalcolo. Ora i punti sono fitti vicino al satellite (ogni 2 s) e radi lontano, si
+  ricalcolano a ogni fotogramma quando si è vicini, e il tratteggio è ancorato al satellite (che sta al centro di
+  uno spazio vuoto, senza linea che lo attraversa). Vicino a un satellite si vede solo la sua orbita.
+- Cielo: anche Tiangong e Hubble diventano modelli 3D in scala e assetto reali quando lo zoom li ingrandisce
+  abbastanza, come la ISS. Selezionati, lo zoom arriva fino a farli riempire lo schermo, la vista li insegue senza
+  ritardo e il tempo non va in pausa.
+- Satelliti nel cielo: aggiunta la luce riflessa dalla Terra, così il lato rivolto verso chi guarda non è nero.
+
 ## 0.8.14
 
 - Menu principale e pulsanti in alto: spariti gli aloni chiari negli angoli. Il riflesso in alto dei pulsanti di
