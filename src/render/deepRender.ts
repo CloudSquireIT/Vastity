@@ -176,6 +176,8 @@ void main() {
   float X = vP.x * 1.2, Y = vP.y * 0.42;
   float ax = abs(X);
   if (ax > 1.2) discard;
+  // bordi del rettangolo sfumati: l'alone non deve mai finire con un taglio dritto (sembrava incollato)
+  float soft = (1.0 - smoothstep(0.22, 0.41, abs(Y))) * (1.0 - smoothstep(0.98, 1.19, ax));
   if (uUseMap > 0.5) {
     // foto reale del profilo della galassia
     // la banda di polvere sta dal lato del disco più vicino: attraversando il piano della galassia passa
@@ -188,7 +190,7 @@ void main() {
     float l = dot(c, vec3(0.3, 0.55, 0.15));
     c = max(mix(vec3(l), c, 1.15), 0.0);
     c = 1.0 - exp(-c * 2.2);
-    gl_FragColor = vec4(c * uK, 1.0);
+    gl_FragColor = vec4(c * soft * uK, 1.0);
     return;
   }
   float lent = uShape > 2.5 ? 1.0 : 0.0;
@@ -206,8 +208,7 @@ void main() {
   float laneW = h * mix(0.38, 0.28, lent) * (0.8 + 0.4 * fbm(vec2(X * 14.0, 3.0) + uSeed));
   float lane = exp(-pow((Y - laneY) / laneW, 2.0)) * smoothstep(0.03, 0.14, ax) * (1.0 - smoothstep(0.85, 1.15, ax));
   col *= 1.0 - 0.88 * lane;
-  float edge = 1.0 - smoothstep(0.95, 1.2, ax);
-  gl_FragColor = vec4(col * edge * uK, 1.0);
+  gl_FragColor = vec4(col * soft * uK, 1.0);
 }
 `;
 

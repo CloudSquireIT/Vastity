@@ -2,6 +2,15 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.8.18
+
+- Galassie: i bordi dell'alone non finiscono più con un taglio dritto (sembravano incollate sullo sfondo).
+  - Foto reali: dove il fotogramma originale tagliava l'alone tenue (M100, M77, NGC 1300, IC 1101, Grande Nube
+    di Magellano e altre) il bordo ora sfuma con una rampa morbida (scripts/feather_galaxies.py, tutte le
+    texture 1K/2K/4K tranne la Via Lattea).
+  - Strato "di taglio" procedurale e fotografico: l'alone sfuma prima dei bordi del rettangolo su cui è
+    disegnato (con le galassie un po' inclinate il disco arrivava al bordo al 16% di luminosità).
+
 ## 0.8.17
 
 - Galassie: all'arrivo si vede il disco, non più una riga.
