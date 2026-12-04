@@ -1,6 +1,12 @@
 # Aggiornamento mensile dei dati senza un server: rigenera il catalogo degli esopianeti dall'archivio
-# NASA e le comete/asteroidi da JPL e ripubblica il sito statico (GitHub Pages). Le app installate confrontano data/version.json
-# e scaricano in background i file cambiati (src/core/remote.ts).
+# NASA e le comete/asteroidi da JPL e carica i file su danielemancini.eu/vastity/data via FTP.
+# Le app installate confrontano data/version.json e scaricano in background i file cambiati (src/core/remote.ts).
+#
+# Secret da impostare (Settings → Secrets and variables → Actions):
+#   FTP_HOST      es. ftp.danielemancini.eu
+#   FTP_USER      utente FTP di Aruba
+#   FTP_PASSWORD  password FTP
+#   FTP_DIR       cartella remota dei dati (facoltativo, predefinita /vastity/data)
 name: Data refresh
 
 on:
@@ -10,14 +16,12 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency: { group: pages, cancel-in-progress: false }
 
 jobs:
-  build:
+  refresh:
     runs-on: ubuntu-latest
+    env:
+      HAS_FTP: ${{ secrets.FTP_HOST != '' && secrets.FTP_USER != '' && secrets.FTP_PASSWORD != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,14 +32,20 @@ jobs:
       - name: Comete e asteroidi del momento (NASA/JPL)
         run: node scripts/build-smallbodies.mjs || echo "JPL non raggiungibile, si tengono i dati attuali"
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
-        with: { path: dist }
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
-    steps:
-      - id: deploy
-        uses: actions/deploy-pages@v4
+      - run: node scripts/site-data.mjs site-data
+      - uses: actions/upload-artifact@v4
+        with: { name: site-data, path: site-data, include-hidden-files: true }
+      - name: Carica su danielemancini.eu
+        if: env.HAS_FTP == 'true'
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_DIR: ${{ secrets.FTP_DIR || '/vastity/data' }}
+        run: |
+          sudo apt-get install -y -qq lftp
+          # version.json per ultimo: le app vedono la nuova versione solo quando i file sono già al loro posto
+          lftp -u "$FTP_USER,$FTP_PASSWORD" "$FTP_HOST" -e "set ftp:ssl-allow true;set ssl:verify-certificate no;  mkdir -p -f $FTP_DIR; cd $FTP_DIR; mput site-data/exoplanets.json site-data/deepsky.json site-data/galaxy-photos.json site-data/smallbodies.json site-data/.htaccess site-data/file.php; put site-data/version.json; bye"
+      - name: FTP non configurato
+        if: env.HAS_FTP != 'true'
+        run: echo "::warning::Secret FTP_* mancanti, i dati sono solo nell'artefatto 'site-data', da caricare a mano in /vastity/data"

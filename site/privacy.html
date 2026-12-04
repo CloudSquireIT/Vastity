@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vastity · Privacy</title>
+<meta name="description" content="Informativa sulla privacy di Vastity: nessun account, pubblicità tramite Google AdMob con consenso, dati del cielo solo sul tuo dispositivo.">
+<link rel="icon" href="favicon-64.png" type="image/png">
+<style>
+  :root { --bg: #05070d; --ink: #eef2ff; --ink-2: rgba(230,236,255,.74); --line: rgba(255,255,255,.1); --accent: #8fb4ff; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  main { max-width: 720px; margin: 0 auto; padding: 48px 20px 80px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 36px; }
+  header a { color: var(--ink); text-decoration: none; letter-spacing: .42em; font-weight: 300; font-size: 15px; }
+  nav button { background: none; border: 1px solid var(--line); color: var(--ink-2); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+  nav button[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); }
+  h1 { font-size: 34px; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 19px; margin: 34px 0 8px; }
+  p, li { color: var(--ink-2); }
+  .muted { font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14.5px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--ink); font-weight: 600; }
+  td { color: var(--ink-2); }
+  .wrap { overflow-x: auto; }
+  [data-l] { display: none; } html[lang="it"] [data-l="it"], html[lang="en"] [data-l="en"], html[lang="fr"] [data-l="fr"] { display: block; }
+</style>
+</head>
+<body>
+<main>
+  <header><a href="./">VASTITY</a><nav aria-label="Lingua"><button data-set="it">IT</button> <button data-set="en">EN</button> <button data-set="fr">FR</button></nav></header>
+
+  <section data-l="it">
+    <h1>Privacy</h1>
+    <p class="muted">Ultimo aggiornamento: 4 dicembre 2026</p>
+    <p>Vastity non ha account e non raccoglie direttamente dati personali: i tuoi dati di osservazione restano sul dispositivo. L'app è gratuita e mostra pubblicità tramite Google AdMob. Per questo, nei limiti descritti sotto e in base alle tue scelte sul consenso, Google può trattare alcuni dati del dispositivo.</p>
+    <h2>Cosa resta sul tuo dispositivo</h2>
+    <p>La tua posizione, le impostazioni, il diario delle osservazioni, i badge e i progressi delle missioni sono salvati solo sul tuo dispositivo. Se disinstalli l'app o cancelli i dati del browser, spariscono.</p>
+    <h2>Cosa esce dal dispositivo</h2>
+    <div class="wrap"><table>
+      <tr><th>Servizio</th><th>Cosa riceve</th><th>Perché</th></tr>
+      <tr><td>MET Norway, Istituto meteorologico norvegese (api.met.no)</td><td>Una posizione approssimata, arrotondata a circa 10 km (circa 1 km per la quota del luogo scelto)</td><td>Previsioni di nuvole e meteo per la sezione «Stasera»; quota del luogo</td></tr>
+      <tr><td>Photon / OpenStreetMap (photon.komoot.io)</td><td>Il testo che scrivi nella ricerca dei luoghi, oppure una posizione arrotondata a circa 1 km</td><td>Trovare città e indirizzi; dare un nome al punto GPS (sul web, o se il servizio del telefono non risponde); stima dell'inquinamento luminoso</td></tr>
+      <tr><td>Apple Maps (iPhone) / Google (Android)</td><td>Gli stessi dati, tramite il servizio di sistema del telefono</td><td>Ricerca di luoghi e nome del punto GPS nell'app</td></tr>
+      <tr><td>iCloud (iPhone/iPad) / backup di Android</td><td>Diario, badge e luoghi preferiti, nel tuo account</td><td>Copia tra i tuoi dispositivi e ripristino; Vastity non li vede né li riceve</td></tr>
+      <tr><td>Google AdMob (Google Ireland Ltd / Google LLC) e i suoi partner pubblicitari</td><td>Identificativo pubblicitario del dispositivo (se consentito), dati tecnici del dispositivo e dell'app, indirizzo IP e posizione approssimativa ricavata da esso, interazioni con gli annunci</td><td>Mostrare annunci, misurarne l'efficacia, prevenire frodi; annunci personalizzati solo con il tuo consenso</td></tr>
+      <tr><td>CelesTrak e tle.ivanstanojevic.me</td><td>Nessun dato su di te</td><td>Dati orbitali della Stazione Spaziale Internazionale</td></tr>
+      <tr><td>Sito di Vastity (danielemancini.eu, ospitato da Aruba)</td><td>Nessun dato su di te oltre all'indirizzo IP, che come per ogni sito resta nei registri tecnici del server</td><td>Aggiornamenti mensili del catalogo (esopianeti, comete, galassie)</td></tr>
+    </table></div>
+    <p>Come ogni richiesta su Internet, questi servizi vedono l'indirizzo IP da cui arriva la richiesta. A parte quanto descritto per la pubblicità, Vastity non invia identificativi, nomi o altri dati.</p>
+    <h2>Pubblicità e consenso</h2>
+    <p>Gli annunci sono forniti da Google AdMob. Nello Spazio economico europeo, nel Regno Unito e in Svizzera, al primo avvio l'app ti chiede il consenso tramite la piattaforma di gestione del consenso di Google (certificata IAB TCF). Puoi accettare o scegliere le singole finalità e i singoli partner con «Gestisci opzioni». Senza consenso agli annunci personalizzati, Google mostra solo annunci non personalizzati o limitati, basati per esempio sul contenuto e sulla posizione approssimativa.</p>
+    <p>Su iPhone e iPad, prima di usare l'identificativo pubblicitario (IDFA) l'app mostra la richiesta di Apple «Consenti il tracciamento». Se rifiuti, l'IDFA non viene usato.</p>
+    <p>Puoi cambiare idea in qualsiasi momento:</p>
+    <ul>
+      <li>dalle impostazioni privacy all'interno dell'app, per rivedere o ritirare il consenso GDPR;</li>
+      <li>su iPhone/iPad: Impostazioni › Privacy e sicurezza › Tracciamento;</li>
+      <li>su Android: Impostazioni › Google › Annunci, per reimpostare o eliminare l'ID pubblicità.</li>
+    </ul>
+    <p>Google tratta questi dati come titolare autonomo, secondo le proprie norme: <a href="https://policies.google.com/technologies/partner-sites" style="color:var(--accent)">come Google usa i dati delle app partner</a> e <a href="https://policies.google.com/privacy" style="color:var(--accent)">Norme sulla privacy di Google</a>. I dati possono essere trasferiti fuori dall'UE con le garanzie previste da Google. Hai i diritti previsti dal GDPR (accesso, rettifica, cancellazione, opposizione, reclamo all'autorità di controllo).</p>
+    <h2>Permessi</h2>
+    <ul>
+      <li><b>Posizione:</b> per calcolare il cielo che vedi. Puoi anche scegliere un luogo a mano.</li>
+      <li><b>Sensori di movimento:</b> per mostrare la parte di cielo verso cui punti il telefono.</li>
+      <li><b>Fotocamera:</b> solo per la realtà aumentata. Le immagini non vengono salvate né inviate.</li>
+      <li><b>Notifiche:</b> promemoria per eclissi e passaggi della ISS, programmati sul dispositivo.</li>
+      <li><b>Tracciamento (solo iPhone/iPad):</b> per usare l'identificativo pubblicitario negli annunci. È facoltativo.</li>
+    </ul>
+    <h2>Bambini</h2>
+    <p>Vastity è adatta a tutte le età. L'app in sé non raccoglie dati di nessuno; per la pubblicità vale quanto descritto sopra. Se sei minorenne, chiedi a un genitore prima di dare il consenso agli annunci personalizzati.</p>
+    <h2>Contatti</h2>
+    <p>Titolare del trattamento e sviluppatore di Vastity: Daniele Mancini (<a href="https://danielemancini.eu/vastity/" style="color:var(--accent)">danielemancini.eu/vastity</a>).</p>
+    <p>Per domande sulla privacy o per esercitare i tuoi diritti (accesso, cancellazione, opposizione) scrivi all'indirizzo email indicato nella pagina di Vastity sull'App Store o su Google Play.</p>
+  </section>
+
+  <section data-l="en">
+    <h1>Privacy</h1>
+    <p class="muted">Last updated: 4 December 2026</p>
+    <p>Vastity has no accounts and does not collect personal data itself: your observation data stays on your device. The app is free and shows ads through Google AdMob. Because of this, and depending on your consent choices, Google may process some device data as described below.</p>
+    <h2>What stays on your device</h2>
+    <p>Your location, settings, observation log, badges and mission progress are stored only on your device. Uninstalling the app or clearing browser data removes them.</p>
+    <h2>What leaves your device</h2>
+    <div class="wrap"><table>
+      <tr><th>Service</th><th>What it receives</th><th>Why</th></tr>
+      <tr><td>MET Norway, Norwegian Meteorological Institute (api.met.no)</td><td>An approximate position, rounded to about 10 km (about 1 km for the height of the chosen place)</td><td>Cloud and weather forecasts for “Tonight”; height of the place</td></tr>
+      <tr><td>Photon / OpenStreetMap (photon.komoot.io)</td><td>The text you type in the place search, or a position rounded to about 1 km</td><td>Finding cities and addresses; naming your GPS point (on the web, or if the phone's service doesn't answer); light-pollution estimate</td></tr>
+      <tr><td>Apple Maps (iPhone) / Google (Android)</td><td>The same data, through the phone's system service</td><td>Place search and GPS place names in the app</td></tr>
+      <tr><td>iCloud (iPhone/iPad) / Android backup</td><td>Journal, badges and favourite places, in your own account</td><td>Copying between your devices and restoring; Vastity never sees or receives them</td></tr>
+      <tr><td>Google AdMob (Google Ireland Ltd / Google LLC) and its ad partners</td><td>The device advertising identifier (if allowed), technical data about the device and app, IP address and the approximate location derived from it, interactions with ads</td><td>Showing ads, measuring them and preventing fraud; personalised ads only with your consent</td></tr>
+      <tr><td>CelesTrak and tle.ivanstanojevic.me</td><td>No data about you</td><td>Orbital data for the International Space Station</td></tr>
+      <tr><td>Vastity website (danielemancini.eu, hosted by Aruba)</td><td>No data about you other than your IP address, which like on any website stays in the server's technical logs</td><td>Monthly catalogue updates (exoplanets, comets, galaxies)</td></tr>
+    </table></div>
+    <p>Like any request on the internet, these services see the IP address the request comes from. Apart from what is described for advertising, Vastity sends no identifiers, names or other data.</p>
+    <h2>Advertising and consent</h2>
+    <p>Ads are provided by Google AdMob. In the European Economic Area, the UK and Switzerland, on first launch the app asks for your consent through Google's consent management platform (IAB TCF certified). You can accept, or pick individual purposes and partners with “Manage options”. Without consent to personalised ads, Google shows only non-personalised or limited ads, based for example on content and approximate location.</p>
+    <p>On iPhone and iPad, before using the advertising identifier (IDFA) the app shows Apple's “Allow tracking” prompt. If you decline, the IDFA is not used.</p>
+    <p>You can change your mind at any time:</p>
+    <ul>
+      <li>in the privacy settings inside the app, to review or withdraw your GDPR consent;</li>
+      <li>on iPhone/iPad: Settings › Privacy &amp; Security › Tracking;</li>
+      <li>on Android: Settings › Google › Ads, to reset or delete the advertising ID.</li>
+    </ul>
+    <p>Google processes this data as an independent controller under its own policies: <a href="https://policies.google.com/technologies/partner-sites" style="color:var(--accent)">how Google uses data from partner apps</a> and the <a href="https://policies.google.com/privacy" style="color:var(--accent)">Google Privacy Policy</a>. Data may be transferred outside the EU with the safeguards Google provides. You have the rights granted by the GDPR (access, rectification, erasure, objection, complaint to a supervisory authority).</p>
+    <h2>Permissions</h2>
+    <ul>
+      <li><b>Location:</b> to work out the sky you see. You can also choose a place manually.</li>
+      <li><b>Motion sensors:</b> to show the part of the sky your phone is pointing at.</li>
+      <li><b>Camera:</b> only for augmented reality. Images are never saved or sent.</li>
+      <li><b>Notifications:</b> reminders for eclipses and ISS passes, scheduled on the device.</li>
+      <li><b>Tracking (iPhone/iPad only):</b> to use the advertising identifier for ads. It is optional.</li>
+    </ul>
+    <h2>Children</h2>
+    <p>Vastity is suitable for all ages. The app itself collects no one's data; for advertising, what is described above applies. If you are under 18, ask a parent before consenting to personalised ads.</p>
+    <h2>Contact</h2>
+    <p>Data controller and developer of Vastity: Daniele Mancini (<a href="https://danielemancini.eu/vastity/" style="color:var(--accent)">danielemancini.eu/vastity</a>).</p>
+    <p>For privacy questions or to exercise your rights (access, deletion, objection), write to the email address shown on Vastity's App Store or Google Play page.</p>
+  </section>
+
+  <section data-l="fr">
+    <h1>Confidentialité</h1>
+    <p class="muted">Dernière mise à jour : 4 décembre 2026</p>
+    <p>Vastity n'a pas de compte et ne collecte pas elle-même de données personnelles : vos données d'observation restent sur votre appareil. L'app est gratuite et affiche de la publicité via Google AdMob. C'est pourquoi, selon vos choix de consentement, Google peut traiter certaines données de l'appareil, comme décrit ci-dessous.</p>
+    <h2>Ce qui reste sur votre appareil</h2>
+    <p>Votre position, vos réglages, votre journal d'observations, vos badges et vos missions sont enregistrés uniquement sur votre appareil. Ils disparaissent si vous désinstallez l'app ou effacez les données du navigateur.</p>
+    <h2>Ce qui quitte votre appareil</h2>
+    <div class="wrap"><table>
+      <tr><th>Service</th><th>Ce qu'il reçoit</th><th>Pourquoi</th></tr>
+      <tr><td>MET Norway, Institut météorologique norvégien (api.met.no)</td><td>Une position approximative, arrondie à environ 10 km (environ 1 km pour l'altitude du lieu choisi)</td><td>Prévisions de nuages et météo pour « Ce soir » ; altitude du lieu</td></tr>
+      <tr><td>Photon / OpenStreetMap (photon.komoot.io)</td><td>Le texte saisi dans la recherche de lieux, ou une position arrondie à environ 1 km</td><td>Trouver villes et adresses ; nommer le point GPS (sur le web, ou si le service du téléphone ne répond pas) ; estimation de la pollution lumineuse</td></tr>
+      <tr><td>Apple Plans (iPhone) / Google (Android)</td><td>Les mêmes données, via le service système du téléphone</td><td>Recherche de lieux et nom du point GPS dans l'app</td></tr>
+      <tr><td>iCloud (iPhone/iPad) / sauvegarde Android</td><td>Journal, badges et lieux favoris, dans votre propre compte</td><td>Copie entre vos appareils et restauration ; Vastity ne les voit ni ne les reçoit</td></tr>
+      <tr><td>Google AdMob (Google Ireland Ltd / Google LLC) et ses partenaires publicitaires</td><td>L'identifiant publicitaire de l'appareil (si autorisé), des données techniques sur l'appareil et l'app, l'adresse IP et la position approximative qui en est déduite, les interactions avec les annonces</td><td>Afficher des annonces, les mesurer et prévenir la fraude ; annonces personnalisées uniquement avec votre consentement</td></tr>
+      <tr><td>CelesTrak et tle.ivanstanojevic.me</td><td>Aucune donnée vous concernant</td><td>Données orbitales de la Station spatiale internationale</td></tr>
+      <tr><td>Site de Vastity (danielemancini.eu, hébergé par Aruba)</td><td>Aucune donnée vous concernant hormis l'adresse IP, qui comme pour tout site reste dans les journaux techniques du serveur</td><td>Mises à jour mensuelles du catalogue (exoplanètes, comètes, galaxies)</td></tr>
+    </table></div>
+    <p>Comme toute requête sur Internet, ces services voient l'adresse IP d'où elle provient. En dehors de ce qui est décrit pour la publicité, Vastity n'envoie ni identifiant, ni nom, ni autre donnée.</p>
+    <h2>Publicité et consentement</h2>
+    <p>Les annonces sont fournies par Google AdMob. Dans l'Espace économique européen, au Royaume-Uni et en Suisse, au premier lancement l'app vous demande votre consentement via la plateforme de gestion du consentement de Google (certifiée IAB TCF). Vous pouvez accepter, ou choisir les finalités et les partenaires avec « Gérer les options ». Sans consentement aux annonces personnalisées, Google n'affiche que des annonces non personnalisées ou limitées, basées par exemple sur le contenu et la position approximative.</p>
+    <p>Sur iPhone et iPad, avant d'utiliser l'identifiant publicitaire (IDFA), l'app affiche la demande d'Apple « Autoriser le suivi ». Si vous refusez, l'IDFA n'est pas utilisé.</p>
+    <p>Vous pouvez changer d'avis à tout moment :</p>
+    <ul>
+      <li>dans les réglages de confidentialité de l'app, pour revoir ou retirer votre consentement RGPD ;</li>
+      <li>sur iPhone/iPad : Réglages › Confidentialité et sécurité › Suivi ;</li>
+      <li>sur Android : Paramètres › Google › Annonces, pour réinitialiser ou supprimer l'identifiant publicitaire.</li>
+    </ul>
+    <p>Google traite ces données en tant que responsable de traitement indépendant, selon ses propres règles : <a href="https://policies.google.com/technologies/partner-sites" style="color:var(--accent)">comment Google utilise les données des applications partenaires</a> et les <a href="https://policies.google.com/privacy" style="color:var(--accent)">Règles de confidentialité de Google</a>. Les données peuvent être transférées hors de l'UE avec les garanties prévues par Google. Vous disposez des droits prévus par le RGPD (accès, rectification, effacement, opposition, réclamation auprès d'une autorité de contrôle).</p>
+    <h2>Autorisations</h2>
+    <ul>
+      <li><b>Position :</b> pour calculer le ciel que vous voyez. Vous pouvez aussi choisir un lieu à la main.</li>
+      <li><b>Capteurs de mouvement :</b> pour montrer la partie du ciel vers laquelle pointe votre téléphone.</li>
+      <li><b>Appareil photo :</b> uniquement pour la réalité augmentée. Les images ne sont ni enregistrées ni envoyées.</li>
+      <li><b>Notifications :</b> rappels pour les éclipses et les passages de l'ISS, programmés sur l'appareil.</li>
+      <li><b>Suivi (iPhone/iPad uniquement) :</b> pour utiliser l'identifiant publicitaire dans les annonces. C'est facultatif.</li>
+    </ul>
+    <h2>Enfants</h2>
+    <p>Vastity convient à tous les âges. L'app elle-même ne collecte les données de personne ; pour la publicité, ce qui est décrit ci-dessus s'applique. Si vous êtes mineur, demandez à un parent avant de consentir aux annonces personnalisées.</p>
+    <h2>Contact</h2>
+    <p>Responsable du traitement et développeur de Vastity : Daniele Mancini (<a href="https://danielemancini.eu/vastity/" style="color:var(--accent)">danielemancini.eu/vastity</a>).</p>
+    <p>Pour toute question sur la confidentialité ou pour exercer vos droits (accès, effacement, opposition), écrivez à l'adresse e-mail indiquée sur la page de Vastity dans l'App Store ou Google Play.</p>
+  </section>
+</main>
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search).get('lang');
+    var n = (navigator.language || 'it').slice(0, 2);
+    var l = ['it', 'en', 'fr'].indexOf(q) >= 0 ? q : ['it', 'en', 'fr'].indexOf(n) >= 0 ? n : 'en';
+    function set(x) { document.documentElement.lang = x; document.querySelectorAll('nav button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.set === x)); }); }
+    document.querySelectorAll('nav button').forEach(function (b) { b.addEventListener('click', function () { set(b.dataset.set); }); });
+    set(l);
+  })();
+</script>
+</body>
+</html>

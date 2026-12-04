@@ -13,7 +13,7 @@ Web app (PWA) per esplorare il cielo in tempo reale e viaggiare nello spazio in 
 - L'interfaccia sparisce dopo qualche secondo per lasciare spazio solo al cielo.
 
 **Idee innovative**
-1. **Stasera vale la pena?** Dà un punteggio da 0 a 100 alla serata combinando meteo reale (Open-Meteo), Luna, buio e inquinamento luminoso. Mostra l'andamento della notte, l'ora migliore e cosa guardare.
+1. **Stasera vale la pena?** Dà un punteggio da 0 a 100 alla serata combinando meteo reale (MET Norway), Luna, buio e inquinamento luminoso. Mostra l'andamento della notte, l'ora migliore e cosa guardare.
 2. **Viaggio della luce.** Per ogni stella indica quando è partita la luce che vedi e cosa succedeva sulla Terra in quel periodo. Mostra anche cosa vedrebbe della Terra chi si trovasse lì oggi.
 4. **Il cielo da altri mondi.** Puoi osservare dalla Luna, da Mercurio, Venere, Marte, Giove, Saturno e Plutone, o dagli esopianeti Proxima b, TRAPPIST-1e e Kepler-186f. Le stelle sono in 3D, quindi le costellazioni si deformano e il Sole diventa una stella come le altre.
 5. **Caccia al tesoro celeste.** Ogni giorno propone missioni basate su ciò che è visibile dalla tua posizione. Si completano tenendo l'oggetto nel mirino (col giroscopio valgono doppio). Ci sono 13 badge, livelli e un diario delle osservazioni.
@@ -123,7 +123,7 @@ si copia un rapporto anonimo (dispositivo, GPU, qualità, errori) da allegare a 
 - Stelle: [HYG Database](https://codeberg.org/astronexus/hyg) v4.1, CC BY-SA 4.0
 - Costellazioni e Messier: [d3-celestial](https://github.com/ofrohn/d3-celestial), BSD-3-Clause
 - Calcoli: [Astronomy Engine](https://github.com/cosinekitty/astronomy), MIT; [satellite.js](https://github.com/shashwatak/satellite-js), MIT
-- Meteo: [Open-Meteo](https://open-meteo.com); orbite ISS: [CelesTrak](https://celestrak.org)
+- Meteo e quota del terreno: [MET Norway](https://api.met.no) Locationforecast, CC BY 4.0; ricerca luoghi: [Photon](https://photon.komoot.io), © OpenStreetMap contributors (ODbL); fusi orari: [tz-lookup](https://github.com/photostructure/tz-lookup), CC0; orbite ISS: [CelesTrak](https://celestrak.org)
 - Foto nelle schede: NASA, ESA, ESO, Hubble via Wikimedia Commons (fonte di ogni immagine in `public/photos/credits.json`)
 - Font: Inter, Space Grotesk, JetBrains Mono (SIL Open Font License) tramite Fontsource
 - Texture di pianeti e Sole e panorama della Via Lattea: [Solar System Scope](https://www.solarsystemscope.com/textures/), CC BY 4.0, basate su dati NASA/ESO (convertite in WebP in 3 risoluzioni in `public/textures`)
