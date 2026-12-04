@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 // Chiavi per annunci e acquisti. Non sono segrete: finiscono comunque dentro l'app pubblicata.
 // Finché sono vuote la monetizzazione resta spenta (l'app è tutta sbloccata, come prima).
 // Le credenziali vere degli store (chiave .p8 di Apple, JSON di Google) vanno solo nel pannello di RevenueCat.
@@ -33,4 +34,10 @@ export const FALLBACK_PRICES = { plus: '3,99 €', pro: '6,99 €', upgrade: '2,
  */
 export const REDEEM_URL = 'https://vastity-redeem.loladventuresbusiness.workers.dev';
 
-export const NATIVE_CONFIGURED = !!(ADMOB.iosRewarded && ADMOB.androidRewarded && REVENUECAT.iosKey && REVENUECAT.androidKey);
+/**
+ * Annunci e acquisti pronti su QUESTA piattaforma: ogni piattaforma si accende da sola
+ * (si può partire con Android e aggiungere iPhone quando c'è l'Apple Developer Program).
+ */
+const PLATFORM = Capacitor.getPlatform();
+export const NATIVE_CONFIGURED = PLATFORM === 'android' ? !!(ADMOB.androidRewarded && REVENUECAT.androidKey)
+  : PLATFORM === 'ios' ? !!(ADMOB.iosRewarded && REVENUECAT.iosKey) : false;
