@@ -1,28 +1,35 @@
-# Vastity — monetization plan (free / ads / Pro) and store screenshots
+# Vastity — monetization plan (free / ads / Plus / Pro) and store screenshots
 
 Status: proposal, not implemented. Version baseline: 0.8.18.
 
 ## 1. The model in one picture
 
+The app is free. Every day starts with 5 minutes of everything unlocked at maximum quality.
+
 ```
-App start ─► FULL quality (ultra) ─► 20 min of *active* use ─► gate sheet (at a natural pause)
-                                                                 ├─ Watch an ad   → +20 min FULL
-                                                                 ├─ Get Pro       → FULL forever, no ads, all items
-                                                                 └─ Keep going    → STANDARD quality
+App start ─► FULL (everything unlocked, ultra) ─► 5 min of *active* use per day ─► gate sheet (at a natural pause)
+                                                                    ├─ Watch an ad → +30 min FULL, no other ads in those 30 min
+                                                                    ├─ Get Plus (€3.99) / Pro (€6.99)
+                                                                    └─ Keep going  → STANDARD (lower quality, some features off)
 ```
 
-Three entitlement states, one source of truth (`src/core/entitlements.ts`, new):
+One source of truth: `src/core/entitlements.ts` (new).
 
-| State | Quality | Items | Ads | How you get it |
+| State | Quality | Content and features | Ads | How you get it |
 |---|---|---|---|---|
-| `full` (trial or ad pass) | `ultra` (or `high` on weak GPUs, see §3) | Free + Explorer | — | first 20 active min **per day**, or a rewarded ad (+20 min) |
-| `standard` | `min(detectedTier, 'mid')` | Free + whatever was earned | offered, never forced | after the window runs out |
-| `pro` | user's choice, up to `ultra` | everything | none | one-time purchase (or restore) |
+| `full` (daily trial or ad pass) | `ultra` (or `high` on weak GPUs, see §3) | everything Pro has | none during the pass | first 5 active min **per day**; each rewarded ad = +30 min |
+| `standard` | `min(detectedTier, 'mid')`, 2K textures | Free column of §4 | offered on the gate sheet and on locked items, never forced | after the window runs out |
+| `plus` | user's choice, up to `ultra` | Free + Plus columns of §4 | none, ever | one-time purchase €3.99 |
+| `pro` | user's choice, up to `ultra` | everything | none, ever | one-time purchase €6.99 (or €2.99 upgrade from Plus) |
 
-Recommendation: **only rewarded ads, always opt-in.** No forced interstitials in the middle of a sky
-session: they wreck ratings for an immersive app and the "Keep going" path already sells Pro well.
+Rewarded ads are opt-in only: no forced interstitials. When a 30-min pass ends, the same sheet comes
+back at the next natural pause, so a user can chain passes. Optional daily cap (e.g. 6 passes) if ad
+fill runs out.
 
-## 2. The 20-minute counter (`src/core/usageClock.ts`, new)
+First-day exception (recommended): 5 minutes barely covers loading, the tutorial and the first trip.
+Start the day-one counter only after `firstTrip` finishes, so the first impression is never cut short.
+
+## 2. The 5-minute daily counter (`src/core/usageClock.ts`, new)
 
 Counts real use only:
 
@@ -39,7 +46,7 @@ Counts real use only:
 
 **When the window ends:** don't cut mid-warp. Set `gatePending`, then open the sheet at the next
 natural pause (trip arrival, panel closed, mode switch), with a hard cap of 60 s grace.
-Pro users never see the counter. Show remaining full time as a small chip in settings, not on screen.
+Plus and Pro users never see the counter. Show remaining full time as a small chip in settings, not on screen.
 
 ## 3. Quality switching (refactor of `src/core/quality.ts`)
 
@@ -56,24 +63,48 @@ and "auto" already means `ultra`. So the "start at maximum" requirement is alrea
 4. Downgrade must look intentional: a 600 ms fade, not a pop.
 5. Interaction with the existing lag prompt (`lagChoice`): a user who chose "reduce" stays reduced
    even inside the full window — performance beats marketing.
-6. Settings `qualityControl()` (`src/ui/panels.ts:812`): `high`/`ultra` show a lock for non-Pro users
+6. Settings `qualityControl()` (`src/ui/panels.ts:812`): `high`/`ultra` show a lock for free users
    outside the full window; tapping opens the same gate sheet.
 
 ## 4. Unlockable item tiers (`src/features/unlocks.ts`, new)
 
 A single table maps object refs / features to a tier, checked wherever an object is opened
-(`features/objects.ts`, `ShipView.placeNear`, tours). Locked items still appear in search and the sky
-(greyed with a lock) — seeing them is the advert.
+(`features/objects.ts`, `ShipView.placeNear`, tours) or a feature is started. Locked items still appear
+in search and the sky (greyed, with a lock) — seeing them is the advert. Tapping one offers
+"watch an ad (+30 min of everything)" or the plans.
 
-Proposed default (decision needed — you own this list):
+How the two plans differ — **Plus removes the limits, Pro adds the tools**:
 
-| Tier | Contents | Unlock |
-|---|---|---|
-| **Free** | Tonight's sky, Moon, planets, ISS/satellites, Solar System flights, first exit from the Milky Way, daily missions | always |
-| **Explorer** | Andromeda and other galaxies, the M87 black hole, full exoplanet list (beyond top ~50), guided tours, Moon atlas | earn via missions/rank (reuse `features/missions.ts` XP and badges) **or** one rewarded ad = that item for 24 h |
-| **Pro** | Everything, all quality tiers permanently, no ads, astrophoto planner, widgets, cloud backup | purchase |
+- **Plus (€3.99)** is for the casual user who just wants the app without the timer: the whole
+  universe at top quality, forever, no ads.
+- **Pro (€6.99)** is for the enthusiast who goes out at night to observe: everything in Plus plus the
+  planning and observing tools.
 
-Tie Explorer unlocks to the mission system you already have: it turns the paywall into progress.
+Quality is the same in Plus and Pro, so nobody has to understand graphics tiers to choose.
+
+| Feature (existing module) | Free (standard) | Plus €3.99 | Pro €6.99 |
+|---|:-:|:-:|:-:|
+| Tonight's sky, compass, search, object info and stories | ✓ | ✓ | ✓ |
+| Solar System flights, Moon, ISS in the sky | ✓ | ✓ | ✓ |
+| Daily missions, badges | ✓ | ✓ | ✓ |
+| Maximum quality (`ultra`, 4K textures), no time limit | 5 min/day + ads | ✓ | ✓ |
+| No ads | — | ✓ | ✓ |
+| Galaxies, Andromeda, M87 black hole, beyond the Milky Way | — | ✓ | ✓ |
+| Full exoplanet list (6,000+; free gets the top ~50) | — | ✓ | ✓ |
+| Guided tours (`tours.ts`) | — | ✓ | ✓ |
+| Share cards without the Vastity watermark (`shareCard.ts`) | — | ✓ | ✓ |
+| Event alerts and notifications (`alerts.ts`) | basic | basic | full |
+| Observation weather / seeing (`weather.ts`) | — | — | ✓ |
+| Astrophoto planner (`astrophoto.ts`) | — | — | ✓ |
+| Moon atlas (`moonAtlas.ts`) | — | — | ✓ |
+| Satellite passes beyond the ISS (`satellites.ts`) | — | — | ✓ |
+| Observation journal and history (`history.ts`) | — | — | ✓ |
+| Home-screen widgets (`widgets.ts`) | — | — | ✓ |
+| Cloud backup and sync (`backup.ts`) | — | — | ✓ |
+| Future content packs | — | — | ✓ |
+
+The exact split is your call; the rule to keep is "Plus = limits off, Pro = tools on".
+Don't put anything in Pro that a Plus buyer will feel was taken away from them.
 
 ## 5. Native stack (both iOS and Android)
 
@@ -84,7 +115,7 @@ Tie Explorer unlocks to the mission system you already have: it turns the paywal
 | Web build (GitHub Pages) | no ads, no purchases | Counter still runs; gate offers "Get the app" + "Keep going". (Decision: or leave web fully free as a demo.) |
 
 Wrappers: `src/native/ads.ts` (`init()`, `showRewarded(): Promise<boolean>`), `src/native/purchases.ts`
-(`isPro()`, `buyPro()`, `restore()`). Debug builds use Google's public test ad units; release builds
+(`tier()` → `free | plus | pro`, `buy('plus' | 'pro' | 'upgrade')`, `restore()`). Debug builds use Google's public test ad units; release builds
 read the real IDs from `src/native/adsConfig.ts`.
 
 Order at launch: UMP consent form (EEA/UK/US-states) → ATT prompt (iOS, only if personalized ads) →
@@ -107,7 +138,7 @@ The current `store/README.md` answers ("no tracking, no data collected, no purch
 - **Play Console:** "Contains ads" = yes; Data safety form updated; **Target audience 13+**
   (if you include under-13s, Google Families policy applies and limits ad SDKs/personalization).
 - **Age rating:** stays low (4+/PEGI 3) but the questionnaires must declare ads and in-app purchases.
-- **Apple 2.3.2:** screenshots/description that show Pro-only features must say they require a purchase.
+- **Apple 2.3.2:** screenshots/description that show Plus/Pro features must say they require a purchase.
 - **app-ads.txt:** must sit at the **root of the developer website domain** in the store listing.
   `cloudsquireit.github.io/Vastity/` is a sub-path, so you need either a `cloudsquireit.github.io`
   user-pages repo or a custom domain (e.g. `vastity.app`) serving `/app-ads.txt`. Without it, AdMob
@@ -151,20 +182,21 @@ Nothing secret goes in the repo. App IDs and ad unit IDs are public (they ship i
    - one **Rewarded** ad unit ID per platform (`ca-app-pub-…/…`)
 2. **AdMob → Privacy & messaging:** publish a GDPR consent message (and US-states message), and an
    IDFA explainer message for iOS.
-3. **App Store Connect:** sign the **Paid Apps Agreement**, add banking + tax; create a
-   non-consumable IAP, e.g. `app.vastity.pro`; create an In-App Purchase API key (.p8).
-4. **Play Console:** payments profile; create in-app product `app.vastity.pro`; a service account
+3. **App Store Connect:** sign the **Paid Apps Agreement**, add banking + tax; create three
+   non-consumable IAPs: `app.vastity.plus` (€3.99), `app.vastity.pro` (€6.99),
+   `app.vastity.upgrade_pro` (€2.99, shown only to Plus owners); create an In-App Purchase API key (.p8).
+4. **Play Console:** payments profile; create the same three in-app products; a service account
    with financial access (JSON) for RevenueCat.
 5. **RevenueCat:** create project, upload the .p8 and the Play JSON **there** (never in git), create
-   entitlement `pro` → send me the two **public** SDK keys (`appl_…`, `goog_…`).
+   entitlements `plus` (granted by plus, pro, upgrade_pro) and `pro` (granted by pro, upgrade_pro) → send me the two **public** SDK keys (`appl_…`, `goog_…`).
 6. **Domain for app-ads.txt** (see §6) — tell me which.
 
 **Decisions:**
-- Price of Pro — proposal: one-time **€6.99 / $6.99**, launch price **€4.99 / $4.99** for the first
-  3–4 weeks, ceiling €9.99. Net per €6.99 sale in Italy ≈ €4.87 (minus 22% VAT, minus 15% store fee
-  under Apple's Small Business Program / Google's first-$1M rate). No subscription at launch.
-- Reset rule for the free 20 min (recommended: per day).
-- Final tier table (§4).
+- Prices — decided: Plus **€3.99**, Pro **€6.99**, Plus→Pro upgrade **€2.99**, all one-time.
+  Optional launch offer: Pro at €4.99 for the first 3–4 weeks. Net per sale in Italy (minus 22% VAT,
+  minus 15% store fee): Plus ≈ €2.78, Pro ≈ €4.87, upgrade ≈ €2.08.
+- Free window: 5 min/day (decided); ad pass: 30 min with no ads (decided).
+- Final feature split between Plus and Pro (§4).
 - Web build: gated or fully free.
 - Personalized ads + ATT, or non-personalized only (simpler labels, lower revenue).
 - Screenshot palette: dark-violet on-brand (recommended) or light lavender like the reference.
