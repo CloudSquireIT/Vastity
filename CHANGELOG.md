@@ -2,6 +2,14 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.8.14
+
+- Menu principale e pulsanti in alto: spariti gli aloni chiari negli angoli. Il riflesso in alto dei pulsanti di
+  vetro era un mezzo rettangolo con angoli più stretti di quelli del pulsante e ne sporgeva; ora segue
+  esattamente la forma.
+- Slider dello zoom (e della magnitudine): la corsa resta ferma mentre si zooma. Prima si spostava di lato quando
+  l'etichetta si allungava (×1 → ×1.505).
+
 ## 0.8.13
 
 - Caricamento: all'apertura torna sempre quello completo (circa 5 s, lettere che si accendono una dopo l'altra).

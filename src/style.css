@@ -314,9 +314,10 @@ input[type="range"]:not(.throttle) { width: 100%; accent-color: var(--accent); }
 .ibtn::after, .dock::after, .time-pill::after {
   content: '';
   position: absolute;
-  inset: 1px 1px 52% 1px;
+  /* il riflesso copre tutto il pulsante e sfuma a metà: un mezzo rettangolo con gli angoli più stretti sporgeva */
+  inset: 1px;
   border-radius: inherit;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 48%);
   pointer-events: none;
 }
 .ibtn { color: rgba(240, 244, 255, 0.92); }
@@ -1464,3 +1465,7 @@ body:not([data-mode="ship"]) .zoom-ctl.zoom-only { right: auto; left: calc(14px 
 .ibtn.hide-ui::before, .ibtn.hide-ui::after { display: none !important; }
 .ibtn.hide-ui svg { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .8)); }
 .ibtn.hide-ui svg { width: 22px; height: 22px; }
+
+/* slider: larghezza fissa, così l'etichetta (×1 → ×120) non sposta la corsa quando cambia lunghezza */
+.zoom-ctl { width: 34px; }
+.zoom-ctl .zoom-lbl { white-space: nowrap; flex: none; }
