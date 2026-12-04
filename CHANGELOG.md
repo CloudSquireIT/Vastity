@@ -2,6 +2,16 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.8.16
+
+- Terra di notte vista da vicino: le luci delle città ora sono punti netti su terre nere, come nelle foto dalla ISS.
+  - Le luci erano nel canale blu della texture combinata (oceani/nuvole/luci), compressa con perdita: il colore
+    era a risoluzione ridotta e a blocchi, e il debole chiarore delle terre diventava un tappeto marrone.
+  - Nuova mappa solo per le luci (texture 8K NASA via Solar System Scope, CC BY 4.0), in scala di grigi senza
+    perdita, con il chiarore delle terre e del mare tolto (1K/2K/4K, 37–300 KB).
+  - Vista di taglio dall'orbita: filtro anisotropo nel shader (prima le mipmap trasformavano le luci in quadrati
+    sfocati); da vicino interpolazione bicubica e bordi più netti; molto da vicino le luci si sgranano in punti.
+
 ## 0.8.15
 
 - Navicella alla ISS: l'orbita non si piega più e i trattini non scorrono. Prima era fatta di segmenti da un

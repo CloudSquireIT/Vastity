@@ -32,6 +32,8 @@ const frag = /* glsl */ `
 #include <logdepthbuf_pars_fragment>
 uniform sampler2D uMap;
 uniform sampler2D uSCL;
+uniform sampler2D uLights;
+uniform float uLightsW;
 uniform float uHasMap;
 uniform vec3 uColor;
 uniform vec3 uLight;
@@ -90,6 +92,31 @@ float crater(vec3 p, out float rim) {
   rim = exp(-pow((d - 1.0) * 4.0, 2.0));
   float h = d < 1.0 ? (d * d - 1.0) * 0.55 : 0.0;
   return (h + 0.22 * rim + 0.05 * exp(-max(d - 1.0, 0.0) * 2.5) * step(1.0, d)) * rad;
+}
+
+// B-spline bicubica in 4 letture: da vicino un texel isolato diventa una macchia tonda, non un quadrato
+vec4 bsW(float v) { vec4 n = vec4(1.0, 2.0, 3.0, 4.0) - v; vec4 s = n * n * n; float x = s.x, y = s.y - 4.0 * s.x, z = s.z - 4.0 * s.y + 6.0 * s.x; return vec4(x, y, z, 6.0 - x - y - z) / 6.0; }
+float bicubicR(sampler2D t, vec2 uv, vec2 size, vec2 gx, vec2 gy) {
+  vec2 inv = 1.0 / size;
+  uv = uv * size - 0.5;
+  vec2 f = fract(uv); uv -= f;
+  vec4 xc = bsW(f.x), yc = bsW(f.y);
+  vec4 c = uv.xxyy + vec2(-0.5, 1.5).xyxy;
+  vec4 s = vec4(xc.xz + xc.yw, yc.xz + yc.yw);
+  vec4 o = (c + vec4(xc.yw, yc.yw) / s) * inv.xxyy;
+  float a = textureGrad(t, o.xz, gx, gy).r, b = textureGrad(t, o.yz, gx, gy).r, cc = textureGrad(t, o.xw, gx, gy).r, d = textureGrad(t, o.yw, gx, gy).r;
+  float sx = s.x / (s.x + s.y), sy = s.z / (s.z + s.w);
+  return mix(mix(d, cc, sx), mix(b, a, sx), sy);
+}
+// luci delle città da vicino: un punto per cella (se c'è), più probabile dove la mappa è più luminosa
+float cityDots(vec3 p, float lit) {
+  vec3 c = floor(p), f = fract(p);
+  vec3 r = h33(c);
+  if (r.x > 0.25 + 0.75 * lit) return 0.0;
+  vec3 o = 0.2 + 0.6 * h33(c + 5.7);
+  float sz = 0.1 + 0.16 * r.y;
+  vec3 d = f - o;
+  return exp(-dot(d, d) / (sz * sz)) * (0.45 + 0.55 * r.z);
 }
 
 void main() {
@@ -251,7 +278,45 @@ void main() {
     float nightSide = 1.0 - smoothstep(-0.18, 0.06, NdL);
     // solo le luci vere: la mappa notturna ha anche un leggero chiarore delle terre, che si toglie
     // Black Marble 2016 (NASA, VIIRS): nucleo bianco delle grandi città, alone arancio delle luci al sodio
-    float cities = pow(scl.b, 1.25);
+    // luci notturne in una mappa a sé (scala di grigi senza perdita): nella mappa combinata erano sfocate e a blocchi
+    // vista di taglio (dall'orbita, verso l'orizzonte) il filtro normale sceglie una mipmap troppo piccola e le
+    // luci diventano quadrati sfocati: filtro anisotropo fatto a mano (6 letture lungo la direzione allungata);
+    // vista dall'alto e da vicino, B-spline bicubica (un texel isolato diventa una macchia tonda)
+    float cities;
+    {
+      vec2 dx = dFdx(uv), dy = dFdy(uv);
+      dx.x -= sign(dx.x) * step(0.5, abs(dx.x)); dy.x -= sign(dy.x) * step(0.5, abs(dy.x)); // cucitura del meridiano
+      float lx = length(dx), ly = length(dy);
+      vec2 major = lx > ly ? dx : dy, minor = lx > ly ? dy : dx;
+      float texW = 1.0 / uLightsW;
+      if (max(lx, ly) < texW / 2.5) {
+        cities = bicubicR(uLights, uv, vec2(uLightsW, uLightsW * 0.5), dx, dy);
+      } else {
+        vec2 gM = major / 6.0;
+        if (length(gM) < length(minor)) gM = major / max(1.0, length(major) / max(length(minor), 1e-9));
+        cities = 0.0;
+        for (int k = 0; k < 6; k++) cities += textureGrad(uLights, uv + major * ((float(k) + 0.5) / 6.0 - 0.5), gM, minor).r;
+        cities /= 6.0;
+      }
+      // l'interpolazione ammorbidisce: più la mappa è ingrandita, più i bordi delle luci si fanno netti
+      float mag = smoothstep(0.9, 4.0, texW / max(max(lx, ly), 1e-9));
+      cities = mix(cities, smoothstep(0.06, 0.5, cities), mag);
+    }
+    // da vicino la mappa (≈10 km per texel) si sgrana in luci puntiformi, come nelle foto dalla ISS: un punto
+    // tondo in posizione casuale per cella, più fitti dove la mappa è più luminosa; due scale (≈4 e ≈1,5 km),
+    // ognuna solo quando le sue celle sono larghe qualche pixel (niente sfarfallio da lontano)
+    {
+      float pixS = length(fwidth(sp));
+      float a1 = smoothstep(2.0, 5.0, (1.0 / 1500.0) / max(pixS, 1e-9));
+      float a2 = smoothstep(2.0, 5.0, (1.0 / 4200.0) / max(pixS, 1e-9));
+      if (cities > 0.002 && a1 > 0.0) {
+        float g = mix(1.0, 0.06 + 3.0 * cityDots(sp * 1500.0, cities), a1);
+        g *= mix(1.0, 0.3 + 1.9 * cityDots(sp * 4200.0 + 11.3, cities), a2);
+        // tutto diventa una polvere di punti, con un leggero alone dove la mappa è più luminosa (centri delle città)
+        cities *= mix(g, 1.0, 0.22 * cities);
+      }
+    }
+    cities = pow(cities, 1.15);
     vec3 cityCol = mix(vec3(1.0, 0.5, 0.16), vec3(1.0, 0.93, 0.82), smoothstep(0.45, 0.95, cities));
     col += cityCol * cities * nightSide * (1.0 - clouds * 0.75) * 1.7;
     col += vec3(0.25, 0.32, 0.55) * clouds * nightSide * cities * 0.25;
@@ -326,10 +391,11 @@ export function planetMaterial(look: PlanetLook, onDemand = false) {
   const tex = onDemand ? managedTexture : planetTexture;
   const map = look.map ? tex(look.map) : blankTexture;
   const scl = look.type === PT.earth ? tex('earth_scl', false) : blankTexture;
+  const lights = look.type === PT.earth ? tex('earth_lights', false) : blankTexture;
   return new THREE.ShaderMaterial({
     vertexShader: vert, fragmentShader: frag,
     uniforms: {
-      uMap: { value: map }, uSCL: { value: scl }, uHasMap: { value: look.map ? 1 : 0 },
+      uMap: { value: map }, uSCL: { value: scl }, uLights: { value: lights }, uLightsW: { value: 1024 }, uHasMap: { value: look.map ? 1 : 0 },
       uColor: { value: new THREE.Color(look.color ?? 0xffffff) }, uLight: { value: new THREE.Vector3(1, 0, 0) },
       uType: { value: look.type }, uTime: { value: 0 }, uBump: { value: look.bump ?? 0 },
       uHeight: { value: look.height ? tex(look.height.map, false) : blankTexture }, uBumpH: { value: look.height ? look.height.km * RELIEF_EXAG : 0 },
@@ -353,6 +419,11 @@ export function needPlanet(mat: THREE.ShaderMaterial, texels: number) {
   const u = mat.uniforms;
   u.uMap.value = texNeed(u.uMap.value, texels);
   u.uSCL.value = texNeed(u.uSCL.value, texels);
+  if (u.uLights) {
+    u.uLights.value = texNeed(u.uLights.value, texels);
+    const w = ((u.uLights.value as THREE.Texture).image as { width?: number } | null)?.width;
+    if (w) u.uLightsW.value = w;
+  }
   u.uHeight.value = texNeed(u.uHeight.value, texels * 0.5);
 }
 
