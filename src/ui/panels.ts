@@ -12,6 +12,7 @@ import { story } from '../data/stories';
 // Pannelli dell'interfaccia: scheda oggetto, ricerca, Stasera, Missioni, Avvisi, Mondi, Impostazioni, Macchina del tempo.
 import { closeSheet, fmtTime, h, icon, iconButton, openSheet, sheetOpen, toast } from './dom';
 import { galaxyPhotos, stars } from '../data/catalog';
+import { photoCredits } from '../data/photoCredits';
 import { feel, reducedMotion } from '../core/feel';
 import { diagnosticsReport, issueCount } from '../core/diagnostics';
 import { quality } from '../core/quality';
@@ -673,7 +674,9 @@ export function openSettings() {
     h('h3', {}, tx('Informazioni', 'About', 'À propos', 'Información', 'Info')),
     h('div', { class: 'actions' },
       h('button', { class: 'btn', onclick: () => openCredits() }, icon('journal'), tx('Crediti e licenze', 'Credits and licences', 'Crédits et licences', 'Créditos y licencias', 'Danksagungen und Lizenzen')),
+      h('a', { class: 'btn', href: PRIVACY_URL + (lang === 'it' ? '' : '?lang=' + (lang === 'fr' ? 'fr' : 'en')), target: '_blank', rel: 'noopener' }, icon('eye'), tx('Informativa sulla privacy', 'Privacy policy', 'Politique de confidentialité', 'Política de privacidad', 'Datenschutzerklärung')),
       diagButton()),
+    h('p', { class: 'muted small' }, `Vastity © 2026 ${AUTHOR}`),
   );
   openSheet('settings', tx('Impostazioni', 'Settings', 'Réglages', 'Ajustes', 'Einstellungen'), body, { wide: true });
 }
@@ -778,7 +781,12 @@ function diagButton() {
   } }, icon('settings'), tx(`Diagnostica (${n})`, `Diagnostics (${n})`, `Diagnostic (${n})`, `Diagnóstico (${n})`, `Diagnose (${n})`));
 }
 
-/** Crediti e licenze: fonti dei dati, texture e ogni foto di galassia con autore e licenza. */
+/** Autore dell'app e pagine pubbliche (sito, informativa sulla privacy). */
+export const AUTHOR = 'Daniele Mancini';
+export const SITE_URL = 'https://danielemancini.eu/vastity/';
+export const PRIVACY_URL = SITE_URL + 'privacy.html';
+
+/** Crediti e licenze: fonti dei dati, texture e ogni foto con autore e licenza. */
 export function openCredits() {
   const src: [string, string, string][] = [
     ['HYG Database v4.1', 'astronexus', 'CC BY-SA 4.0'],
@@ -798,12 +806,18 @@ export function openCredits() {
     ['Inter, Space Grotesk, JetBrains Mono', 'Rasmus Andersson, Florian Karsten, JetBrains', 'SIL OFL 1.1'],
   ];
   const body = h('div', { class: 'credits-page' },
+    h('p', {}, h('b', {}, 'Vastity'), ` · ${tx('ideata e sviluppata da', 'created and developed by', 'conçue et développée par', 'creada y desarrollada por', 'entwickelt von')} ${AUTHOR} · © 2026`),
     h('p', { class: 'muted' }, tx('Vastity è costruita con dati, immagini e strumenti aperti. Grazie a chi li rende disponibili.', 'Vastity is built with open data, images and tools. Thanks to everyone who makes them available.', 'Vastity est construite avec des données, images et outils ouverts. Merci à celles et ceux qui les rendent disponibles.', 'Vastity está hecho con datos, imágenes y herramientas abiertos. Gracias a todos los que los ponen a disposición.', 'Vastity entsteht mit offenen Daten, Bildern und Werkzeugen. Danke an alle, die sie bereitstellen.')),
     h('h3', {}, tx('Dati e software', 'Data and software', 'Données et logiciels', 'Datos y software', 'Daten und Software')),
     h('div', { class: 'list' }, ...src.map(([a, b, c]) => h('div', { class: 'row static' }, h('div', { class: 'row-main' }, h('div', { class: 'row-t' }, a), h('div', { class: 'row-s' }, `${b} · ${c}`))))),
     h('h3', {}, tx('Foto delle galassie', 'Galaxy photos', 'Photos des galaxies', 'Fotos de galaxias', 'Galaxienfotos')),
     h('div', { class: 'list' }, ...Object.entries(galaxyPhotos).map(([id, p]) => h('a', { class: 'row', href: p.source, target: '_blank', rel: 'noopener' },
       h('div', { class: 'row-main' }, h('div', { class: 'row-t' }, refName({ kind: 'deep', id })), h('div', { class: 'row-s' }, `${p.credit || 'Wikimedia Commons'} · ${p.license}`))))),
+    h('h3', {}, tx('Foto di pianeti, nebulose e ammassi', 'Photos of planets, nebulae and clusters', 'Photos des planètes, nébuleuses et amas', 'Fotos de planetas, nebulosas y cúmulos', 'Fotos von Planeten, Nebeln und Sternhaufen')),
+    h('div', { class: 'list' }, ...photoCredits.map((p) => h('a', { class: 'row', href: p.source, target: '_blank', rel: 'noopener' },
+      h('div', { class: 'row-main' }, h('div', { class: 'row-t' }, p.id === 'iss' ? 'ISS' : refName(/^M\d/.test(p.id) ? { kind: 'messier', id: p.id } : { kind: 'body', id: p.id })), h('div', { class: 'row-s' }, `${p.credit} · ${p.license === 'Public domain' ? tx('pubblico dominio', 'public domain', 'domaine public', 'dominio público', 'gemeinfrei') : p.license}`))))),
+    h('h3', {}, tx('Privacy', 'Privacy', 'Confidentialité', 'Privacidad', 'Datenschutz')),
+    h('a', { class: 'link', href: PRIVACY_URL, target: '_blank', rel: 'noopener' }, PRIVACY_URL),
   );
   openSheet('credits', tx('Crediti e licenze', 'Credits and licences', 'Crédits et licences', 'Créditos y licencias', 'Danksagungen und Lizenzen'), body, { wide: true });
 }

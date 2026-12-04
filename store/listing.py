@@ -134,10 +134,11 @@ for lg, d in L.items():
     ios = os.path.join(ROOT, 'fastlane/metadata', IOS[lg]); os.makedirs(ios, exist_ok=True)
     for f, k in [('name', 'name'), ('subtitle', 'subtitle'), ('promotional_text', 'promo'), ('keywords', 'keywords'), ('description', 'desc'), ('release_notes', 'whatsnew')]:
         open(os.path.join(ios, f + '.txt'), 'w').write(d[k] + '\n')
-    sup = {'it': 'https://cloudsquireit.github.io/Vastity/about.html', 'en': 'https://cloudsquireit.github.io/Vastity/about.html?lang=en', 'fr': 'https://cloudsquireit.github.io/Vastity/about.html?lang=fr'}[lg]
-    open(os.path.join(ios, 'support_url.txt'), 'w').write(sup + '\n')
-    open(os.path.join(ios, 'marketing_url.txt'), 'w').write(sup + '\n')
-    open(os.path.join(ios, 'privacy_url.txt'), 'w').write(sup.replace('about.html', 'privacy.html') + '\n')
+    q = {'it': '', 'en': '?lang=en', 'fr': '?lang=fr'}[lg]
+    site = 'https://danielemancini.eu/vastity/'
+    open(os.path.join(ios, 'support_url.txt'), 'w').write(site + q + '\n')
+    open(os.path.join(ios, 'marketing_url.txt'), 'w').write(site + q + '\n')
+    open(os.path.join(ios, 'privacy_url.txt'), 'w').write(site + 'privacy.html' + q + '\n')
     pl = os.path.join(ROOT, 'fastlane/metadata/android', PLAY[lg]); os.makedirs(os.path.join(pl, 'changelogs'), exist_ok=True)
     open(os.path.join(pl, 'title.txt'), 'w').write(d['name'] + '\n')
     open(os.path.join(pl, 'short_description.txt'), 'w').write(d['short'] + '\n')
