@@ -3,7 +3,7 @@
 import { h, closeSheet, openSheet, sheetOpen, toast } from '../ui/dom';
 import { tx } from '../i18n';
 import { FREE_EXO, Feature, MONETIZATION, can, clock, grantPass, isFull, planFor } from '../core/access';
-import { showRewarded } from '../native/ads';
+import { hasPrivacyOptions, openPrivacyOptions, showRewarded } from '../native/ads';
 import { Product, buy, price, restore } from '../native/purchases';
 import { messier } from '../data/catalog';
 import { deepById } from '../data/deep';
@@ -106,8 +106,11 @@ export function openGate(f?: Feature, then?: () => void) {
       'Tu tiempo con todo desbloqueado ha terminado por hoy. Puedes seguir así, gratis:',
       'Deine Zeit mit allem freigeschaltet ist für heute vorbei. Du kannst so weitermachen, kostenlos:'));
   const adBtn = h('button', { class: 'btn primary block gate-ad', onclick: async () => {
-    const ok = await showRewarded();
-    if (!ok) { toast(tx('Annuncio non completato', 'Ad not completed', 'Annonce non terminée', 'Anuncio no completado', 'Anzeige nicht beendet')); return; }
+    adBtn.setAttribute('disabled', '');
+    const res = await showRewarded();
+    adBtn.removeAttribute('disabled');
+    if (res === 'unavailable') { toast(tx('Nessun annuncio disponibile adesso. Riprova tra poco.', 'No ad available right now. Try again shortly.', 'Aucune annonce disponible pour le moment. Réessayez bientôt.', 'No hay anuncios disponibles ahora. Inténtalo en un momento.', 'Gerade ist keine Anzeige verfügbar. Versuch es gleich noch mal.')); return; }
+    if (res !== 'rewarded') { toast(tx('Annuncio non completato', 'Ad not completed', 'Annonce non terminée', 'Anuncio no completado', 'Anzeige nicht beendet')); return; }
     chosen = true;
     grantPass();
     closeSheet();
@@ -176,5 +179,7 @@ export function planSection(): HTMLElement | null {
     p === 'pro' ? null : h('button', { class: 'btn primary', onclick: () => { closeSheet(); setTimeout(() => openGate(), 300); } },
       p === 'plus' ? tx('Passa a Pro', 'Upgrade to Pro', 'Passer à Pro', 'Pasar a Pro', 'Auf Pro upgraden') : tx('Sblocca tutto', 'Unlock everything', 'Tout débloquer', 'Desbloquear todo', 'Alles freischalten')),
     h('button', { class: 'link small', onclick: async () => { await restore(); toast(tx('Acquisti ripristinati', 'Purchases restored', 'Achats restaurés', 'Compras restauradas', 'Käufe wiederhergestellt')); } },
-      tx('Ripristina acquisti', 'Restore purchases', 'Restaurer les achats', 'Restaurar compras', 'Käufe wiederherstellen')));
+      tx('Ripristina acquisti', 'Restore purchases', 'Restaurer les achats', 'Restaurar compras', 'Käufe wiederherstellen')),
+    hasPrivacyOptions() ? h('button', { class: 'link small', onclick: () => void openPrivacyOptions() },
+      tx('Privacy degli annunci', 'Ad privacy', 'Confidentialité des annonces', 'Privacidad de los anuncios', 'Datenschutz bei Anzeigen')) : null);
 }

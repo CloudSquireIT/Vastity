@@ -1,3 +1,4 @@
 "NSLocationWhenInUseUsageDescription" = "Vastity usa la tua posizione per mostrarti il cielo esattamente come lo vedi da dove sei.";
 "NSMotionUsageDescription" = "Vastity usa i sensori di movimento per mostrare la parte di cielo verso cui punti il telefono.";
 "NSCameraUsageDescription" = "Vastity usa la fotocamera per la realtà aumentata: le stelle e i pianeti sopra il cielo vero.";
+"NSUserTrackingUsageDescription" = "Vastity usa questo identificativo solo per mostrare annunci più pertinenti nella versione gratuita. Puoi rifiutare: l'app funziona allo stesso modo.";

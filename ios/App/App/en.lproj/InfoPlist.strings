@@ -1,3 +1,4 @@
 "NSLocationWhenInUseUsageDescription" = "Vastity uses your location to show you the sky exactly as you see it from where you are.";
 "NSMotionUsageDescription" = "Vastity uses the motion sensors to show the part of the sky your phone is pointing at.";
 "NSCameraUsageDescription" = "Vastity uses the camera for augmented reality: stars and planets over the real sky.";
+"NSUserTrackingUsageDescription" = "Vastity uses this identifier only to show more relevant ads in the free version. You can say no: the app works the same.";

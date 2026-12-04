@@ -4,7 +4,7 @@
 // Il primo giorno il conteggio parte solo dopo il «Primo viaggio», così la prima impressione non si interrompe.
 // Plus toglie i limiti; Pro aggiunge gli strumenti. Finché gli store non sono configurati (MONETIZATION) l'app
 // resta com'è oggi: tutto sbloccato, nessun contatore.
-import { NATIVE_CONFIGURED } from '../native/config';
+import { MONETIZATION_TEST, NATIVE_CONFIGURED } from '../native/config';
 
 export type Plan = 'free' | 'plus' | 'pro';
 /** Funzioni che dipendono dal piano. */
@@ -27,7 +27,7 @@ const params = new URLSearchParams(typeof location !== 'undefined' ? location.se
  * Monetizzazione attiva: in sviluppo, con ?paywall nell'indirizzo (prove), o quando le chiavi native sono
  * configurate (src/native/config.ts). Così una build pubblicata prima della configurazione non cambia nulla.
  */
-export const MONETIZATION: boolean = params.has('paywall') || NATIVE_CONFIGURED;
+export const MONETIZATION: boolean = params.has('paywall') || MONETIZATION_TEST || NATIVE_CONFIGURED;
 
 /** Durate (ms). Per le prove: ?freeSec=20&passSec=30. */
 export const FREE_MS = (Number(params.get('freeSec')) || 5 * 60) * 1000;

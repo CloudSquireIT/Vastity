@@ -44,6 +44,7 @@ import { liquidDock } from './ui/liquidDock';
 import { initTours, openTours } from './features/tours';
 import { MONETIZATION, clock, fullAtLaunch, isFull, tickAccess } from './core/access';
 import { initPaywall, openGate, requireRef } from './features/paywall';
+import { initAds } from './native/ads';
 import { LOCALE, num, tx } from './i18n';
 
 const app = document.getElementById('app')!;
@@ -873,6 +874,8 @@ async function main() {
     applyReducedLive(renderer); adaptive.scale = renderer.getPixelRatio(); bg.lite = true;
     toast(tx('Qualità ridotta · Impostazioni → Il tuo piano per tornare al massimo', 'Reduced quality · Settings → Your plan to go back to maximum', 'Qualité réduite · Réglages → Votre offre pour revenir au maximum', 'Calidad reducida · Ajustes → Tu plan para volver al máximo', 'Reduzierte Qualität · Einstellungen → Dein Tarif, um zurück zum Maximum zu gehen'));
   };
+  // annunci: consenso GDPR e permesso di tracciamento all'avvio, solo per chi usa la versione gratuita
+  if (MONETIZATION && clock.plan === 'free') setTimeout(() => { void initAds(); }, 1500);
   initPaywall({
     // tornati al massimo: se la scena è stata costruita ridotta si ricarica da qui (stessa vista), altrimenti subito
     unlocked: () => {

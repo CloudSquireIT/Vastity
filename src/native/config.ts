@@ -9,6 +9,18 @@ export const ADMOB = {
   iosRewarded: '',
   androidRewarded: '',
 };
+/** Unità di prova pubbliche di Google: mostrano solo annunci di prova (si usano finché mancano le tue). */
+export const ADMOB_TEST = {
+  iosAppId: 'ca-app-pub-3940256099942544~1458002511',
+  androidAppId: 'ca-app-pub-3940256099942544~3347511713',
+  iosRewarded: 'ca-app-pub-3940256099942544/1712485313',
+  androidRewarded: 'ca-app-pub-3940256099942544/5224354917',
+};
+/**
+ * Prova sul telefono prima della configurazione completa: true accende contatore, annunci (di prova se
+ * mancano le tue unità) e piani di prova. Da lasciare false nelle versioni pubblicate.
+ */
+export const MONETIZATION_TEST = false;
 export const REVENUECAT = { iosKey: '', androidKey: '' };
 /** Prodotti negli store (acquisti una tantum). */
 export const PRODUCTS = { plus: 'app.vastity.plus', pro: 'app.vastity.pro', upgrade: 'app.vastity.upgrade_pro' } as const;

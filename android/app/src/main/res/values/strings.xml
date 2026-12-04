@@ -10,4 +10,6 @@
     <string name="sc_tonight_long">Is tonight worth it?</string>
     <string name="sc_search">Search the sky</string>
     <string name="sc_alerts">Sky alerts</string>
+    <!-- ID dell'app AdMob: questo è quello di prova di Google (da sostituire con il tuo, come in src/native/config.ts) -->
+    <string name="admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
 </resources>
