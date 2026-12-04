@@ -17,8 +17,9 @@ Per rigenerare: `npx vite --port 5173 &`, poi `SHOT_LANG=it node tests/store-sho
 
 ## Prima di pubblicare (azioni tue)
 
-1. **GitHub Pages:** Settings → Pages → Source: GitHub Actions. Servono per la privacy policy, la pagina
-   di supporto, le texture 4K e gli aggiornamenti mensili dei dati.
+1. **Sito su danielemancini.eu/vastity:** carica la cartella `site/` (privacy policy, pagina di presentazione
+   e `data/` per gli aggiornamenti mensili dei dati). Per l'aggiornamento automatico imposta i secret
+   `FTP_HOST`, `FTP_USER`, `FTP_PASSWORD` (vedi `.github/workflows/data-refresh.yml`).
 2. **Apple Developer Program** (99 $/anno): crea l'app con bundle ID `app.vastity` in App Store Connect.
 3. **Google Play Console** (25 $ una tantum): crea l'app con package `app.vastity`.
 4. **Firma:** certificati Apple e keystore Android come descritto in `RELEASE.md`.

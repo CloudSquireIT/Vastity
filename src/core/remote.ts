@@ -1,9 +1,9 @@
 // Aggiornamenti dei dati senza un server nostro: i file del catalogo (esopianeti, profondo cielo,
-// foto delle galassie) e le texture 4K stanno anche sul sito statico di Vastity (GitHub Pages),
-// che un'azione programmata rigenera ogni mese dai dati NASA. L'app confronta le versioni, scarica
+// foto delle galassie, comete) stanno anche sul sito di Vastity (danielemancini.eu/vastity/data/),
+// che un'azione programmata rigenera ogni mese dai dati NASA e carica via FTP. L'app confronta le versioni, scarica
 // in background solo i file cambiati e li usa dal prossimo avvio. Senza rete usa quelli inclusi.
 
-export const REMOTE_BASE = 'https://cloudsquireit.github.io/Vastity/';
+export const REMOTE_BASE = 'https://danielemancini.eu/vastity/';
 const CACHE = 'vastity-data-remote-v1';
 const UPDATABLE = ['data/exoplanets.json', 'data/deepsky.json', 'data/galaxy-photos.json', 'data/smallbodies.json'];
 const isRemoteOrigin = () => location.href.startsWith(REMOTE_BASE);

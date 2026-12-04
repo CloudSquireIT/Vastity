@@ -11,8 +11,9 @@ La pipeline `.github/workflows/release.yml` costruisce tutto e crea la **GitHub 
 - `vastity-v1.0.0-debug.apk` — da installare direttamente su un telefono Android (prova);
 - `vastity-v1.0.0-release.apk` e `vastity-v1.0.0.aab` — per il Play Store (firmati se i secret sono configurati).
 
-Prima volta: **Settings → Pages → Source: GitHub Actions** per pubblicare il sito su GitHub Pages
-(oppure caricare lo zip su Netlify, Vercel, Cloudflare Pages…).
+Il sito di presentazione, la privacy policy e i dati aggiornabili dell'app stanno su
+`https://danielemancini.eu/vastity/` (cartella `site/`, caricata via FTP su Aruba). Ogni mese
+`.github/workflows/data-refresh.yml` rigenera i dati e li carica in `/vastity/data` con i secret `FTP_*`.
 
 ## 2. Android (Google Play)
 
