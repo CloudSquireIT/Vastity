@@ -19,6 +19,6 @@ export const FALLBACK_PRICES = { plus: '3,99 €', pro: '6,99 €', upgrade: '2,
  * Server che rende i codici beta davvero «un uso solo» (server/redeem-worker.js). Vuoto: il codice si
  * controlla solo sul dispositivo, quindi lo stesso codice funzionerebbe su più telefoni.
  */
-export const REDEEM_URL = '';
+export const REDEEM_URL = 'https://vastity-redeem.loladventuresbusiness.workers.dev';
 
 export const NATIVE_CONFIGURED = !!(ADMOB.iosRewarded && ADMOB.androidRewarded && REVENUECAT.iosKey && REVENUECAT.androidKey);
