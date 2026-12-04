@@ -148,6 +148,20 @@
     box-shadow: 0 40px 120px -40px rgba(19, 35, 90, .9); }
   .frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
   .frame.on { opacity: 1; }
+  /* tappe animate come nell'app: sfera WebGL, dischi di galassie che ruotano, video del buco nero */
+  .live { overflow: hidden; background: #03050c; isolation: isolate; }
+  .live .sky-bg { position: absolute; inset: -2%; background: url(tex/stars.webp) center / 600px; opacity: .8; }
+  .live canvas.planet { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .live .gal { position: absolute; left: 50%; top: 50%; width: 82%; aspect-ratio: 1; transform: translate(-50%, -50%) rotate(var(--pa, 0deg)) scaleY(var(--q, 1)); mix-blend-mode: screen; }
+  .live .gal.mw { --q: .78; --pa: -12deg; width: 62%; }
+  .live .gal.m31 { --q: .3; --pa: -38deg; width: 112%; }
+  .live .gal-spin { width: 100%; height: 100%; animation: spin var(--period, 160s) linear infinite; animation-play-state: paused; }
+  .live .m31 .gal-spin { --period: 220s; }
+  .live.playing .gal-spin { animation-play-state: running; }
+  .live .gal img { width: 100%; height: 100%; mix-blend-mode: screen; border-radius: 50%;
+    -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent); mask-image: radial-gradient(closest-side, #000 72%, transparent); }
+  .live video.bh { position: absolute; left: 50%; top: 50%; height: 150%; width: auto; max-width: none; transform: translate(-50%, -50%); mix-blend-mode: screen; }
+  @keyframes spin { to { transform: rotate(-360deg); } }
   /* bagliore che prende il colore della tappa */
   .frames::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.04), inset 0 -80px 120px -60px rgba(3,5,12,.8); }
@@ -213,6 +227,7 @@
 
   footer { border-top: 1px solid var(--line); padding: 24px var(--pad) calc(32px + env(safe-area-inset-bottom, 0px)); color: var(--ink-3); font-size: 14px;
     display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; align-items: center; background: var(--void); }
+  footer .credits { order: 3; flex-basis: 100%; font-size: 12px; line-height: 1.5; color: var(--ink-3); }
   footer nav { display: flex; gap: 8px 24px; flex-wrap: wrap; }
   footer a { text-decoration: none; color: var(--ink-2); padding: 10px 0; white-space: nowrap; }
   footer a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
@@ -229,6 +244,7 @@
     .step, .step:last-child { min-height: 0; padding: 56px 0 24px; }
     .step figure.inline { display: block; margin: 0 0 24px; border-radius: var(--r-m); overflow: hidden; border: 1px solid var(--line); background: var(--deep); aspect-ratio: 16 / 9; }
     .step figure.inline img { width: 100%; height: 100%; object-fit: cover; }
+    .step figure.inline.live { position: relative; }
     .stats { grid-template-columns: minmax(0, 1fr); }
     .stats > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
     .tour { grid-template-columns: minmax(0, 1fr); }
@@ -252,6 +268,7 @@
     .js h1 .ln > span { transform: none; }
     .js .bar .mark .ln { stroke-dashoffset: 0; }
     .ruler .dot, .ruler .tick, .pill, .langs { transition: none; }
+    .live .gal-spin { animation: none; }
   }
 </style>
 <script>document.documentElement.classList.add('js');</script>
@@ -308,16 +325,16 @@
       <div class="pane" aria-hidden="true">
         <div class="frames">
           <img class="frame on" src="img/sky.webp" srcset="img/sky-800.webp 800w, img/sky.webp 1600w" sizes="(max-width: 900px) 1px, 58vw" alt="" width="1600" height="900">
-          <img class="frame" src="img/earth.webp" srcset="img/earth-800.webp 800w, img/earth.webp 1600w" sizes="(max-width: 900px) 1px, 58vw" alt="" width="1600" height="900" loading="lazy">
-          <img class="frame" src="img/saturn.webp" srcset="img/saturn-800.webp 800w, img/saturn.webp 1600w" sizes="(max-width: 900px) 1px, 58vw" alt="" width="1600" height="900" loading="lazy">
+          <div class="frame live" data-scene="earth"></div>
+          <div class="frame live" data-scene="jupiter"></div>
           <img class="frame" src="img/orion.webp" srcset="img/orion-800.webp 800w, img/orion.webp 1600w" sizes="(max-width: 900px) 1px, 58vw" alt="" width="1600" height="900" loading="lazy">
-          <img class="frame" src="img/milkyway.webp" srcset="img/milkyway-800.webp 800w, img/milkyway.webp 1600w" sizes="(max-width: 900px) 1px, 58vw" alt="" width="1600" height="900" loading="lazy">
-          <img class="frame" src="img/sgra.webp" srcset="img/sgra-800.webp 800w, img/sgra.webp 1600w" sizes="(max-width: 900px) 1px, 58vw" alt="" width="1600" height="900" loading="lazy">
-          <img class="frame" src="img/andromeda.webp" srcset="img/andromeda-800.webp 800w, img/andromeda.webp 1600w" sizes="(max-width: 900px) 1px, 58vw" alt="" width="1600" height="900" loading="lazy">
+          <div class="frame live" data-scene="milkyway"></div>
+          <div class="frame live" data-scene="sgra"></div>
+          <div class="frame live" data-scene="andromeda"></div>
           <img class="frame" src="img/warp.webp" srcset="img/warp-800.webp 800w, img/warp.webp 1280w" sizes="(max-width: 900px) 1px, 58vw" alt="" width="1280" height="720" loading="lazy">
         </div>
         <div class="ruler">
-          <div class="track"><i class="fill"></i><i class="tick" style="--t:0%;--tc:var(--ice)"></i><i class="tick" style="--t:3.5%;--tc:#a8c2ff"></i><i class="tick" style="--t:33.4%;--tc:#c3cdf6"></i><i class="tick" style="--t:74.3%;--tc:#dcd3ea"></i><i class="tick" style="--t:81.8%;--tc:var(--warm)"></i><i class="tick" style="--t:81.9%;--tc:#ff9e5e"></i><i class="tick" style="--t:93.5%;--tc:#e6dcff"></i><i class="tick" style="--t:100%;--tc:var(--spark)"></i><i class="dot"></i></div>
+          <div class="track"><i class="fill"></i><i class="tick" style="--t:0%;--tc:var(--ice)"></i><i class="tick" style="--t:3.5%;--tc:#a8c2ff"></i><i class="tick" style="--t:31.8%;--tc:#e8c9a0"></i><i class="tick" style="--t:74.3%;--tc:#dcd3ea"></i><i class="tick" style="--t:81.8%;--tc:var(--warm)"></i><i class="tick" style="--t:81.9%;--tc:#ff9e5e"></i><i class="tick" style="--t:93.5%;--tc:#e6dcff"></i><i class="tick" style="--t:100%;--tc:var(--spark)"></i><i class="dot"></i></div>
           <div class="legend"><span><span data-l="it">Tempo di luce</span><span data-l="en">Light travel time</span><span data-l="fr">Temps de lumière</span></span><span><span data-l="it">scala logaritmica</span><span data-l="en">log scale</span><span data-l="fr">échelle logarithmique</span></span></div>
         </div>
       </div>
@@ -334,19 +351,19 @@
 
         <li class="step" style="--c: #a8c2ff">
           <div class="dist"><b class="num"><span data-l="it">0,04 secondi</span><span data-l="en">0.04 seconds</span><span data-l="fr">0,04 seconde</span></b><span class="sub"><span data-l="it">di luce, a 11 000 km da casa</span><span data-l="en">of light, 11,000 km from home</span><span data-l="fr">de lumière, à 11 000 km de chez vous</span></span></div>
-          <figure class="inline"><img src="img/earth-800.webp" srcset="img/earth-800.webp 800w, img/earth.webp 1600w" sizes="100vw" alt="La Terra vista dalla navicella, metà al giorno e metà di notte con le luci delle città" width="1600" height="900" loading="lazy"></figure>
+          <figure class="inline live" data-scene="earth" role="img" aria-label="La Terra che ruota, metà al giorno e metà di notte con le luci delle città"></figure>
           <div class="body">
             <h3><span data-l="it">La Terra, vista da fuori</span><span data-l="en">Earth, seen from outside</span><span data-l="fr">La Terre, vue de l'extérieur</span></h3>
             <p><span data-l="it">Decolli da dove sei e in pochi secondi la vedi intera: il giorno da una parte, le luci delle città dall'altra, divise dalla linea dell'alba come in questo preciso momento.</span><span data-l="en">Take off from where you are and within seconds you see it whole: daylight on one side, city lights on the other, split by the line of dawn exactly as it is right now.</span><span data-l="fr">Décollez d'où vous êtes et en quelques secondes vous la voyez en entier : le jour d'un côté, les lumières des villes de l'autre, séparés par la ligne de l'aube exactement comme en ce moment.</span></p>
           </div>
         </li>
 
-        <li class="step" style="--c: #c3cdf6">
-          <div class="dist"><b class="num"><span class="count" data-to="80">80</span> <span data-l="it">minuti</span><span data-l="en">minutes</span><span data-l="fr">minutes</span></b><span class="sub"><span data-l="it">di luce, più o meno</span><span data-l="en">of light, give or take</span><span data-l="fr">de lumière, à peu près</span></span></div>
-          <figure class="inline"><img src="img/saturn-800.webp" srcset="img/saturn-800.webp 800w, img/saturn.webp 1600w" sizes="100vw" alt="Saturno illuminato dal Sole, con gli anelli e le orbite delle lune" width="1600" height="900" loading="lazy"></figure>
+        <li class="step" style="--c: #e8c9a0">
+          <div class="dist"><b class="num"><span class="count" data-to="43">43</span> <span data-l="it">minuti</span><span data-l="en">minutes</span><span data-l="fr">minutes</span></b><span class="sub"><span data-l="it">di luce, più o meno</span><span data-l="en">of light, give or take</span><span data-l="fr">de lumière, à peu près</span></span></div>
+          <figure class="inline live" data-scene="jupiter" role="img" aria-label="Giove che ruota, con le sue bande di nubi e la Grande Macchia Rossa"></figure>
           <div class="body">
-            <h3><span data-l="it">Saturno e le sue lune</span><span data-l="en">Saturn and its moons</span><span data-l="fr">Saturne et ses lunes</span></h3>
-            <p><span data-l="it">Passi accanto agli anelli mentre Titano, Teti e Mimas girano sulle loro orbite, nella posizione che hanno davvero adesso.</span><span data-l="en">Pass by the rings while Titan, Tethys and Mimas follow their orbits, in the positions they really hold right now.</span><span data-l="fr">Passez près des anneaux pendant que Titan, Téthys et Mimas suivent leurs orbites, à la position qu'elles occupent vraiment en ce moment.</span></p>
+            <h3><span data-l="it">Giove e le sue lune</span><span data-l="en">Jupiter and its moons</span><span data-l="fr">Jupiter et ses lunes</span></h3>
+            <p><span data-l="it">Passi accanto alla Grande Macchia Rossa, una tempesta più grande della Terra, mentre Io, Europa, Ganimede e Callisto girano sulle loro orbite, nella posizione che hanno davvero adesso.</span><span data-l="en">Pass by the Great Red Spot, a storm bigger than Earth, while Io, Europa, Ganymede and Callisto follow their orbits, in the positions they really hold right now.</span><span data-l="fr">Passez près de la Grande Tache rouge, une tempête plus grande que la Terre, pendant que Io, Europe, Ganymède et Callisto suivent leurs orbites, à la position qu'elles occupent vraiment en ce moment.</span></p>
           </div>
         </li>
 
@@ -361,7 +378,7 @@
 
         <li class="step" style="--c: var(--warm)">
           <div class="dist"><b class="num"><span class="count" data-to="26000">26000</span> <span data-l="it">anni</span><span data-l="en">years</span><span data-l="fr">ans</span></b><span class="sub"><span data-l="it">di luce fino al centro</span><span data-l="en">of light to the centre</span><span data-l="fr">de lumière jusqu'au centre</span></span></div>
-          <figure class="inline"><img src="img/milkyway-800.webp" srcset="img/milkyway-800.webp 800w, img/milkyway.webp 1600w" sizes="100vw" alt="La Via Lattea vista da fuori, una spirale con il centro luminoso" width="1600" height="900" loading="lazy"></figure>
+          <figure class="inline live" data-scene="milkyway" role="img" aria-label="La Via Lattea vista da fuori, una spirale con il centro luminoso che ruota lentamente"></figure>
           <div class="body">
             <h3><span data-l="it">La nostra galassia, vista da fuori</span><span data-l="en">Our galaxy, seen from outside</span><span data-l="fr">Notre galaxie, vue de l'extérieur</span></h3>
             <p><span data-l="it">Esci dal disco della Via Lattea e guardala intera. Il Sole è un punto in un braccio a spirale, a 26 000 anni luce dal centro.</span><span data-l="en">Leave the disc of the Milky Way and see it whole. The Sun is a dot in a spiral arm, 26,000 light-years from the centre.</span><span data-l="fr">Sortez du disque de la Voie lactée et voyez-la en entier. Le Soleil est un point dans un bras spiral, à 26 000 années-lumière du centre.</span></p>
@@ -369,7 +386,7 @@
         </li>
         <li class="step" style="--c: #ff9e5e">
           <div class="dist"><b class="num"><span class="count" data-to="26670">26670</span> <span data-l="it">anni</span><span data-l="en">years</span><span data-l="fr">ans</span></b><span class="sub"><span data-l="it">di luce, nel cuore della galassia</span><span data-l="en">of light, at the heart of the galaxy</span><span data-l="fr">de lumière, au cœur de la galaxie</span></span></div>
-          <figure class="inline"><img src="img/sgra-800.webp" srcset="img/sgra-800.webp 800w, img/sgra.webp 1600w" sizes="100vw" alt="Il buco nero Sagittarius A* con il disco di gas incandescente piegato dalla gravità" width="1600" height="900" loading="lazy"></figure>
+          <figure class="inline live" data-scene="sgra" role="img" aria-label="Il buco nero Sagittarius A* con il disco di gas incandescente piegato dalla gravità"></figure>
           <div class="body">
             <h3><span data-l="it">Al centro, un buco nero</span><span data-l="en">At the centre, a black hole</span><span data-l="fr">Au centre, un trou noir</span></h3>
             <p><span data-l="it">Sagittarius A* pesa quattro milioni di Soli. Puoi arrivarci e vedere la sua gravità piegare la luce del disco intorno all'orizzonte.</span><span data-l="en">Sagittarius A* weighs four million Suns. You can fly there and watch its gravity bend the light of the disc around the horizon.</span><span data-l="fr">Sagittarius A* pèse quatre millions de Soleils. Vous pouvez y aller et voir sa gravité courber la lumière du disque autour de l'horizon.</span></p>
@@ -378,7 +395,7 @@
 
         <li class="step" style="--c: #e6dcff">
           <div class="dist"><b class="num"><span class="count" data-to="2537000">2537000</span> <span data-l="it">anni</span><span data-l="en">years</span><span data-l="fr">ans</span></b><span class="sub"><span data-l="it">di luce</span><span data-l="en">of light</span><span data-l="fr">de lumière</span></span></div>
-          <figure class="inline"><img src="img/andromeda-800.webp" srcset="img/andromeda-800.webp 800w, img/andromeda.webp 1600w" sizes="100vw" alt="La Galassia di Andromeda nel cielo di Vastity, con le piccole galassie M32 e M110" width="1600" height="900" loading="lazy"></figure>
+          <figure class="inline live" data-scene="andromeda" role="img" aria-label="La Galassia di Andromeda, inclinata come la vediamo dalla Terra, che ruota lentamente"></figure>
           <div class="body">
             <h3><span data-l="it">Andromeda, la galassia vicina</span><span data-l="en">Andromeda, the galaxy next door</span><span data-l="fr">Andromède, la galaxie voisine</span></h3>
             <p><span data-l="it">La regina del Gruppo Locale, più grande della Via Lattea. Le due si stanno avvicinando: tra qualche miliardo di anni potrebbero fondersi in un'unica grande galassia.</span><span data-l="en">Queen of the Local Group, bigger than the Milky Way. The two are drawing closer: in a few billion years they may merge into one great galaxy.</span><span data-l="fr">Reine du Groupe local, plus grande que la Voie lactée. Les deux se rapprochent : dans quelques milliards d'années, elles pourraient fusionner en une seule grande galaxie.</span></p>
@@ -408,8 +425,8 @@
       <dl><div><dt><span data-l="it">Tour con una storia</span><span data-l="en">Tours that tell a story</span><span data-l="fr">Des visites qui racontent</span></dt><dd><span data-l="it">Ti accompagnano dalla nascita delle stelle ai buchi neri, e ogni scheda dice quando è partita la luce che stai guardando.</span><span data-l="en">They take you from the birth of stars to black holes, and every card tells you when the light you are looking at set off.</span><span data-l="fr">Elles vous mènent de la naissance des étoiles aux trous noirs, et chaque fiche vous dit quand est partie la lumière que vous regardez.</span></dd></div></dl>
       <ol class="path" aria-hidden="true">
         <li><span><img src="img/orion-800.webp" alt="" width="800" height="450" loading="lazy"></span></li>
-        <li><span><img src="img/milkyway-800.webp" alt="" width="800" height="450" loading="lazy"></span></li>
-        <li><span><img src="img/sgra-800.webp" alt="" width="800" height="450" loading="lazy"></span></li>
+        <li><span><img src="tex/gal_mw.webp" alt="" width="1024" height="1024" loading="lazy"></span></li>
+        <li><span><img src="video/blackhole.jpg" alt="" width="720" height="720" loading="lazy" style="transform:scale(1.9)"></span></li>
       </ol>
     </div>
   </section>
@@ -455,6 +472,7 @@
 
 <footer>
   <span>© 2026 Vastity</span>
+  <small class="credits"><span data-l="it">Immagini dall'app. Texture: Solar System Scope (CC BY 4.0), NASA Black Marble; Via Lattea: NASA/JPL-Caltech/R. Hurt; Andromeda: NASA, ESA, J. Dalcanton, B.F. Williams, L.C. Johnson, PHAT, R. Gendler, DSS2 (CC BY 4.0); buco nero: NASA Goddard/J. Schnittman, B. Powell.</span><span data-l="en">Images from the app. Textures: Solar System Scope (CC BY 4.0), NASA Black Marble; Milky Way: NASA/JPL-Caltech/R. Hurt; Andromeda: NASA, ESA, J. Dalcanton, B.F. Williams, L.C. Johnson, PHAT, R. Gendler, DSS2 (CC BY 4.0); black hole: NASA Goddard/J. Schnittman, B. Powell.</span><span data-l="fr">Images tirées de l'app. Textures : Solar System Scope (CC BY 4.0), NASA Black Marble ; Voie lactée : NASA/JPL-Caltech/R. Hurt ; Andromède : NASA, ESA, J. Dalcanton, B.F. Williams, L.C. Johnson, PHAT, R. Gendler, DSS2 (CC BY 4.0) ; trou noir : NASA Goddard/J. Schnittman, B. Powell.</span></small>
   <nav aria-label="Link">
     <a id="privacy" href="privacy.html">Privacy</a>
     <a href="#viaggio"><span data-l="it">Il viaggio</span><span data-l="en">The journey</span><span data-l="fr">Le voyage</span></a>
@@ -464,5 +482,6 @@
 <script src="js/gsap.min.js" defer></script>
 <script src="js/ScrollTrigger.min.js" defer></script>
 <script src="js/main.js" defer></script>
+<script src="js/scenes.js" defer></script>
 </body>
 </html>
