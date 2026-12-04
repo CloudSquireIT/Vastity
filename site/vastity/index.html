@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vastity · Il cielo di stanotte e tutto quello che c'è oltre</title>
+<meta name="description" content="Vastity è un'app per il cielo e lo spazio: punta il telefono per riconoscere stelle e pianeti, poi vola a scala reale fino a Saturno, alle nebulose e ai buchi neri.">
+<meta name="theme-color" content="#03050c">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Vastity">
+<meta property="og:description" content="Il cielo di stanotte. E tutto quello che c'è oltre.">
+<meta property="og:image" content="https://danielemancini.eu/vastity/og.jpg">
+<meta property="og:url" content="https://danielemancini.eu/vastity/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://danielemancini.eu/vastity/">
+<link rel="icon" href="favicon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: "Space Grotesk"; src: url(fonts/space-grotesk.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
+  @font-face { font-family: "Inter"; src: url(fonts/inter.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+
+  :root {
+    --void: #03050c;      /* lo sfondo dell'app */
+    --ink: #eef2ff;       /* luce delle stelle */
+    --ink-2: rgba(230, 236, 255, .74);
+    --ink-3: rgba(220, 228, 255, .52);
+    --line: rgba(255, 255, 255, .1);
+    --ice: #8fb4ff;       /* accento dell'app */
+    --disk: #ffd08a;      /* disco del logo */
+    --f-display: "Space Grotesk", system-ui, sans-serif;
+    --f-text: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --pad: clamp(20px, 5vw, 64px);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--void); color: var(--ink); font: 400 17px/1.6 var(--f-text); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  img { display: block; max-width: 100%; height: auto; }
+  :focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; border-radius: 6px; }
+  .skip { position: absolute; left: -999px; top: 8px; z-index: 20; background: var(--ink); color: var(--void); padding: 8px 14px; border-radius: 999px; }
+  .skip:focus { left: 12px; }
+
+  /* --- testata -------------------------------------------------------------- */
+  header { position: absolute; inset: 0 0 auto; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: calc(18px + env(safe-area-inset-top, 0px)) var(--pad) 18px; }
+  .logo { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; }
+  .logo .mark { width: 40px; height: 40px; }
+  .wordmark { font: 300 15px/1 var(--f-display); letter-spacing: .42em; margin-right: -.42em; }
+  .langs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(14, 18, 30, .5); border: 1px solid var(--line);
+    -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%); }
+  .langs button { font: 500 13px/1 var(--f-text); color: var(--ink-2); background: none; border: 0; border-radius: 999px; padding: 7px 11px; cursor: pointer; }
+  .langs button[aria-pressed="true"] { background: rgba(143, 180, 255, .18); color: var(--ink); }
+
+  /* --- apertura: il cielo che compare come quando gli occhi si abituano al buio --- */
+  .hero { position: relative; min-height: 100svh; display: grid; align-items: end; overflow: hidden; isolation: isolate; }
+  .hero picture, .hero picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 40%; z-index: -2; }
+  .hero::after { content: ""; position: absolute; inset: 0; z-index: -1;
+    background: linear-gradient(180deg, rgba(3,5,12,.55) 0%, rgba(3,5,12,0) 22%, rgba(3,5,12,0) 42%, rgba(3,5,12,.82) 78%, var(--void) 100%),
+                linear-gradient(90deg, rgba(3,5,12,.6) 0%, rgba(3,5,12,0) 60%); }
+  .hero picture img { animation: adapt 2.6s cubic-bezier(.3, .1, .2, 1) both; }
+  @keyframes adapt { from { opacity: 0; filter: brightness(.25) blur(2px); } 40% { opacity: 1; } to { opacity: 1; filter: none; } }
+  .hero-text { padding: 0 var(--pad) clamp(40px, 9vh, 96px); max-width: 1100px; }
+  h1 { font: 600 clamp(42px, 7.4vw, 104px)/.98 var(--f-display); letter-spacing: -.035em; margin: 0 0 22px; text-wrap: balance; }
+  h1 .then { display: block; color: var(--ink-2); font-weight: 400; }
+  .lede { font-size: clamp(17px, 1.6vw, 20px); color: var(--ink-2); max-width: 36em; margin: 0 0 30px; }
+  .stores { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .store { display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px 12px 14px; border-radius: 14px; border: 1px solid var(--line);
+    background: rgba(14, 18, 30, .55); -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%); }
+  .store svg { width: 22px; height: 22px; flex: none; }
+  .store small { display: block; font-size: 12px; line-height: 1.2; color: var(--ink-3); }
+  .store b { display: block; font: 600 16px/1.2 var(--f-display); letter-spacing: -.01em; }
+  .store.next { border-color: rgba(255, 208, 138, .35); }
+  .store.next small { color: var(--disk); }
+
+  /* --- il viaggio: le tappe in ordine di distanza -------------------------------- */
+  .trip { padding: clamp(72px, 12vw, 150px) var(--pad) clamp(40px, 6vw, 80px); max-width: 1280px; margin: 0 auto; }
+  .intro { max-width: 40em; margin: 0 0 clamp(48px, 7vw, 88px); }
+  h2 { font: 600 clamp(30px, 4.4vw, 54px)/1.05 var(--f-display); letter-spacing: -.03em; margin: 0 0 16px; text-wrap: balance; }
+  .intro p, .stop p, .free p { color: var(--ink-2); margin: 0; }
+  .stops { list-style: none; margin: 0; padding: 0; }
+  .stop { display: grid; grid-template-columns: minmax(150px, 230px) 1fr; column-gap: clamp(20px, 4vw, 56px); position: relative; padding-bottom: clamp(56px, 8vw, 104px); }
+  /* la linea si scalda andando lontano: luce sempre più vecchia */
+  .stops { --rail-x: 7px; position: relative; }
+  .stops::before { content: ""; position: absolute; left: var(--rail-x); top: 12px; bottom: 0; width: 1px;
+    background: linear-gradient(180deg, var(--ice), rgba(143,180,255,.5) 45%, var(--disk) 92%, rgba(255,208,138,0)); }
+  .far { position: relative; padding-left: 34px; }
+  .far::before { content: ""; position: absolute; left: calc(var(--rail-x) - 5px); top: 9px; width: 11px; height: 11px; border-radius: 50%;
+    background: var(--void); border: 2px solid var(--c, var(--ice)); }
+  .far b { display: block; font: 600 clamp(26px, 2.6vw, 36px)/1.05 var(--f-display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .far > span { display: block; margin-top: 6px; font-size: 14px; line-height: 1.4; color: var(--ink-3); }
+  .stop figure { margin: 0 0 22px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: #070a14; aspect-ratio: 1500 / 844; }
+  .stop figure img { width: 100%; height: 100%; object-fit: cover; }
+  h3 { font: 600 clamp(22px, 2.2vw, 28px)/1.2 var(--f-display); letter-spacing: -.02em; margin: 0 0 8px; }
+  .stop .body { max-width: 42em; }
+
+  /* --- dentro l'app ---------------------------------------------------------------- */
+  .inside { padding: clamp(40px, 6vw, 80px) var(--pad); max-width: 1280px; margin: 0 auto; }
+  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(24px, 5vw, 72px); margin: 28px 0 0; }
+  .facts div { border-top: 1px solid var(--line); padding: 20px 0 24px; }
+  .facts dt { font: 600 20px/1.3 var(--f-display); letter-spacing: -.01em; margin: 0 0 6px; }
+  .facts dd { margin: 0; color: var(--ink-2); font-size: 16px; max-width: 34em; }
+
+  /* --- come funziona il gratis --------------------------------------------------------- */
+  .free { padding: clamp(40px, 6vw, 80px) var(--pad) clamp(72px, 10vw, 130px); max-width: 1280px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 5vw, 72px); align-items: start; }
+  .free p + p { margin-top: 14px; }
+
+  /* --- chiusura ------------------------------------------------------------------------- */
+  .end { position: relative; text-align: center; padding: clamp(72px, 12vw, 140px) var(--pad); overflow: hidden; border-top: 1px solid var(--line); }
+  .end::before { content: ""; position: absolute; left: 50%; top: 42%; width: min(900px, 140vw); aspect-ratio: 2 / 1; transform: translate(-50%, -50%);
+    background: radial-gradient(closest-side, rgba(255, 190, 110, .16), rgba(143, 180, 255, .06) 55%, transparent); pointer-events: none; }
+  .end .mark { position: relative; width: clamp(110px, 16vw, 168px); height: auto; margin: 0 auto 26px; }
+  .end h2 { position: relative; }
+  .end p { position: relative; color: var(--ink-2); margin: 0 auto 30px; max-width: 30em; }
+  .end .stores { position: relative; justify-content: center; }
+
+  footer { border-top: 1px solid var(--line); padding: 26px var(--pad) calc(34px + env(safe-area-inset-bottom, 0px)); color: var(--ink-3); font-size: 14px;
+    display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; }
+  footer nav { display: flex; gap: 22px; }
+  footer a { text-decoration: none; color: var(--ink-2); }
+  footer a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* lingue */
+  [data-l] { display: none !important; }
+  html[lang="it"] [data-l="it"], html[lang="en"] [data-l="en"], html[lang="fr"] [data-l="fr"] { display: revert !important; }
+
+  @media (max-width: 820px) {
+    .stop { grid-template-columns: 1fr; }
+    .far { margin-bottom: 18px; }
+    .stop .content { padding-left: 34px; }
+    .facts, .free { grid-template-columns: 1fr; }
+    .free { gap: 8px; }
+    .hero picture img { object-position: 70% 40%; }
+    .hero::after { background: linear-gradient(180deg, rgba(3,5,12,.6) 0%, rgba(3,5,12,.1) 20%, rgba(3,5,12,.35) 40%, rgba(3,5,12,.88) 70%, var(--void) 100%); }
+  }
+  @media (max-width: 480px) {
+    .wordmark { display: none; }
+    .stop .content { padding-left: 0; }
+    .stops::before { display: none; }
+    .far { padding-left: 0; }
+    .far::before { display: none; }
+    .store { flex: 1 1 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .hero picture img { animation: none; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#viaggio"><span data-l="it">Vai al contenuto</span><span data-l="en">Skip to content</span><span data-l="fr">Aller au contenu</span></a>
+
+<header>
+  <a class="logo" href="./" aria-label="Vastity"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><defs>
+  <radialGradient id="vxGlow" cx="50%" cy="50%" r="50%"><stop offset=".55" stop-color="#ffd9a0" stop-opacity=".0"/><stop offset=".66" stop-color="#ffcf8a" stop-opacity=".55"/><stop offset="1" stop-color="#ff9e4a" stop-opacity="0"/></radialGradient>
+  <linearGradient id="vxDisk" x1="0" x2="1"><stop offset="0" stop-color="#ff8a3d" stop-opacity=".15"/><stop offset=".3" stop-color="#ffd08a"/><stop offset=".5" stop-color="#fff4e0"/><stop offset=".7" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff8a3d" stop-opacity=".15"/></linearGradient>
+  <linearGradient id="vxBack" x1="0" x2="1"><stop offset="0" stop-color="#ffb46a" stop-opacity="0"/><stop offset=".5" stop-color="#ffd9a6" stop-opacity=".8"/><stop offset="1" stop-color="#ffb46a" stop-opacity="0"/></linearGradient>
+  <linearGradient id="vxLens" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff0d2"/><stop offset=".7" stop-color="#ffc27a" stop-opacity=".75"/><stop offset="1" stop-color="#ff9a4a" stop-opacity=".1"/></linearGradient>
+</defs>
+<circle cx="50" cy="50" r="31" fill="url(#vxGlow)"/>
+<path d="M10 51 C 22 45, 78 45, 90 51" fill="none" stroke="url(#vxBack)" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M25.5 52 C 24 21, 76 21, 74.5 52" fill="none" stroke="url(#vxLens)" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="50" cy="50" r="19" fill="#000"/>
+<circle cx="50" cy="50" r="19.6" fill="none" stroke="#fff1d6" stroke-width="1.6"/>
+<path d="M6 50 C 16 61, 84 61, 94 50" fill="none" stroke="url(#vxDisk)" stroke-width="3.4" stroke-linecap="round"/></svg><span class="wordmark">VASTITY</span></a>
+  <div class="langs" role="group" aria-label="Lingua / Language / Langue">
+    <button type="button" data-set="it" lang="it">IT</button><button type="button" data-set="en" lang="en">EN</button><button type="button" data-set="fr" lang="fr">FR</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <picture>
+      <source media="(max-width: 820px)" srcset="img/hero-800.webp">
+      <img src="img/hero.webp" alt="" width="1600" height="900" fetchpriority="high">
+    </picture>
+    <div class="hero-text">
+      <h1>
+        <span data-l="it">Il cielo di stanotte.<span class="then">E tutto quello che c'è oltre.</span></span>
+        <span data-l="en">Tonight's sky.<span class="then">And everything beyond it.</span></span>
+        <span data-l="fr">Le ciel de ce soir.<span class="then">Et tout ce qu'il y a au-delà.</span></span>
+      </h1>
+      <p class="lede">
+        <span data-l="it">Punta il telefono al cielo e Vastity ti dice cosa stai guardando. Poi sali sulla navicella e vola, a scala reale, fino a Saturno, alle nebulose e ai buchi neri.</span>
+        <span data-l="en">Point your phone at the sky and Vastity tells you what you are looking at. Then board the spaceship and fly, at true scale, to Saturn, the nebulae and the black holes.</span>
+        <span data-l="fr">Pointez votre téléphone vers le ciel et Vastity vous dit ce que vous regardez. Puis montez à bord du vaisseau et volez, à l'échelle réelle, jusqu'à Saturne, aux nébuleuses et aux trous noirs.</span>
+      </p>
+      <ul class="stores">
+        <li class="store next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.8v16.4a.8.8 0 0 0 1.2.7l13.4-8.2a.8.8 0 0 0 0-1.4L7.2 3.1A.8.8 0 0 0 6 3.8Z" fill="none" stroke="#ffd08a" stroke-width="1.6" stroke-linejoin="round"/></svg><span><small><span data-l="it">In arrivo su</span><span data-l="en">Coming soon to</span><span data-l="fr">Bientôt sur</span></small><b>Google Play</b></span></li>
+        <li class="store"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.8" width="11" height="18.4" rx="2.6" fill="none" stroke="#c9dbff" stroke-width="1.6"/><path d="M10.5 18h3" stroke="#c9dbff" stroke-width="1.6" stroke-linecap="round"/></svg><span><small><span data-l="it">Più avanti su</span><span data-l="en">Later on the</span><span data-l="fr">Plus tard sur l'</span></small><b>App Store</b></span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="trip" id="viaggio" aria-labelledby="trip-h">
+    <div class="intro">
+      <h2 id="trip-h"><span data-l="it">Un viaggio che parte da casa tua</span><span data-l="en">A journey that starts from your home</span><span data-l="fr">Un voyage qui part de chez vous</span></h2>
+      <p><span data-l="it">Ogni tappa è al suo posto vero, alla sua distanza vera. Accanto trovi quanto è lontana: quanto tempo ci mette la sua luce ad arrivare fino a te.</span><span data-l="en">Every stop is in its real place, at its real distance. Next to each one you can see how far away it is: how long its light takes to reach you.</span><span data-l="fr">Chaque étape est à sa vraie place, à sa vraie distance. À côté, vous voyez à quelle distance elle se trouve : le temps que met sa lumière pour arriver jusqu'à vous.</span></p>
+    </div>
+
+    <ol class="stops">
+      <li class="stop">
+        <div class="far"><b><span data-l="it">Qui</span><span data-l="en">Here</span><span data-l="fr">Ici</span></b><span><span data-l="it">dal tuo balcone, stanotte</span><span data-l="en">from your balcony, tonight</span><span data-l="fr">depuis votre balcon, ce soir</span></span></div>
+        <div class="content">
+          <figure><img src="img/sky.webp" srcset="img/sky-800.webp 800w, img/sky.webp 1600w" sizes="(max-width: 820px) 100vw, 900px" alt="" width="1600" height="900" loading="lazy"><figcaption hidden>Vastity</figcaption></figure>
+          <div class="body">
+            <h3><span data-l="it">Riconosci ogni punto luminoso</span><span data-l="en">Recognise every point of light</span><span data-l="fr">Reconnaissez chaque point lumineux</span></h3>
+            <p><span data-l="it">Stelle, pianeti, costellazioni e la Via Lattea, calcolati per il luogo e l'ora in cui ti trovi. Muovi il telefono e il cielo sullo schermo si muove con te.</span><span data-l="en">Stars, planets, constellations and the Milky Way, worked out for where you are and the time it is. Move your phone and the sky on screen moves with you.</span><span data-l="fr">Étoiles, planètes, constellations et Voie lactée, calculées pour l'endroit et l'heure où vous êtes. Bougez le téléphone et le ciel à l'écran bouge avec vous.</span></p>
+          </div>
+        </div>
+      </li>
+
+      <li class="stop" style="--c: #b4c9ff">
+        <div class="far"><b><span data-l="it">80 minuti</span><span data-l="en">80 minutes</span><span data-l="fr">80 minutes</span></b><span><span data-l="it">di luce, più o meno</span><span data-l="en">of light, give or take</span><span data-l="fr">de lumière, à peu près</span></span></div>
+        <div class="content">
+          <figure><img src="img/saturn.webp" srcset="img/saturn-800.webp 800w, img/saturn.webp 1600w" sizes="(max-width: 820px) 100vw, 900px" alt="" width="1600" height="900" loading="lazy"></figure>
+          <div class="body">
+            <h3><span data-l="it">Saturno e le sue lune</span><span data-l="en">Saturn and its moons</span><span data-l="fr">Saturne et ses lunes</span></h3>
+            <p><span data-l="it">Decolli dalla Terra e passi accanto agli anelli. Titano, Encelado e Mimas girano sulle loro orbite, nella posizione che hanno davvero adesso.</span><span data-l="en">Take off from Earth and pass right by the rings. Titan, Enceladus and Mimas follow their orbits, in the positions they really hold right now.</span><span data-l="fr">Décollez de la Terre et passez tout près des anneaux. Titan, Encelade et Mimas suivent leurs orbites, à la position qu'elles occupent vraiment en ce moment.</span></p>
+          </div>
+        </div>
+      </li>
+
+      <li class="stop" style="--c: #d6d2e8">
+        <div class="far"><b><span data-l="it">1344 anni</span><span data-l="en">1,344 years</span><span data-l="fr">1 344 ans</span></b><span><span data-l="it">di luce</span><span data-l="en">of light</span><span data-l="fr">de lumière</span></span></div>
+        <div class="content">
+          <figure><img src="img/orion.webp" srcset="img/orion-800.webp 800w, img/orion.webp 1600w" sizes="(max-width: 820px) 100vw, 900px" alt="" width="1600" height="900" loading="lazy"></figure>
+          <div class="body">
+            <h3><span data-l="it">Dove nascono le stelle</span><span data-l="en">Where stars are born</span><span data-l="fr">Là où naissent les étoiles</span></h3>
+            <p><span data-l="it">Entri nella Nebulosa di Orione, una nube di gas e polvere che sta formando nuove stelle proprio adesso. La luce che vedi è partita nell'alto Medioevo.</span><span data-l="en">Fly into the Orion Nebula, a cloud of gas and dust forming new stars right now. The light you see set off in the early Middle Ages.</span><span data-l="fr">Entrez dans la nébuleuse d'Orion, un nuage de gaz et de poussière qui forme de nouvelles étoiles en ce moment même. La lumière que vous voyez est partie au haut Moyen Âge.</span></p>
+          </div>
+        </div>
+      </li>
+
+      <li class="stop" style="--c: #f0dcb8">
+        <div class="far"><b><span data-l="it">26 000 anni</span><span data-l="en">26,000 years</span><span data-l="fr">26 000 ans</span></b><span><span data-l="it">di luce fino al centro</span><span data-l="en">of light to the centre</span><span data-l="fr">de lumière jusqu'au centre</span></span></div>
+        <div class="content">
+          <figure><img src="img/milkyway.webp" srcset="img/milkyway-800.webp 800w, img/milkyway.webp 1600w" sizes="(max-width: 820px) 100vw, 900px" alt="" width="1600" height="900" loading="lazy"></figure>
+          <div class="body">
+            <h3><span data-l="it">La nostra galassia, vista da fuori</span><span data-l="en">Our galaxy, seen from outside</span><span data-l="fr">Notre galaxie, vue de l'extérieur</span></h3>
+            <p><span data-l="it">Esci dal disco della Via Lattea e guardala intera. Il Sole è un punto in un braccio a spirale, a 26 000 anni luce dal centro.</span><span data-l="en">Leave the disc of the Milky Way and see it whole. The Sun is a dot in a spiral arm, 26,000 light-years from the centre.</span><span data-l="fr">Sortez du disque de la Voie lactée et voyez-la en entier. Le Soleil est un point dans un bras spiral, à 26 000 années-lumière du centre.</span></p>
+          </div>
+        </div>
+      </li>
+
+      <li class="stop" style="--c: var(--disk)">
+        <div class="far"><b><span data-l="it">54 milioni</span><span data-l="en">54 million</span><span data-l="fr">54 millions</span></b><span><span data-l="it">di anni di luce</span><span data-l="en">years of light</span><span data-l="fr">d'années de lumière</span></span></div>
+        <div class="content">
+          <figure><img src="img/blackhole.webp" srcset="img/blackhole-800.webp 800w, img/blackhole.webp 1600w" sizes="(max-width: 820px) 100vw, 900px" alt="" width="1600" height="900" loading="lazy"></figure>
+          <div class="body">
+            <h3><span data-l="it">Il buco nero di M87</span><span data-l="en">The M87 black hole</span><span data-l="fr">Le trou noir de M87</span></h3>
+            <p><span data-l="it">Il primo buco nero mai fotografato, al centro di un'altra galassia. Ci arrivi viaggiando fino a mille miliardi di volte più veloce della luce, e vedi la luce piegarsi intorno all'orizzonte.</span><span data-l="en">The first black hole ever photographed, at the heart of another galaxy. You get there at up to a trillion times the speed of light, and watch light bend around its horizon.</span><span data-l="fr">Le premier trou noir jamais photographié, au cœur d'une autre galaxie. Vous y arrivez jusqu'à mille milliards de fois plus vite que la lumière, et voyez la lumière se courber autour de l'horizon.</span></p>
+          </div>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="inside" aria-labelledby="inside-h">
+    <h2 id="inside-h"><span data-l="it">Costruita sui dati veri</span><span data-l="en">Built on real data</span><span data-l="fr">Construite sur de vraies données</span></h2>
+    <dl class="facts">
+      <div><dt><span data-l="it">Oltre 50 000 stelle</span><span data-l="en">More than 50,000 stars</span><span data-l="fr">Plus de 50 000 étoiles</span></dt><dd><span data-l="it">Ognuna con il suo colore e la sua luminosità reali, dai cataloghi astronomici.</span><span data-l="en">Each with its true colour and brightness, from astronomical catalogues.</span><span data-l="fr">Chacune avec sa vraie couleur et sa vraie luminosité, issues des catalogues astronomiques.</span></dd></div>
+      <div><dt><span data-l="it">Pianeti al posto giusto</span><span data-l="en">Planets in the right place</span><span data-l="fr">Les planètes au bon endroit</span></dt><dd><span data-l="it">Le posizioni si scostano al massimo di 16 secondi d'arco dalle effemeridi NASA/JPL.</span><span data-l="en">Positions stay within 16 arcseconds of the NASA/JPL ephemerides.</span><span data-l="fr">Les positions s'écartent au plus de 16 secondes d'arc des éphémérides NASA/JPL.</span></dd></div>
+      <div><dt><span data-l="it">Più di 6000 esopianeti</span><span data-l="en">More than 6,000 exoplanets</span><span data-l="fr">Plus de 6 000 exoplanètes</span></dt><dd><span data-l="it">Tutti quelli confermati dalla NASA, sulle loro orbite intorno alle loro stelle.</span><span data-l="en">Every one confirmed by NASA, on its orbit around its star.</span><span data-l="fr">Toutes celles confirmées par la NASA, sur leur orbite autour de leur étoile.</span></dd></div>
+      <div><dt><span data-l="it">Tour con una storia</span><span data-l="en">Tours that tell a story</span><span data-l="fr">Des visites qui racontent</span></dt><dd><span data-l="it">Ti accompagnano dalla nascita delle stelle ai buchi neri, e ogni scheda dice quando è partita la luce che stai guardando.</span><span data-l="en">They take you from the birth of stars to black holes, and every card tells you when the light you are looking at set off.</span><span data-l="fr">Elles vous mènent de la naissance des étoiles aux trous noirs, et chaque fiche vous dit quand est partie la lumière que vous regardez.</span></dd></div>
+    </dl>
+  </section>
+
+  <section class="free" aria-labelledby="free-h">
+    <h2 id="free-h"><span data-l="it">Si scarica gratis</span><span data-l="en">Free to download</span><span data-l="fr">Gratuite au téléchargement</span></h2>
+    <div>
+      <p><span data-l="it">Ogni giorno hai qualche minuto con tutto sbloccato alla qualità massima. Poi scegli tu: guardi un annuncio e continui senza limiti per mezz'ora, oppure prosegui gratis con una grafica più leggera.</span><span data-l="en">Every day you get a few minutes with everything unlocked at full quality. Then it's your call: watch an ad and carry on without limits for half an hour, or keep going for free with lighter graphics.</span><span data-l="fr">Chaque jour, vous avez quelques minutes avec tout débloqué en qualité maximale. Ensuite, c'est vous qui choisissez : regardez une annonce et continuez sans limites pendant une demi-heure, ou poursuivez gratuitement avec des graphismes plus légers.</span></p>
+      <p><span data-l="it">Con Plus i limiti spariscono. Pro aggiunge gli strumenti per chi osserva: diario, pianificatore di astrofotografia, sincronizzazione. Si paga una volta sola, niente abbonamenti.</span><span data-l="en">With Plus the limits go away. Pro adds tools for observers: a journal, an astrophotography planner and sync. You pay once, with no subscription.</span><span data-l="fr">Avec Plus, les limites disparaissent. Pro ajoute des outils pour les observateurs : journal, planificateur d'astrophotographie, synchronisation. Vous payez une seule fois, sans abonnement.</span></p>
+    </div>
+  </section>
+
+  <section class="end" aria-labelledby="end-h">
+    <svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><defs>
+  <radialGradient id="vxGlow2" cx="50%" cy="50%" r="50%"><stop offset=".55" stop-color="#ffd9a0" stop-opacity=".0"/><stop offset=".66" stop-color="#ffcf8a" stop-opacity=".55"/><stop offset="1" stop-color="#ff9e4a" stop-opacity="0"/></radialGradient>
+  <linearGradient id="vxDisk2" x1="0" x2="1"><stop offset="0" stop-color="#ff8a3d" stop-opacity=".15"/><stop offset=".3" stop-color="#ffd08a"/><stop offset=".5" stop-color="#fff4e0"/><stop offset=".7" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff8a3d" stop-opacity=".15"/></linearGradient>
+  <linearGradient id="vxBack2" x1="0" x2="1"><stop offset="0" stop-color="#ffb46a" stop-opacity="0"/><stop offset=".5" stop-color="#ffd9a6" stop-opacity=".8"/><stop offset="1" stop-color="#ffb46a" stop-opacity="0"/></linearGradient>
+  <linearGradient id="vxLens2" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff0d2"/><stop offset=".7" stop-color="#ffc27a" stop-opacity=".75"/><stop offset="1" stop-color="#ff9a4a" stop-opacity=".1"/></linearGradient>
+</defs>
+<circle cx="50" cy="50" r="31" fill="url(#vxGlow2)"/>
+<path d="M10 51 C 22 45, 78 45, 90 51" fill="none" stroke="url(#vxBack2)" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M25.5 52 C 24 21, 76 21, 74.5 52" fill="none" stroke="url(#vxLens2)" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="50" cy="50" r="19" fill="#000"/>
+<circle cx="50" cy="50" r="19.6" fill="none" stroke="#fff1d6" stroke-width="1.6"/>
+<path d="M6 50 C 16 61, 84 61, 94 50" fill="none" stroke="url(#vxDisk2)" stroke-width="3.4" stroke-linecap="round"/></svg>
+    <h2 id="end-h"><span data-l="it">Stanotte, guarda in alto</span><span data-l="en">Tonight, look up</span><span data-l="fr">Ce soir, levez les yeux</span></h2>
+    <p><span data-l="it">Vastity arriva prima su Android. La versione per iPhone seguirà.</span><span data-l="en">Vastity comes to Android first. The iPhone version will follow.</span><span data-l="fr">Vastity arrive d'abord sur Android. La version iPhone suivra.</span></p>
+    <ul class="stores">
+      <li class="store next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.8v16.4a.8.8 0 0 0 1.2.7l13.4-8.2a.8.8 0 0 0 0-1.4L7.2 3.1A.8.8 0 0 0 6 3.8Z" fill="none" stroke="#ffd08a" stroke-width="1.6" stroke-linejoin="round"/></svg><span><small><span data-l="it">In arrivo su</span><span data-l="en">Coming soon to</span><span data-l="fr">Bientôt sur</span></small><b>Google Play</b></span></li>
+      <li class="store"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.8" width="11" height="18.4" rx="2.6" fill="none" stroke="#c9dbff" stroke-width="1.6"/><path d="M10.5 18h3" stroke="#c9dbff" stroke-width="1.6" stroke-linecap="round"/></svg><span><small><span data-l="it">Più avanti su</span><span data-l="en">Later on the</span><span data-l="fr">Plus tard sur l'</span></small><b>App Store</b></span></li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <span>© 2026 Vastity</span>
+  <nav aria-label="Link">
+    <a id="privacy" href="privacy.html">Privacy</a>
+    <a href="#viaggio"><span data-l="it">Il viaggio</span><span data-l="en">The journey</span><span data-l="fr">Le voyage</span></a>
+  </nav>
+</footer>
+
+<script>
+  (function () {
+    var L = ['it', 'en', 'fr'];
+    var q = new URLSearchParams(location.search).get('lang');
+    var saved = null; try { saved = localStorage.getItem('vastity.site.lang'); } catch (e) {}
+    var n = (navigator.language || 'it').slice(0, 2).toLowerCase();
+    var l = L.indexOf(q) >= 0 ? q : L.indexOf(saved) >= 0 ? saved : L.indexOf(n) >= 0 ? n : 'en';
+    var titles = { it: "Vastity · Il cielo di stanotte e tutto quello che c'è oltre", en: 'Vastity · Tonight\'s sky and everything beyond it', fr: "Vastity · Le ciel de ce soir et tout ce qu'il y a au-delà" };
+    function set(x, remember) {
+      document.documentElement.lang = x;
+      document.title = titles[x];
+      document.querySelectorAll('.langs button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.set === x)); });
+      document.getElementById('privacy').href = 'privacy.html?lang=' + x;
+      if (remember) try { localStorage.setItem('vastity.site.lang', x); } catch (e) {}
+    }
+    document.querySelectorAll('.langs button').forEach(function (b) { b.addEventListener('click', function () { set(b.dataset.set, true); }); });
+    set(l, false);
+  })();
+</script>
+</body>
+</html>
