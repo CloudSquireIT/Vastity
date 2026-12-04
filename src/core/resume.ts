@@ -1,7 +1,7 @@
 // Ripresa dopo il background: se il sistema chiude la WebView mentre l'app è in secondo piano (iOS lo fa
 // per liberare memoria, Android quando il processo di disegno viene terminato), al rientro si riparte da
-// dove si era (stessa modalità, luogo, inquadratura, posizione della navicella) con un caricamento breve,
-// senza filmato né lettere lente.
+// dove si era (stessa modalità, luogo, inquadratura, posizione della navicella);
+// il caricamento resta quello completo.
 const KEY = 'vastity.resume.v1';
 const MAX_AGE = 60 * 60e3;
 

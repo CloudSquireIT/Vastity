@@ -1432,3 +1432,35 @@ body[data-mode="ship"] .gyro-btn { display: none; }
 .time-ctl[data-fit="3"] .time-pill { padding: 0 8px 0 8px; }
 /* cielo: lo slider dello zoom a sinistra, sopra la barra del tempo (a destra resta la magnitudine) */
 body:not([data-mode="ship"]) .zoom-ctl.zoom-only { right: auto; left: calc(14px + var(--safe-l)); bottom: calc(72px + var(--safe-b)); }
+
+/* =====================================================================
+   0.8.13 — barra del tempo più piccola (-30%), slider e occhio senza fondo
+   ===================================================================== */
+.time-ctl { padding: 3px; gap: 1px; }
+.time-btns { gap: 1px; }
+.time-ctl .tbtn { width: 22px; height: 22px; }
+.time-ctl .tbtn .ico svg { width: 10px; height: 10px; }
+.time-ctl .tbtn[data-icon="pause"], .time-ctl .tbtn[data-icon="play"], .time-ctl .time-btns > .tbtn:nth-child(2) { width: 27px; height: 27px; }
+.time-ctl .time-btns > .tbtn:nth-child(2) .ico svg { width: 12px; height: 12px; }
+.time-ctl .tbtn[data-lv]:not([data-lv=""])::after { top: -5px; right: -4px; font-size: 7px; padding: 2px 3px; border-radius: 6px; }
+.time-ctl .time-pill { height: 22px; padding: 0 8px 0 7px; margin-left: 1px; gap: 6px; font-size: 9px; }
+.time-ctl .time-pill::before { top: 6px; bottom: 6px; inset: 6px auto 6px 0; }
+.time-ctl .tp-dot { width: 5px; height: 5px; }
+.time-ctl[data-fit="3"] .tbtn { width: 20px; height: 20px; }
+.time-ctl[data-fit="3"] .time-btns > .tbtn:nth-child(2) { width: 24px; height: 24px; }
+.time-ctl[data-fit="3"] .time-pill { padding: 0 6px; }
+
+/* slider di zoom e magnitudine come la manetta della navicella: niente pillola di fondo, solo un'ombra leggera */
+.zoom-track { background: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; }
+.zoom-range { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .65)); }
+.zoom-range::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .32); }
+.zoom-range::-moz-range-track { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .32); }
+.zoom-range::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -9px; background: var(--ink); box-shadow: 0 0 14px rgba(143, 180, 255, .7); }
+.zoom-range::-moz-range-thumb { width: 22px; height: 22px; background: var(--ink); box-shadow: 0 0 14px rgba(143, 180, 255, .7); }
+.zoom-lbl, .mag-lbl { background: none !important; text-shadow: 0 1px 3px #000, 0 0 6px rgba(0, 0, 0, .6); }
+
+/* occhio per nascondere l'interfaccia: solo l'icona, senza cerchio, con un'ombra */
+.ibtn.hide-ui, .ibtn.hide-ui:hover, .ibtn.hide-ui:active { background: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; border: 0 !important; }
+.ibtn.hide-ui::before, .ibtn.hide-ui::after { display: none !important; }
+.ibtn.hide-ui svg { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .8)); }
+.ibtn.hide-ui svg { width: 22px; height: 22px; }

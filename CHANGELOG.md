@@ -2,6 +2,16 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.8.13
+
+- Caricamento: all'apertura torna sempre quello completo (circa 5 s, lettere che si accendono una dopo l'altra).
+  L'istantanea per riprendere da dove si era veniva salvata a ogni passaggio in background, anche chiudendo l'app a
+  mano, e nell'ora successiva faceva partire il caricamento breve (1,4 s). La posizione viene ancora ripristinata.
+- Controlli del tempo più piccoli del 30%.
+- Slider di zoom e magnitudine: senza pillola di fondo, solo la corsa e il cursore con un'ombra leggera, come la
+  manetta della navicella.
+- Pulsante per nascondere l'interfaccia: solo l'occhio, senza cerchio, con un'ombra.
+
 ## 0.8.12
 
 - Cielo: lo slider dello zoom passa a sinistra, sopra i controlli del tempo; a destra resta quello della magnitudine.

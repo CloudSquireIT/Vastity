@@ -63,10 +63,11 @@ const loader = document.getElementById('loader');
  * L'avanzamento mostrato è il minore tra il tempo e il caricamento reale, così la Y si accende solo quando
  * l'app è davvero pronta (4,9 s in tutto); a quel punto si entra.
  */
-// ripresa dopo che il sistema ha chiuso l'app in background: caricamento breve
-const LOAD_MS = resumeSnapshot ? 1400 : 4900;
+// sempre il caricamento completo: l'istantanea di ripresa viene salvata a ogni passaggio in background,
+// anche quando l'app viene chiusa a mano, quindi non distingue un vero rientro da una nuova apertura
+const LOAD_MS = 4900;
 // le lettere cominciano ad accendersi quando la scritta è comparsa (dopo il cielo stellato)
-const LETTERS_FROM = resumeSnapshot ? 0 : 1400;
+const LETTERS_FROM = 1400;
 let loadReal = 0;
 const loaderReady = new Promise<void>((resolve) => {
   const letters = [...document.querySelectorAll<HTMLElement>('#loader .loader-n span')];
