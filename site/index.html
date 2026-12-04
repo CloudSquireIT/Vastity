@@ -125,7 +125,7 @@
   .journey { padding: var(--s-section) var(--pad) 0; max-width: 1360px; margin: 0 auto; }
   .j-head { max-width: 38em; margin: 0 0 clamp(16px, 4vw, 48px); }
   h2 { font: 600 clamp(30px, 4vw, 56px)/1.06 var(--f-display); letter-spacing: -.03em; margin: 0 0 18px; text-wrap: balance; }
-  .j-head p, .step p, .ledger-text p, .core p { color: var(--ink-2); margin: 0; }
+  .j-head p, .step p, .ledger-text p { color: var(--ink-2); margin: 0; }
   .j-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(32px, 5vw, 88px); }
   .steps { list-style: none; margin: 0; padding: 0; grid-column: 1; grid-row: 1; }
   .step { min-height: 92svh; display: flex; flex-direction: column; justify-content: center; padding: 48px 0; }
@@ -135,12 +135,9 @@
   .dist span.sub { display: block; margin-top: 8px; font-size: 15px; color: var(--ink-3); }
   h3 { font: 600 clamp(22px, 2.1vw, 28px)/1.2 var(--f-display); letter-spacing: -.02em; margin: 0 0 10px; }
   .step .body { max-width: 30em; }
+  .step.last h3 { font-size: clamp(28px, 3vw, 42px); line-height: 1.08; letter-spacing: -.03em; text-wrap: balance; }
+  .step.last p { font-size: clamp(17px, 1.4vw, 19px); color: var(--ink); }
   .step figure.inline { display: none; }
-  .core { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 20px; align-items: center; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
-  .core figure { margin: 0; width: 120px; aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 1px solid var(--line-2); }
-  .core figure img { width: 100%; height: 100%; object-fit: cover; object-position: 66% 50%; transform: scale(1.5); }
-  .core h4 { font: 600 18px/1.25 var(--f-display); letter-spacing: -.01em; margin: 0 0 6px; }
-  .core p { font-size: 16px; }
 
   .pane { grid-column: 2; grid-row: 1; position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
   .frames { position: relative; aspect-ratio: 16 / 10; border-radius: var(--r-l); overflow: hidden; border: 1px solid var(--line); background: var(--deep);
@@ -310,9 +307,12 @@
           <img class="frame" src="img/saturn.webp" srcset="img/saturn-800.webp 800w, img/saturn.webp 1600w" sizes="(max-width: 900px) 1px, 58vw" alt="" width="1600" height="900" loading="lazy">
           <img class="frame" src="img/orion.webp" srcset="img/orion-800.webp 800w, img/orion.webp 1600w" sizes="(max-width: 900px) 1px, 58vw" alt="" width="1600" height="900" loading="lazy">
           <img class="frame" src="img/milkyway.webp" srcset="img/milkyway-800.webp 800w, img/milkyway.webp 1600w" sizes="(max-width: 900px) 1px, 58vw" alt="" width="1600" height="900" loading="lazy">
+          <img class="frame" src="img/sgra.webp" srcset="img/sgra-800.webp 800w, img/sgra.webp 1600w" sizes="(max-width: 900px) 1px, 58vw" alt="" width="1600" height="900" loading="lazy">
+          <img class="frame" src="img/andromeda.webp" srcset="img/andromeda-800.webp 800w, img/andromeda.webp 1600w" sizes="(max-width: 900px) 1px, 58vw" alt="" width="1600" height="900" loading="lazy">
+          <img class="frame" src="img/warp.webp" srcset="img/warp-800.webp 800w, img/warp.webp 1280w" sizes="(max-width: 900px) 1px, 58vw" alt="" width="1280" height="720" loading="lazy">
         </div>
         <div class="ruler">
-          <div class="track"><i class="fill"></i><i class="tick" style="--t:0%;--tc:var(--ice)"></i><i class="tick" style="--t:4.3%;--tc:#a8c2ff"></i><i class="tick" style="--t:40.6%;--tc:#c3cdf6"></i><i class="tick" style="--t:90.2%;--tc:#dcd3ea"></i><i class="tick" style="--t:99.4%;--tc:var(--warm)"></i><i class="dot"></i></div>
+          <div class="track"><i class="fill"></i><i class="tick" style="--t:0%;--tc:var(--ice)"></i><i class="tick" style="--t:3.5%;--tc:#a8c2ff"></i><i class="tick" style="--t:33.4%;--tc:#c3cdf6"></i><i class="tick" style="--t:74.3%;--tc:#dcd3ea"></i><i class="tick" style="--t:81.8%;--tc:var(--warm)"></i><i class="tick" style="--t:81.9%;--tc:#ff9e5e"></i><i class="tick" style="--t:93.5%;--tc:#e6dcff"></i><i class="tick" style="--t:100%;--tc:var(--spark)"></i><i class="dot"></i></div>
           <div class="legend"><span><span data-l="it">Tempo di luce</span><span data-l="en">Light travel time</span><span data-l="fr">Temps de lumière</span></span><span><span data-l="it">scala logaritmica</span><span data-l="en">log scale</span><span data-l="fr">échelle logarithmique</span></span></div>
         </div>
       </div>
@@ -360,13 +360,32 @@
           <div class="body">
             <h3><span data-l="it">La nostra galassia, vista da fuori</span><span data-l="en">Our galaxy, seen from outside</span><span data-l="fr">Notre galaxie, vue de l'extérieur</span></h3>
             <p><span data-l="it">Esci dal disco della Via Lattea e guardala intera. Il Sole è un punto in un braccio a spirale, a 26 000 anni luce dal centro.</span><span data-l="en">Leave the disc of the Milky Way and see it whole. The Sun is a dot in a spiral arm, 26,000 light-years from the centre.</span><span data-l="fr">Sortez du disque de la Voie lactée et voyez-la en entier. Le Soleil est un point dans un bras spiral, à 26 000 années-lumière du centre.</span></p>
-            <div class="core">
-              <figure><img src="img/sgra-800.webp" alt="Il buco nero Sagittarius A* con il disco di gas incandescente piegato dalla gravità" width="800" height="450" loading="lazy"></figure>
-              <div>
-                <h4><span data-l="it">Al centro, un buco nero</span><span data-l="en">At the centre, a black hole</span><span data-l="fr">Au centre, un trou noir</span></h4>
-                <p><span data-l="it">Sagittarius A* pesa quattro milioni di Soli. Puoi arrivarci e vedere la sua gravità piegare la luce del disco intorno all'orizzonte.</span><span data-l="en">Sagittarius A* weighs four million Suns. You can fly there and watch its gravity bend the light of the disc around the horizon.</span><span data-l="fr">Sagittarius A* pèse quatre millions de Soleils. Vous pouvez y aller et voir sa gravité courber la lumière du disque autour de l'horizon.</span></p>
-              </div>
-            </div>
+          </div>
+        </li>
+        <li class="step" style="--c: #ff9e5e">
+          <div class="dist"><b class="num"><span class="count" data-to="26670">26670</span> <span data-l="it">anni</span><span data-l="en">years</span><span data-l="fr">ans</span></b><span class="sub"><span data-l="it">di luce, nel cuore della galassia</span><span data-l="en">of light, at the heart of the galaxy</span><span data-l="fr">de lumière, au cœur de la galaxie</span></span></div>
+          <figure class="inline"><img src="img/sgra-800.webp" srcset="img/sgra-800.webp 800w, img/sgra.webp 1600w" sizes="100vw" alt="Il buco nero Sagittarius A* con il disco di gas incandescente piegato dalla gravità" width="1600" height="900" loading="lazy"></figure>
+          <div class="body">
+            <h3><span data-l="it">Al centro, un buco nero</span><span data-l="en">At the centre, a black hole</span><span data-l="fr">Au centre, un trou noir</span></h3>
+            <p><span data-l="it">Sagittarius A* pesa quattro milioni di Soli. Puoi arrivarci e vedere la sua gravità piegare la luce del disco intorno all'orizzonte.</span><span data-l="en">Sagittarius A* weighs four million Suns. You can fly there and watch its gravity bend the light of the disc around the horizon.</span><span data-l="fr">Sagittarius A* pèse quatre millions de Soleils. Vous pouvez y aller et voir sa gravité courber la lumière du disque autour de l'horizon.</span></p>
+          </div>
+        </li>
+
+        <li class="step" style="--c: #e6dcff">
+          <div class="dist"><b class="num"><span class="count" data-to="2537000">2537000</span> <span data-l="it">anni</span><span data-l="en">years</span><span data-l="fr">ans</span></b><span class="sub"><span data-l="it">di luce</span><span data-l="en">of light</span><span data-l="fr">de lumière</span></span></div>
+          <figure class="inline"><img src="img/andromeda-800.webp" srcset="img/andromeda-800.webp 800w, img/andromeda.webp 1600w" sizes="100vw" alt="La Galassia di Andromeda vista dalla navicella, con la piccola galassia M32 accanto" width="1600" height="900" loading="lazy"></figure>
+          <div class="body">
+            <h3><span data-l="it">Andromeda, la galassia vicina</span><span data-l="en">Andromeda, the galaxy next door</span><span data-l="fr">Andromède, la galaxie voisine</span></h3>
+            <p><span data-l="it">La regina del Gruppo Locale, più grande della Via Lattea. Le due si stanno avvicinando: tra qualche miliardo di anni potrebbero fondersi in un'unica grande galassia.</span><span data-l="en">Queen of the Local Group, bigger than the Milky Way. The two are drawing closer: in a few billion years they may merge into one great galaxy.</span><span data-l="fr">Reine du Groupe local, plus grande que la Voie lactée. Les deux se rapprochent : dans quelques milliards d'années, elles pourraient fusionner en une seule grande galaxie.</span></p>
+          </div>
+        </li>
+
+        <li class="step last" style="--c: var(--spark)">
+          <div class="dist"><b><span data-l="it">Oltre</span><span data-l="en">Beyond</span><span data-l="fr">Au-delà</span></b><span class="sub"><span data-l="it">dove vuoi tu</span><span data-l="en">wherever you choose</span><span data-l="fr">là où vous voulez</span></span></div>
+          <figure class="inline"><img src="img/warp-800.webp" srcset="img/warp-800.webp 800w, img/warp.webp 1280w" sizes="100vw" alt="La navicella di Vastity a velocità di curvatura, con le stelle che si allungano in scie" width="1280" height="720" loading="lazy"></figure>
+          <div class="body">
+            <h3><span data-l="it">L'immaginazione è il tuo limite</span><span data-l="en">Imagination is your limit</span><span data-l="fr">L'imagination est votre seule limite</span></h3>
+            <p><span data-l="it">Pilota tu la navicella ed esplora la Vastity del nostro spazio.</span><span data-l="en">Pilot the spaceship yourself and explore the Vastity of our space.</span><span data-l="fr">Pilotez vous-même le vaisseau et explorez la Vastity de notre espace.</span></p>
           </div>
         </li>
       </ol>
@@ -385,7 +404,7 @@
       <ol class="path" aria-hidden="true">
         <li><span><img src="img/orion-800.webp" alt="" width="800" height="450" loading="lazy"></span></li>
         <li><span><img src="img/milkyway-800.webp" alt="" width="800" height="450" loading="lazy"></span></li>
-        <li><span><img src="img/sgra-800.webp" alt="" width="800" height="450" loading="lazy" style="object-position:66% 50%"></span></li>
+        <li><span><img src="img/sgra-800.webp" alt="" width="800" height="450" loading="lazy"></span></li>
       </ol>
     </div>
   </section>
