@@ -14,7 +14,7 @@ import { ShipView, formatDuration, formatSpeed, speedToThrottle } from './space/
 import { V3, v3 } from './astro/astro';
 import { bus, saveSettings, setTime, simDate, state, tick } from './state';
 import { attachPointer } from './ui/pointer';
-import { closeSheet, fmtDate, fmtTime, h, icon, iconButton, initSheet, initToasts, openSheet, sheetOpen, toast } from './ui/dom';
+import { closeSheet, fmtDate, fmtTime, h, icon, iconButton, initSheet, initToasts, openSheet, sheetOpen, toast, toastLow } from './ui/dom';
 import { AppApi, applyAccessibility, initPanels, openJournal, locate, openAlerts, openMissions, openSearch, openSettings, openTime, openTonight, openWorlds, refreshAlerts, showInfo, showInSky } from './ui/panels';
 import { idToRef, initIntents } from './features/intents';
 import { initCloudSync } from './features/backup';
@@ -153,7 +153,6 @@ async function main() {
     teleport: (r) => { if (state.mode !== 'ship') setMode('ship'); ship.placeNear(r); },
     setPlace: (id) => sky.setPlace(id),
     setMode: (m, instant) => setMode(m, instant),
-    share: () => share(),
     shareImage: (r) => shareImage(r),
     tutorial: () => { closeSheet(); setTimeout(() => startTutorial(ui), 350); },
     opening: () => { closeSheet(); setTimeout(() => playOpening(), 350); },
@@ -201,7 +200,7 @@ async function main() {
   const gyroBtn = iconButton('compass', tx('Punta il telefono', 'Point your phone', 'Pointez votre téléphone', 'Apunta el teléfono', 'Handy ausrichten'), async () => {
     const ok = await sky.setGyro(!state.gyro);
     if (!ok) { feel.error(); gyroFail(sky.gyroError); }
-  });
+  }, 'ibtn gyro-btn');
   const gyroFail = (why: string) => toast(why === 'denied'
     ? tx('Accesso ai sensori negato. Su iPhone: chiudi e riapri Vastity e tocca «Consenti»; in Safari: Impostazioni › App › Safari › Avanzate › Movimento e orientamento.', 'Sensor access denied. On iPhone: close and reopen Vastity and tap “Allow”; in Safari: Settings › Apps › Safari › Advanced › Motion & Orientation Access.', 'Accès aux capteurs refusé. Sur iPhone : fermez et rouvrez Vastity puis touchez « Autoriser » ; dans Safari : Réglages › Apps › Safari › Avancé › Mouvement et orientation.', 'Acceso a los sensores denegado. En iPhone: cierra y vuelve a abrir Vastity y toca «Permitir»; en Safari: Ajustes › Apps › Safari › Avanzado › Acceso a movimiento y orientación.', 'Sensorzugriff verweigert. Auf dem iPhone: Vastity schließen, neu öffnen und „Erlauben“ tippen; in Safari: Einstellungen › Apps › Safari › Erweitert › Zugriff auf Bewegung & Ausrichtung.')
     : why === 'blocked'
@@ -240,13 +239,13 @@ async function main() {
     iconButton('worlds', tx('Mondi', 'Worlds', 'Mondes', 'Mundos', 'Welten'), () => openWorlds(), 'dbtn'),
     iconButton('bell', tx('Avvisi', 'Alerts', 'Alertes', 'Avisos', 'Hinweise'), () => openAlerts(), 'dbtn'),
   );
-  // «Atterra» cambia con il contesto: atterra vicino a un mondo, «Avvicinati» al bersaglio lontano, «Cielo» per tornare
+  // «Atterra» cambia con il contesto: atterra vicino a un mondo, «Avvicinati» al bersaglio lontano, «Terra» per tornare
   const landBtn = iconButton('worlds', tx('Atterra', 'Land', 'Atterrir', 'Aterrizar', 'Landen'), () => landHere(), 'dbtn');
   let landMode: 'land' | 'approach' | 'sky' = 'land';
   const setLandMode = (m: typeof landMode) => {
     if (m === landMode) return;
     landMode = m;
-    // lontano da tutto «Atterra» resta al suo posto ma attenuato: per tornare al cielo c'è sempre «Cielo»
+    // lontano da tutto «Atterra» resta al suo posto ma attenuato: per tornare al cielo c'è sempre «Terra»
     landBtn.classList.toggle('dim', m === 'sky');
     const lbl = m === 'approach' ? tx('Avvicinati', 'Approach', 'Approcher', 'Acercarse', 'Annähern') : tx('Atterra', 'Land', 'Atterrir', 'Aterrizar', 'Landen');
     landBtn.setAttribute('aria-label', lbl); landBtn.title = lbl;
@@ -255,9 +254,9 @@ async function main() {
   const dockShip = h('nav', { class: 'dock ship' },
     iconButton('search', tx('Vai a', 'Go to', 'Aller à', 'Ir a', 'Gehe zu'), () => openSearch((r) => { ship.goTo(r); toast(routeTo(r)); }), 'dbtn accent'),
     iconButton('place', tx('Posiziona', 'Place', 'Placer', 'Lugar', 'Ort'), () => openPlacePanel(), 'dbtn'),
-    iconButton('stop', tx('Ferma', 'Stop', 'Stop', 'Parar', 'Stopp'), () => { if (ship.brakeOrAlign()) toast(tx('Allineata al bersaglio', 'Aligned to target', 'Aligné sur la cible', 'Alineado con el objetivo', 'Am Ziel ausgerichtet'), 1600); }, 'dbtn'),
+    iconButton('stop', tx('Ferma', 'Stop', 'Stop', 'Parar', 'Stopp'), () => { if (ship.brakeOrAlign()) toast(tx('Allineata al bersaglio', 'Aligned to target', 'Aligné sur la cible', 'Alineado con el objetivo', 'Am Ziel ausgerichtet'), 1600); }, 'dbtn stop-btn'),
     landBtn,
-    iconButton('sky', tx('Cielo', 'Sky', 'Ciel', 'Cielo', 'Himmel'), () => backToSky(), 'dbtn'),
+    iconButton('earth', tx('Terra', 'Earth', 'Terre', 'Tierra', 'Erde'), () => backToSky(), 'dbtn earth-btn'),
   );
   const bottom = h('div', { class: 'bottom' }, dockSky, dockShip);
   liquidDock(dockSky);
@@ -394,7 +393,7 @@ async function main() {
    * la navicella (coordinate vere); vicino a Proxima, TRAPPIST-1 o Kepler-186 sul loro pianeta; vicino alla
    * Terra si torna a casa. Lontano da tutto si torna al cielo da cui si era partiti.
    */
-  /** «Cielo»: dalla navicella si torna sempre alla vista classica, dal luogo da cui si era partiti. */
+  /** «Terra»: dalla navicella si torna sempre alla vista classica, dal luogo da cui si era partiti. */
   function backToSky() {
     if (ship.isLanding) return;
     setMode('sky');
@@ -406,7 +405,7 @@ async function main() {
     if (!site) {
       // niente su cui atterrare: con un bersaglio lontano ci si avvicina, altrimenti si torna al cielo
       if (ship.target && !ship.autopilot) { const r = ship.target; ship.goTo(r); toast(routeTo(r)); }
-      else toast(tx('Nessun mondo qui vicino su cui atterrare: «Cielo» ti riporta al cielo', 'No world nearby to land on: «Sky» takes you back to the sky', 'Aucun monde proche où se poser : « Ciel » vous ramène au ciel', 'Ningún mundo cerca para aterrizar: «Cielo» te devuelve al cielo', 'Keine Welt in der Nähe zum Landen: „Himmel“ bringt dich zurück zum Himmel'), 2600);
+      else toast(tx('Nessun mondo qui vicino su cui atterrare: «Terra» ti riporta a casa', 'No world nearby to land on: «Earth» takes you back home', 'Aucun monde proche où se poser : « Terre » vous ramène à la maison', 'Ningún mundo cerca para aterrizar: «Tierra» te devuelve a casa', 'Keine Welt in der Nähe zum Landen: „Erde“ bringt dich nach Hause'), 2600);
       return;
     }
     if (site.placeId === 'earth') { sky.setPlace('earth'); setMode('sky'); return; }
@@ -543,7 +542,7 @@ async function main() {
   adaptive.onStruggle = askLag;
   bus.on('arrived', (r: ObjRef) => {
     feel.arrive();
-    toast(`${tx('Arrivato', 'Arrived', 'Arrivé', 'Has llegado', 'Angekommen')}: ${refName(r)}`);
+    toastLow(`${tx('Arrivato', 'Arrived', 'Arrivé', 'Has llegado', 'Angekommen')}: ${refName(r)}`);
     { const e = ship.bodyPosKm('earth'); logVisit(r, formatDistanceKm(Math.hypot(ship.pos[0] - e[0], ship.pos[1] - e[1], ship.pos[2] - e[2]))); }
     if (r.kind === 'star') flag('star');
     if (r.kind === 'messier' && r.id === 'M31') flag('andromeda');
@@ -639,20 +638,31 @@ async function main() {
   function updateShipHud() {
     const t = ship.telemetry();
     feel.setWarp(Math.max(0, Math.min(1, (Math.log10(Math.max(1, t.speed)) - 3) / 7)));
-    tSpeed.textContent = formatSpeed(t.speed);
-    const parts: string[] = [];
-    if (t.beta > 0.4 && t.beta < 1) { const g = num(t.gamma, t.gamma < 10 ? 2 : 0), g1 = num(t.gamma, 1, 1); parts.push(`γ ${g} · ` + tx(`a bordo il tempo scorre ${g1}× più lento`, `time on board runs ${g1}× slower`, `à bord, le temps s'écoule ${g1}× plus lentement`, `el tiempo a bordo pasa ${g1}× más despacio`, `die Zeit an Bord vergeht ${g1}× langsamer`)); }
-    if (t.speed >= C_KMS * 0.99995) parts.push(tx('Motore a curvatura', 'Warp drive', 'Moteur de distorsion', 'Motor de curvatura', 'Warpantrieb'));
-    parts.push(t.nearest ? `${t.where} · ${tx('sei vicino a', 'you are near', 'vous êtes près de', 'estás cerca de', 'du bist nahe bei')} ${t.nearest} (${t.nearestDist})` : t.where);
+    // in viaggio i comandi sono bloccati (resta solo «Ferma») e si sbloccano poco prima dell'arrivo
+    document.body.classList.toggle('travel-lock', ship.travelLocked);
     setLandMode(ship.landingSite() ? 'land' : ship.target && !ship.autopilot ? 'approach' : 'sky');
-    tSub.textContent = parts.join(' · ');
-    if (t.target) {
-      tTarget.replaceChildren(`◎ ${t.target}${t.targetDist ? ' · ' + t.targetDist : ''}`);
-      if (t.eta) tTarget.append(' · ', h('b', {}, `${tx('arrivo', 'ETA', 'arrivée', 'Llegada', 'Ankunft')} ${t.eta}`));
-      if (t.autopilot) tTarget.append(' · ', tx('pilota automatico', 'autopilot', 'pilote auto', 'piloto automático', 'Autopilot'));
+    // da ferma la telemetria si riduce al minimo (stato e bersaglio); si espande solo in movimento
+    const moving = t.autopilot || t.speed > 0.5;
+    telemetry.classList.toggle('min', !moving);
+    tSpeed.textContent = formatSpeed(t.speed);
+    if (!moving) {
+      tTarget.textContent = t.target ? `◎ ${t.target}` : '';
+      tSub.textContent = '';
+    } else {
+      const parts: string[] = [];
+      if (t.beta > 0.4 && t.beta < 1) { const g = num(t.gamma, t.gamma < 10 ? 2 : 0), g1 = num(t.gamma, 1, 1); parts.push(`γ ${g} · ` + tx(`a bordo il tempo scorre ${g1}× più lento`, `time on board runs ${g1}× slower`, `à bord, le temps s'écoule ${g1}× plus lentement`, `el tiempo a bordo pasa ${g1}× más despacio`, `die Zeit an Bord vergeht ${g1}× langsamer`)); }
+      if (t.speed >= C_KMS * 0.99995) parts.push(tx('Motore a curvatura', 'Warp drive', 'Moteur de distorsion', 'Motor de curvatura', 'Warpantrieb'));
+      const near = t.nearest ? `${tx('vicino a', 'near', 'près de', 'cerca de', 'nahe bei')} ${t.nearest} (${t.nearestDist})` : '';
+      const where = [t.where, near].filter(Boolean).join(' · ');
+      if (where) parts.push(where);
+      tSub.textContent = parts.join(' · ');
+      if (t.target) {
+        tTarget.replaceChildren(`◎ ${t.target}${t.targetDist ? ' · ' + t.targetDist : ''}`);
+        if (t.eta) tTarget.append(' · ', h('b', {}, `${tx('arrivo', 'ETA', 'arrivée', 'Llegada', 'Ankunft')} ${t.eta}`));
+        if (t.autopilot) tTarget.append(' · ', tx('pilota automatico', 'autopilot', 'pilote auto', 'piloto automático', 'Autopilot'));
+      }
+      else tTarget.textContent = tx(`Alla velocità attuale: Luna in ${formatDuration(384400 / t.speed)} · Proxima Centauri in ${formatDuration(4.0e13 / t.speed)}`, `At this speed: Moon in ${formatDuration(384400 / t.speed)} · Proxima Centauri in ${formatDuration(4.0e13 / t.speed)}`, `À cette vitesse : la Lune en ${formatDuration(384400 / t.speed)} · Proxima du Centaure en ${formatDuration(4.0e13 / t.speed)}`, `A esta velocidad: Luna en ${formatDuration(384400 / t.speed)} · Próxima Centauri en ${formatDuration(4.0e13 / t.speed)}`, `Bei diesem Tempo: Mond in ${formatDuration(384400 / t.speed)} · Proxima Centauri in ${formatDuration(4.0e13 / t.speed)}`);
     }
-    else if (t.speed > 1) tTarget.textContent = tx(`Alla velocità attuale: Luna in ${formatDuration(384400 / t.speed)} · Proxima Centauri in ${formatDuration(4.0e13 / t.speed)}`, `At this speed: Moon in ${formatDuration(384400 / t.speed)} · Proxima Centauri in ${formatDuration(4.0e13 / t.speed)}`, `À cette vitesse : la Lune en ${formatDuration(384400 / t.speed)} · Proxima du Centaure en ${formatDuration(4.0e13 / t.speed)}`, `A esta velocidad: Luna en ${formatDuration(384400 / t.speed)} · Próxima Centauri en ${formatDuration(4.0e13 / t.speed)}`, `Bei diesem Tempo: Mond in ${formatDuration(384400 / t.speed)} · Proxima Centauri in ${formatDuration(4.0e13 / t.speed)}`);
-    else tTarget.textContent = tx('Trascina per orientarti · alza la manetta per partire', 'Drag to look around · push the throttle to go', 'Glissez pour vous orienter · poussez la manette pour partir', 'Arrastra para mirar alrededor · empuja el acelerador para avanzar', 'Ziehen zum Umsehen · Schub geben zum Losfliegen');
     if (!throttleActive) throttle.value = String(speedToThrottle(t.speed));
     if (t.beta >= 0.99 && t.beta < 1) flag('light');
   }
@@ -686,16 +696,7 @@ async function main() {
     }
   }
 
-  // ------------------------------------------------------------------ condivisione (vista via link)
-  function share() {
-    const p = new URLSearchParams({
-      az: sky.viewAz.toFixed(1), alt: sky.viewAlt.toFixed(1), t: String(Math.round(state.time / 60000) * 60000),
-      lat: state.location.lat.toFixed(3), lon: state.location.lon.toFixed(3), place: state.placeId,
-    });
-    const url = `${location.origin}${location.pathname}#${p.toString()}`;
-    if (navigator.share) navigator.share({ title: 'Vastity', text: tx('Guarda questo cielo con me', 'Look at this sky with me', 'Regarde ce ciel avec moi', 'Mira este cielo conmigo', 'Schau dir diesen Himmel mit mir an'), url }).catch(() => {});
-    else navigator.clipboard?.writeText(url).then(() => toast(tx('Link copiato: chi lo apre vede lo stesso cielo', 'Link copied: whoever opens it sees the same sky', 'Lien copié : qui l\'ouvre voit le même ciel', 'Enlace copiado: quien lo abra verá el mismo cielo', 'Link kopiert: Wer ihn öffnet, sieht denselben Himmel')));
-  }
+  // ------------------------------------------------------------------ condivisione
   /** Cartolina: il cielo com'è adesso (centrato sull'oggetto, se c'è) con nome, luogo e data. */
   let sharing = false;
   async function shareImage(ref?: ObjRef) {
@@ -849,8 +850,9 @@ async function main() {
       // ingrandimento come in un telescopio: 1× ≈ campo dell'occhio
       syncZoom(); syncMag();
       // zoom su un oggetto: il tempo va in pausa, così l'oggetto resta fermo nell'inquadratura
+      // (non con la ISS: si muove in tempo reale e la vista la insegue)
       const zf = sky.zoomFov;
-      if (zf < 12 && lastZoomFov >= 12 && !(state.timeRate === 0 && !state.live)) {
+      if (zf < 12 && lastZoomFov >= 12 && !(state.timeRate === 0 && !state.live) && sky.selected?.kind !== 'iss') {
         resumeRate = state.live ? 1 : state.timeRate;
         state.live = false; state.timeRate = 0;
         toast(tx('Tempo in pausa durante lo zoom · ▶ per riprendere', 'Time paused while zoomed · ▶ to resume', 'Temps en pause pendant le zoom · ▶ pour reprendre', 'Tiempo en pausa durante el zoom · ▶ para reanudar', 'Zeit beim Zoomen angehalten · ▶ zum Fortsetzen'));

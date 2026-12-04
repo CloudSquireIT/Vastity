@@ -2,6 +2,29 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.8.9
+
+- Viaggio nel Sistema Solare: niente più "salto" dello sfondo quando la navicella rallenta sotto la velocità della
+  luce. L'aberrazione delle stelle si azzerava di colpo a 1 c (la Via Lattea si ingrandiva in un fotogramma); ora
+  sfuma con continuità avvicinandosi alla velocità della luce.
+- Pannello a destra: in orizzontale rispetta la tacca e la Dynamic Island (si sposta più a sinistra). Con il pannello
+  aperto lo stato della navicella e la missione si nascondono, e tornano a pannello chiuso.
+- Badge delle missioni e «Arrivato»: compaiono in basso al centro, poco sopra il menu; se lì coprirebbero l'oggetto
+  inquadrato (un pianeta appena raggiunto), si spostano accanto al disco.
+- La scritta VASTITY in alto a sinistra resta sempre visibile, anche a interfaccia nascosta.
+- In viaggio i comandi sono bloccati (trascinare, zoom, manetta, menu) tranne «Ferma»: non si perde più la rotta
+  toccando lo schermo. Si sbloccano poco prima dell'arrivo.
+- Testi: il pulsante per partire è sempre «Vola», in tutte le lingue.
+- Stato della navicella in alto: da ferma si riduce al minimo (stato e bersaglio su una riga), in viaggio si espande
+  con velocità, arrivo e tempo a bordo. Tolta la distanza dal Sole.
+- Navicella: tolta la bussola, il pulsante «Cielo» diventa «Terra».
+- Impostazioni: tolti «Schermo intero» e «Condividi questa vista».
+- ISS nel cielo: zoomando si vede il modello 3D NASA (lo stesso della navicella), in scala, orientamento e posizione
+  reali; la vista la segue mentre attraversa il cielo, il tempo non va più in pausa con lo zoom su di lei e, zoomando
+  abbastanza, compare la sua orbita (il quarto d'ora prima e dopo).
+- Controlli del tempo: «, ‖, » e l'ora in un'unica barra a pillola, senza il bordo dietro l'orario; il pulsante
+  centrale è più grande e in evidenza, il pallino verde indica il tempo reale.
+
 ## 0.8.8
 
 - Niente più chiusure improvvise ingrandendo su iPhone: le texture si caricano su richiesta, alla risoluzione che

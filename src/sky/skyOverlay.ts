@@ -125,7 +125,8 @@ export class SkyOverlay {
         const tr = document.createElementNS(NS, 'path');
         tr.setAttribute('d', this.path(pp, w, h));
         tr.setAttribute('class', 'sat-track');
-        frag.push(tr);
+        // la ISS ha la sua orbita disegnata nel cielo 3D (compare zoomando), qui solo gli altri satelliti
+        if (c.id !== 'iss') frag.push(tr);
         if (!sp.front || sp.x < 0 || sp.x > w || sp.y < 0 || sp.y > h) continue;
         if (c.id === 'iss') { this.hits.push({ ref: { kind: 'iss' }, x: sp.x, y: sp.y }); continue; } // la ISS ha già il suo punto
         const g = document.createElementNS(NS, 'g');

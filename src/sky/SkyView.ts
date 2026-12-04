@@ -15,6 +15,10 @@ import { Motion, MotionSample, native } from '../core/native';
 
 /** Campo visivo minimo: circa 30″, abbastanza per vedere gli anelli di Saturno. */
 const MIN_FOV = 0.008;
+/** Punti dell'orbita della ISS sul cielo: ±15 minuti, uno ogni 15 secondi. */
+const ISS_ORBIT_N = 60, ISS_ORBIT_STEP = 15e3;
+/** Distanza (in unità della scena) a cui si disegna il modello della ISS: vicina, per una buona precisione di profondità. */
+const ISS_D = 2;
 /** Zoom minimo (campo più ampio): da qui parte sempre la vista. */
 const MAX_FOV = 75;
 const TEXTURED = new Set(['sun', 'mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune']);
@@ -22,11 +26,13 @@ import { constellations, messier, messierName, radecToVec, starAppMag, starName,
 import { ObjRef, SMALL_LOCAL, refDirection, sameRef } from '../features/objects';
 import { smallBodies, smallName, smallState } from '../data/smallbodies';
 import { MoonFeature, moonFeatures } from '../features/moonAtlas';
-import { issLook } from '../features/iss';
+import { IssLook, issLook, loadISS } from '../features/iss';
+import { craftModel } from '../space/smallBodies';
 import { bus, saveSettings, simDate, state } from '../state';
 import { LabelLayer } from '../ui/labels';
 import { tx } from '../i18n';
 import { PointerHandlers } from '../ui/pointer';
+import { focusObj } from '../ui/dom';
 
 const D2R = Math.PI / 180;
 
@@ -122,6 +128,20 @@ export class SkyView {
   private vC = new THREE.Vector3();
   private vD = new THREE.Vector3();
   private issSprite = new BodySprite(3);
+  /** ISS in 3D (lo stesso modello NASA della navicella), in scala e orientamento reali; compare zoomando. */
+  private issHolder = new THREE.Group();
+  private issModel: THREE.Object3D | null = null;
+  private issModelLoading = false;
+  private issSun = new THREE.DirectionalLight(0xffffff, 2.6);
+  private issAmb = new THREE.AmbientLight(0x8a9ac0, 0.3);
+  private issL: IssLook | null = null;
+  private issVel: V3 = [0, 0, 1];
+  /** Orbita della ISS sul cielo (±15 minuti): visibile solo zoomando abbastanza. */
+  private issOrbit: THREE.Line;
+  private issOrbitAt = 0;
+  private issOrbitReal = 0;
+  /** Dimensione apparente della ISS in px CSS (per tocchi e anello di selezione). */
+  private issPx = 0;
   private dome: THREE.Mesh;
   private ground: THREE.Mesh;
   private domeMat: THREE.ShaderMaterial;
@@ -155,6 +175,9 @@ export class SkyView {
   private w = 1;
   private h = 1;
   private tmp = new THREE.Vector3();
+  private tmp2 = new THREE.Vector3();
+  private tmp3 = new THREE.Vector3();
+  private tm4 = new THREE.Matrix4();
   private obsV = new THREE.Vector3();
   private zeroV = new THREE.Vector3();
   private m3 = new THREE.Matrix3();
@@ -189,6 +212,21 @@ export class SkyView {
 
     this.issSprite.mesh.visible = false;
     this.celestial.add(this.issSprite.mesh);
+    this.issHolder.visible = false;
+    this.issHolder.renderOrder = 5;
+    this.celestial.add(this.issHolder, this.issSun, this.issSun.target, this.issAmb);
+    {
+      const n = ISS_ORBIT_N * 2 + 1;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+      this.issOrbit = new THREE.Line(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true }));
+      this.issOrbit.frustumCulled = false;
+      this.issOrbit.renderOrder = 3;
+      this.issOrbit.visible = false;
+      this.celestial.add(this.issOrbit);
+    }
+    loadISS().catch(() => undefined);
 
     this.labels = new LabelLayer<ObjRef>(overlay);
     this.labels.onPick = (r) => this.select(r);
@@ -264,6 +302,8 @@ export class SkyView {
       const b = this.frame.bodies.find((x) => x.id === sel.id);
       if (b && !b.isStar) return Math.min(MIN_FOV, Math.max(0.0004, (b.angRadius * 2 * 1.25) / D2R));
     }
+    // la ISS è piccola ma vicina: si ingrandisce fino a riempire metà dello schermo
+    if (sel?.kind === 'iss' && this.issL) return Math.min(MIN_FOV * 4, Math.max(0.002, (0.109 / this.issL.rangeKm) * 2 / D2R));
     return MIN_FOV;
   }
   get zoom() { return Math.log(this.tFov / MAX_FOV) / Math.log(this.minFov() / MAX_FOV); }
@@ -594,7 +634,7 @@ export class SkyView {
       // il disco intero è toccabile, non solo il centro
       consider({ kind: 'body', id: b.id }, b.dir, 12 + 14 * wide, b.angRadius * pxPerRad);
     }
-    if (this.issDir) consider({ kind: 'iss' }, this.issDir, 8);
+    if (this.issDir) consider({ kind: 'iss' }, this.issDir, 8, this.issPx / 2);
     const lim = Math.max(this.magLimit(), this.dayFactor() > 0.3 ? 2.0 : -99);
     const o = this.frame.observerPc;
     for (let i = 0; i < stars.count; i++) {
@@ -667,6 +707,7 @@ export class SkyView {
     const date = simDate();
     this.frame = skyFrame(this.place, date);
     this.applyFrame();
+    this.computeISS(date);
     if (this.lockSel && (!this.selected || state.gyro)) this.lockSel = false;
     const follow = this.lockSel ? this.selected : this.slewing ? this.trackRef : null;
     if (follow) {
@@ -691,6 +732,10 @@ export class SkyView {
       const lam = this.slewing ? 4.2 : this.lockSel ? 7 : 22;
       this.yaw = damp(this.yaw, this.tYaw, lam, dt);
       this.pitch = damp(this.pitch, this.tPitch, lam, dt);
+      // la ISS attraversa il cielo fino a 1°/s: agganciata, la vista la segue senza ritardo (altrimenti esce dallo zoom)
+      if (this.lockSel && this.selected?.kind === 'iss' && Math.abs(this.yaw - this.tYaw) + Math.abs(this.pitch - this.tPitch) < Math.max(0.02, this.fov * D2R)) {
+        this.yaw = this.tYaw; this.pitch = this.tPitch;
+      }
       if (this.slewing && Math.abs(this.yaw - this.tYaw) + Math.abs(this.pitch - this.tPitch) < 1e-4) { this.slewing = false; this.trackRef = null; }
     }
     // deselezionando un pianeta mentre si è oltre il limite del telescopio, si torna al limite
@@ -895,27 +940,113 @@ export class SkyView {
     }
   }
 
-  private updateISS(date: Date, pixPerRad: number, dpr: number, day: number) {
+  /** Posizione della ISS adesso (prima di inseguirla con la vista, così non resta indietro di un fotogramma). */
+  private computeISS(date: Date) {
     this.issDir = null;
-    const sp = this.issSprite;
-    sp.mesh.visible = false;
+    this.issL = null;
     if (this.place.id !== 'earth') return;
     const l = issLook(date);
     if (!l) return;
+    this.issL = l;
     this.issDir = horToEqj(l.alt, l.az, date);
+    const l2 = issLook(new Date(date.getTime() + 1000));
+    if (l2) this.issVel = v3.sub(l2.eci, l.eci);
+  }
+
+  private updateISS(date: Date, pixPerRad: number, dpr: number, day: number) {
+    const sp = this.issSprite;
+    sp.mesh.visible = false;
+    this.issHolder.visible = false;
+    this.issPx = 0;
+    const l = this.issL, dir = this.issDir;
+    if (!l || !dir) { this.issOrbit.visible = false; return; }
+    this.updateIssOrbit(date);
     if (l.alt < -1) return;
-    sp.mesh.visible = true;
-    sp.mesh.position.set(this.issDir[0] * 900, this.issDir[1] * 900, this.issDir[2] * 900);
+    // dimensione apparente reale (109 m alla sua distanza): da puntino luminoso a modello 3D
+    const ang = 0.109 / l.rangeKm;
+    const px = ang * pixPerRad;
+    this.issPx = px / dpr;
+    const model = Math.max(0, Math.min(1, (px - 3) / 6));
+    if (px > 2 && !this.issModel && !this.issModelLoading) {
+      this.issModelLoading = true;
+      craftModel('iss')?.then((m) => { this.issModel = m; this.issHolder.add(m); }).catch(() => { this.issModelLoading = false; });
+    }
+    sp.mesh.visible = model < 1 || !this.issModel;
+    sp.mesh.position.set(dir[0] * 900, dir[1] * 900, dir[2] * 900);
     const u = sp.mat.uniforms;
     const glowPx = (l.sunlit ? 6 : 3) * dpr;
     u.uQuadPx.value = glowPx * 2.4;
     u.uQuad.value = (glowPx * 2.4 / pixPerRad) * 900;
     u.uDiscPx.value = 0;
     u.uGlowPx.value = glowPx;
-    u.uGlow.value = l.sunlit ? 1.2 : 0.35;
+    u.uGlow.value = (l.sunlit ? 1.2 : 0.35) * (this.issModel ? 1 - model : 1);
     u.uColor.value.setRGB(0.9, 0.95, 1);
     u.uDim.value = 1 - day * 0.7;
     sp.mesh.renderOrder = 4;
+    if (this.issModel && px > 2) {
+      const H = this.issHolder;
+      H.visible = true;
+      H.position.set(dir[0] * ISS_D, dir[1] * ISS_D, dir[2] * ISS_D);
+      H.scale.setScalar(ISS_D / l.rangeKm);
+      // assetto reale: moduli lungo la direzione del moto, traliccio dei pannelli perpendicolare all'orbita,
+      // sotto la Terra (gli assi equatoriali del TEME coincidono con il cielo a meno della precessione)
+      const nadir = v3.norm(v3.scale(l.eci, -1));
+      const vel = v3.norm(v3.sub(this.issVel, v3.scale(nadir, v3.dot(this.issVel, nadir))));
+      const nrm = v3.cross(vel, nadir);
+      this.tm4.makeBasis(this.tmp.set(...nrm), this.tmp2.set(...vel), this.tmp3.set(...nadir));
+      H.quaternion.setFromRotationMatrix(this.tm4);
+      this.orientIssModel();
+      // luce del Sole (spenta nell'ombra della Terra) e un po' di luce riflessa dalla Terra
+      const sd = this.frame.sunDir;
+      this.issSun.position.set(H.position.x + sd[0], H.position.y + sd[1], H.position.z + sd[2]);
+      this.issSun.target.position.copy(H.position);
+      this.issSun.intensity = l.sunlit ? 2.8 : 0;
+      this.issAmb.intensity = l.sunlit ? 0.35 : 0.12;
+    }
+  }
+
+  /**
+   * Assi del modello NASA: traliccio lungo Z, moduli e pannelli lungo Y, spessore lungo X. Il supporto vuole
+   * il traliccio sulla normale all'orbita (X), i moduli lungo il moto (Y) e la parte inferiore verso la Terra (Z).
+   */
+  private orientIssModel() {
+    const m = this.issModel;
+    if (!m || m.userData.oriented) return;
+    m.userData.oriented = true;
+    const M = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0));
+    const pivot = new THREE.Group();
+    pivot.quaternion.setFromRotationMatrix(M).invert();
+    this.issHolder.remove(m);
+    pivot.add(m);
+    this.issHolder.add(pivot);
+  }
+
+  /** Orbita sul cielo: dove passerà (e dove è passata) la ISS nel quarto d'ora prima e dopo, tra le stelle. */
+  private updateIssOrbit(date: Date) {
+    const show = Math.max(0, Math.min(1, (30 - this.fov) / 14));
+    const o = this.issOrbit;
+    o.visible = show > 0;
+    (o.material as THREE.LineBasicMaterial).opacity = show * 0.85;
+    if (!o.visible) return;
+    const t = date.getTime(), now = performance.now();
+    if (Math.abs(t - this.issOrbitAt) < 5e3 && now - this.issOrbitReal < 4000) return;
+    this.issOrbitAt = t; this.issOrbitReal = now;
+    const pos = o.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const col = o.geometry.getAttribute('color') as THREE.BufferAttribute;
+    for (let k = -ISS_ORBIT_N; k <= ISS_ORBIT_N; k++) {
+      const i = k + ISS_ORBIT_N;
+      const d = new Date(t + k * ISS_ORBIT_STEP);
+      const l = issLook(d);
+      if (!l) { pos.setXYZ(i, 0, 0, 0); col.setXYZ(i, 0, 0, 0); continue; }
+      const p = horToEqj(l.alt, l.az, d);
+      pos.setXYZ(i, p[0] * 880, p[1] * 880, p[2] * 880);
+      // sotto l'orizzonte non si disegna; il tratto futuro è più luminoso di quello già percorso
+      const up = Math.max(0, Math.min(1, (l.alt + 1) / 3));
+      const f = up * (k >= 0 ? 0.95 - 0.5 * (k / ISS_ORBIT_N) : 0.55 * (1 + k / ISS_ORBIT_N) + 0.1) * (l.sunlit ? 1 : 0.55);
+      col.setXYZ(i, 0.62 * f, 0.82 * f, 1 * f);
+    }
+    pos.needsUpdate = true;
+    col.needsUpdate = true;
   }
 
   /** Etichette, anello di selezione e freccia verso l'oggetto selezionato. */
@@ -960,7 +1091,8 @@ export class SkyView {
         const ref: ObjRef | undefined = b.id.startsWith('exo') || b.id === 'host' ? undefined : { kind: 'body', id: b.id };
         put(b.dir, b.name, 'pill' + (b.isStar ? ' star' : ''), true, ref, b.angRadius * pxPerRad);
       }
-      if (this.issDir) put(this.issDir, 'ISS', 'pill iss', true, { kind: 'iss' });
+      // da vicino il modello 3D si riconosce da solo: l'etichetta lo coprirebbe
+      if (this.issDir && this.issPx < 24) put(this.issDir, 'ISS', 'pill iss', true, { kind: 'iss' });
       // atlante della Luna: con la Luna ingrandita compaiono mari, crateri e siti Apollo
       const moonB = this.frame.bodies.find((b) => b.id === 'moon');
       const moonPx = moonB ? moonB.angRadius * pxPerRad / Math.min(this.w, this.h) : 0;
@@ -1016,6 +1148,7 @@ export class SkyView {
     // selezione
     const sel = this.selected;
     const dir = sel ? refDirection(sel, this.frame, this.issDir) : null;
+    focusObj.r = 0;
     if (!sel || !dir) { this.ring.style.display = 'none'; this.arrow.style.display = 'none'; return; }
     const p = this.project(dir);
     const onScreen = p.front && p.x > 0 && p.x < this.w && p.y > 0 && p.y < this.h;
@@ -1026,7 +1159,9 @@ export class SkyView {
       // le lineette stanno appena fuori dal disco (pianeti, Luna, Sole) o attorno al punto
       const body = sel.kind === 'body' ? this.frame.bodies.find((b) => b.id === sel.id) : null;
       const pxr = this.h / (2 * Math.tan((this.fov * D2R) / 2));
-      this.ring.style.setProperty('--s', `${Math.round(Math.max(34, Math.min(this.h * 0.9, (body ? body.angRadius * pxr * 2 : 0) + 22)))}px`);
+      const discPx = body ? body.angRadius * pxr * 2 : sel.kind === 'iss' ? this.issPx : 0;
+      this.ring.style.setProperty('--s', `${Math.round(Math.max(34, Math.min(this.h * 0.9, discPx + 22)))}px`);
+      if (big) { focusObj.x = p.x; focusObj.y = p.y; focusObj.r = Math.max(22, discPx / 2 + 10); }
       this.arrow.style.display = 'none';
     } else {
       this.ring.style.display = 'none';

@@ -1,6 +1,6 @@
 // Animazioni dell'interfaccia: badge sbloccato, onda al tocco, stelle cadenti, icone vive,
 // passaggio tra mondi. Rispettano "Riduci movimento".
-import { h } from './dom';
+import { h, lowAdd } from './dom';
 import { reducedMotion, feel } from '../core/feel';
 import { tx } from '../i18n';
 import type { Badge } from '../features/missions';
@@ -28,6 +28,7 @@ export function badgeUnlocked(b: Badge, secret = false) {
     coin.parentElement!.appendChild(h('i', { class: 'bp-spark', style: { '--dx': `${Math.cos(a) * d}px`, '--dy': `${Math.sin(a) * d}px`, animationDelay: `${0.3 + Math.random() * 0.15}s` } }));
   }
   layer.appendChild(card);
+  lowAdd(card);
   feel.success();
   setTimeout(() => card.classList.add('out'), 3600);
   setTimeout(() => card.remove(), 4200);

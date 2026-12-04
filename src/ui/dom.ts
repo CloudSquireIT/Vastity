@@ -87,7 +87,7 @@ export function initSheet(root: HTMLElement) {
   }, { passive: true });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
   // rete di sicurezza per i tocchi: su iPhone, dopo un pinch sul cielo, capita che il "click" di un pulsante
-  // della scheda non arrivi (la X o «Vola fin lì» non rispondono). Se il dito si è alzato sullo stesso
+  // della scheda non arrivi (la X o «Vola» non rispondono). Se il dito si è alzato sullo stesso
   // pulsante senza muoversi e il click non è arrivato, lo inviamo noi.
   let down: { b: HTMLElement; x: number; y: number; t: number } | null = null;
   let clicked: EventTarget | null = null;
@@ -161,15 +161,85 @@ export function sheetOpen(id?: string) { return id ? current === id : current !=
 
 // --- Toast --------------------------------------------------------------------
 let toastWrap: HTMLDivElement;
+let lowWrap: HTMLDivElement;
 export function initToasts(root: HTMLElement) {
   toastWrap = h('div', { class: 'toasts', 'aria-live': 'polite' });
-  root.appendChild(toastWrap);
+  lowWrap = h('div', { class: 'toasts low', 'aria-live': 'polite' });
+  root.append(toastWrap, lowWrap);
   bus.on('toast', (msg: string, kind = '') => toast(msg, kind));
 }
 export function toast(msg: string, kind: string | number = '', ms = 4200) {
   if (typeof kind === 'number') { ms = kind; kind = ''; }
   const t = h('div', { class: `toast ${kind}` }, msg);
   toastWrap.appendChild(t);
+  requestAnimationFrame(() => t.classList.add('in'));
+  setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 400); }, ms);
+}
+
+/**
+ * Distanza (px dal fondo dello schermo) appena sopra il menu in basso: lì compaiono badge e «Arrivato»,
+ * al centro ma lontano dall'oggetto inquadrato (che sta al centro della scena).
+ */
+export function aboveDock(): number {
+  const d = [...document.querySelectorAll<HTMLElement>('.bottom .dock')].find((e) => e.offsetParent !== null && e.getBoundingClientRect().height > 0);
+  const top = d ? d.getBoundingClientRect().top : innerHeight - 96;
+  const v = Math.max(16, Math.round(innerHeight - top + 12));
+  document.documentElement.style.setProperty('--above-dock', `${v}px`);
+  return v;
+}
+
+/** L'oggetto inquadrato o selezionato (centro e raggio in px CSS, 0 se non c'è): i messaggi in basso lo evitano. */
+export const focusObj = { x: 0, y: 0, r: 0 };
+
+/**
+ * Centra orizzontalmente `el` (posizionato con left 50% e translateX(-50%)) sopra il menu; se così coprirebbe
+ * l'oggetto inquadrato, lo sposta di lato, accanto al disco, dove c'è spazio.
+ */
+export function avoidFocus(el: HTMLElement, bottom: number) {
+  const W = innerWidth, half = el.offsetWidth / 2, o = focusObj;
+  let x = W / 2;
+  if (o.r > 0) {
+    const bot = innerHeight - bottom, top = bot - el.offsetHeight;
+    const dy = o.y < top ? top - o.y : o.y > bot ? o.y - bot : 0;
+    if (dy < o.r) {
+      const hw = Math.sqrt(o.r * o.r - dy * dy) + 12;
+      const bl = o.x - hw, br = o.x + hw;
+      if (x + half > bl && x - half < br) {
+        if (bl - 2 * half >= 16) x = bl - half;
+        else if (br + 2 * half <= W - 16) x = br + half;
+      }
+    }
+  }
+  el.style.left = `${Math.round(x)}px`;
+}
+
+/**
+ * Pila dei messaggi in basso (badge, «Arrivato»): uno sopra l'altro appena sopra il menu, riposizionati di continuo
+ * finché sono a schermo, così non finiscono mai sopra l'oggetto anche se questo si ingrandisce (arrivo della navicella).
+ */
+const lowEls: HTMLElement[] = [];
+let lowTimer = 0;
+function layoutLow() {
+  let b = aboveDock();
+  for (let i = lowEls.length - 1; i >= 0; i--) if (!lowEls[i].isConnected) lowEls.splice(i, 1);
+  for (const el of lowEls) {
+    el.style.bottom = `${b}px`;
+    avoidFocus(el, b);
+    b += el.offsetHeight + 8;
+  }
+  if (!lowEls.length && lowTimer) { clearInterval(lowTimer); lowTimer = 0; }
+}
+export function lowAdd(el: HTMLElement) {
+  lowEls.push(el);
+  layoutLow();
+  if (!lowTimer) lowTimer = window.setInterval(layoutLow, 120);
+}
+
+/** Messaggio in basso al centro, poco sopra il menu (es. «Arrivato»), mai sopra l'oggetto inquadrato. */
+export function toastLow(msg: string, ms = 3600) {
+  const t = h('div', { class: 'toast' }, msg);
+  lowWrap.appendChild(t);
+  lowAdd(t);
   requestAnimationFrame(() => t.classList.add('in'));
   setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 400); }, ms);
 }

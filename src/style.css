@@ -464,7 +464,6 @@ h3 { font-family: var(--f-display); font-weight: 600; font-size: 17px; letter-sp
 body[data-mode="ship"] .zoom-pill { display: none; }
 @media (max-width: 480px) { .telemetry { max-width: calc(100vw - 130px); } .tm-speed { font-size: 17px; } }
 .sel-arrow span { left: -40px; top: 18px; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 520px) { body[data-mode="ship"] .brand { display: none; } }
 .top-r { margin-left: auto; }
 
 /* pillola della telemetria più compatta (-25%) */
@@ -1191,15 +1190,6 @@ body.missions-ready.idle .ui > .mission-chip, body.missions-ready.ui-hidden .ui 
    (prima usava una variabile mai definita e ignorava il margine di sicurezza) */
 body[data-mode="ship"] .hide-ui { right: calc(max(18px, var(--safe-r)) + 2px); }
 
-/* badge sbloccato: entra dal lato destro, sotto i pulsanti in alto; lascia libero il centro della scena
-   e il riquadro di stato della navicella */
-.badge-pop.glass-pop { left: auto; right: calc(14px + var(--safe-r)); top: calc(68px + var(--safe-t)); transform: none;
-  max-width: min(300px, calc(100vw - 32px)); animation: bpg-side-in .55s cubic-bezier(.2, 1.1, .35, 1) both; }
-.badge-pop.glass-pop.out { animation: bpg-side-out .45s ease-in both; }
-@keyframes bpg-side-in { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
-@keyframes bpg-side-out { to { opacity: 0; transform: translateX(40px); } }
-body[data-mode="ship"] .badge-pop.glass-pop { right: calc(max(18px, var(--safe-r)) + 56px); }
-
 /* scheda informativa: i pulsanti d'azione restano sempre raggiungibili in cima mentre si scorre */
 .info > .actions { position: sticky; top: -4px; z-index: 3; margin: 10px -20px 12px; padding: 10px 20px;
   background: transparent; transition: background .2s, box-shadow .2s; }
@@ -1259,15 +1249,6 @@ body[data-mode="ship"] .throttle-wrap .throttle { width: var(--thr-h); }
 
 /* raggi concentrici: le card dentro la scheda seguono la curva della scheda (22px − 20px di margine ≈ 14px) */
 .sheet .row, .sheet .badge, .sheet .journey { border-radius: 14px; }
-
-/* in orizzontale, con la scheda aperta a destra, il riquadro di stato della navicella e la missione
-   si centrano nello spazio di cielo rimasto libero invece che sotto la scheda */
-@media (min-width: 820px) {
-  .telemetry, .mission-chip { transition: opacity var(--dur-4) var(--ease-out), transform var(--dur-4) var(--ease-out), left var(--dur-3) var(--ease-out); }
-  body.sheet-open .telemetry, body.sheet-open .mission-chip { left: calc((100vw - 432px) / 2); }
-  body.sheet-open:has(.sheet.wide.open) .telemetry, body.sheet-open:has(.sheet.wide.open) .mission-chip { left: calc((100vw - 492px) / 2); }
-  body.sheet-open .telemetry { max-width: min(560px, calc(100vw - 480px)); }
-}
 
 /* ---- 0.7.7: posizione (ricerca di luoghi, preferiti), allineamento della bussola, dati aggiornati ---- */
 .loc { display: flex; flex-direction: column; gap: 10px; }
@@ -1375,3 +1356,69 @@ details.astro .astro-note { margin: 6px 0 0; font-size: 12.5px; line-height: 1.4
 .label.moonf.site::before { content: '◆ '; font-size: 8px; vertical-align: 1px; }
 .label.moonf.dark { opacity: .38; }
 .label.moonf.term { color: #ffd98a; font-weight: 600; }
+
+/* ---- 0.8.9 ---- */
+/* pannello a destra: rispetta la tacca / Dynamic Island in orizzontale (margine di sicurezza a destra) */
+@media (min-width: 820px) {
+  .sheet { right: calc(16px + var(--safe-r)); transform: translateX(calc(100% + 32px + var(--safe-r))); }
+  .sheet.open { transform: translateX(0); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .sheet:not(.compact), .sheet.compact { right: calc(12px + var(--safe-r)); width: min(440px, calc(60vw - var(--safe-r))); }
+}
+/* con la scheda aperta lo stato della navicella e la missione si nascondono; tornano a scheda chiusa */
+body.sheet-open .telemetry, body.sheet-open .mission-chip,
+body.missions-ready.sheet-open .ui > .mission-chip { opacity: 0 !important; pointer-events: none !important; }
+
+/* VASTITY resta sempre visibile: anche a interfaccia nascosta, a riposo e in navicella */
+body.ui-hidden .top, body.idle .top { opacity: 1 !important; }
+body.ui-hidden .top-r, body.ui-hidden .place-lbl, body.idle .top-r, body.idle .place-lbl { opacity: 0 !important; pointer-events: none !important; transition: opacity .35s; }
+.top-r, .place-lbl { transition: opacity var(--dur-4) var(--ease-out); }
+@media (max-width: 520px) { body[data-mode="ship"] .telemetry { max-width: calc(100vw - 220px); } }
+
+/* badge e «Arrivato»: in basso al centro, poco sopra il menu, lontano dall'oggetto al centro della scena */
+.badge-pop.glass-pop { left: 50%; right: auto; top: auto; bottom: var(--above-dock, calc(96px + var(--safe-b))); transform: translateX(-50%);
+  max-width: min(340px, calc(100vw - 32px)); animation: bpg-up-in .55s cubic-bezier(.2, 1.1, .35, 1) both; }
+.badge-pop.glass-pop.out { animation: bpg-up-out .45s ease-in both; }
+@keyframes bpg-up-in { from { opacity: 0; transform: translateX(-50%) translateY(22px) scale(.94); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes bpg-up-out { to { opacity: 0; transform: translateX(-50%) translateY(14px) scale(.97); } }
+.toasts.low { display: block; inset: 0; top: 0 !important; left: 0; width: auto; transform: none; }
+.toasts.low .toast { position: absolute; left: 50%; bottom: var(--above-dock, calc(96px + var(--safe-b))); white-space: nowrap; max-width: calc(100vw - 32px);
+  transform: translate(-50%, 8px); transition: opacity .35s, transform .35s, left .35s var(--ease-out), bottom .35s var(--ease-out); }
+.toasts.low .toast.in { transform: translate(-50%, 0); }
+.badge-pop.glass-pop { transition: left .35s var(--ease-out), bottom .35s var(--ease-out); }
+body.ui-hidden .toasts.low { opacity: 1 !important; }
+
+/* telemetria: da ferma si riduce al minimo (stato e bersaglio su una riga); si espande in viaggio */
+.telemetry { transition: opacity var(--dur-4) var(--ease-out), padding var(--dur-3) var(--ease-out), border-radius var(--dur-3) var(--ease-out); }
+.telemetry.min { display: flex !important; align-items: baseline; gap: 8px; width: auto; padding: 4px 12px 5px; border-radius: 16px; }
+body:not([data-mode="ship"]) .telemetry.min { display: none !important; }
+.telemetry.min .tm-speed { font-size: 12.5px; line-height: 1.3; color: rgba(226, 232, 245, .9); }
+.telemetry.min .tm-target { font-size: 12px; margin: 0; max-width: 40vw; }
+.telemetry.min .tm-target:empty, .telemetry.min .tm-sub { display: none; }
+
+/* in viaggio i comandi si bloccano: resta attivo solo «Ferma» */
+body.travel-lock .dock.ship .dbtn:not(.stop-btn), body.travel-lock .throttle-wrap, body.travel-lock .zoom-ctl,
+body.travel-lock .top-r, body.travel-lock .hide-ui { opacity: .35; pointer-events: none !important; filter: saturate(.4); }
+body.travel-lock .dock.ship .stop-btn .ico { color: #ffd2c2; filter: drop-shadow(0 0 6px rgba(255, 150, 120, .55)); }
+
+/* la bussola non serve in navicella */
+body[data-mode="ship"] .gyro-btn { display: none; }
+
+/* controlli del tempo: un'unica barra a pillola «  ‖  »  │  ● 01:12 */
+.time-ctl { flex-direction: row; align-items: center; gap: 2px; padding: 4px; border-radius: 999px;
+  background: var(--lg-fill); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-shadow); isolation: isolate; }
+.time-ctl::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: var(--lg-edge); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+.time-btns { display: flex; align-items: center; gap: 2px; }
+.time-ctl .tbtn { width: 32px; height: 32px; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: rgba(230, 236, 250, .78); }
+.time-ctl .tbtn::before { display: none; }
+.time-ctl .tbtn .ico svg { width: 14px; height: 14px; }
+.time-ctl .tbtn[data-icon="pause"], .time-ctl .tbtn[data-icon="play"], .time-ctl .time-btns > .tbtn:nth-child(2) {
+  width: 38px; height: 38px; color: #fff; background: rgba(255, 255, 255, .16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 2px 8px rgba(0, 0, 0, .25); }
+.time-ctl .time-btns > .tbtn:nth-child(2) .ico svg { width: 17px; height: 17px; }
+.time-ctl .tbtn.on { background: rgba(170, 200, 255, .28); color: #fff; }
+.time-ctl .time-pill { height: 32px; padding: 0 12px 0 10px; margin-left: 2px; background: transparent !important; box-shadow: none !important; border: 0 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; position: relative; }
+.time-ctl .time-pill::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 1px; padding: 0; background: rgba(255, 255, 255, .16); -webkit-mask: none; mask: none; border-radius: 0; inset: 8px auto 8px 0; }
+.time-ctl .time-pill::after { display: none; }
+.time-ctl .tp-dot { width: 7px; height: 7px; }

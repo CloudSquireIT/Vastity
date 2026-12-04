@@ -21,6 +21,7 @@ import { bus, simDate, state } from '../state';
 import { LabelLayer } from '../ui/labels';
 import { num, tx } from '../i18n';
 import { PointerHandlers } from '../ui/pointer';
+import { focusObj } from '../ui/dom';
 import { reducedMotion } from '../core/feel';
 import { quality } from '../core/quality';
 import { SmoothValue, damp, easeInOutCubic, smoothstep } from '../core/motion';
@@ -429,12 +430,17 @@ export class ShipView {
     if (instant) { this.speed = 0; this.logSpeed.value = -1; this.logSpeed.velocity = 0; }
   }
 
+  /** Durante un viaggio i comandi sono bloccati (resta solo «Ferma»); si sbloccano poco prima dell'arrivo. */
+  travelLocked = false;
+
   goTo(ref: ObjRef) {
     this.target = ref;
     if (ref.kind === 'deep' && ref.id === 'milkyway') this.mwView = this.milkyWayViewpoint();
     const t0 = this.targetInfo(ref);
     this.apStart = t0 ? { quat: this.quat.clone(), rem0: Math.max(1, v3.len(v3.sub(t0.pos, this.pos)) - t0.standoff), t: 0 } : null;
     this.autopilot = true;
+    this.travelLocked = true;
+    this.yawV = this.pitchV = this.pendYaw = this.pendPitch = 0;
     this.resetZoom();
     this.arrived = null;
     this.launch = null;
@@ -527,18 +533,19 @@ export class ShipView {
     const k = () => ((this.camera.fov * D2R) / this.h);
     return {
       drag: (dx, dy) => {
-        if (this.landing) return;
+        if (this.landing || this.travelLocked) return;
         this.settleLook = null;
         this.pendYaw += -dx * k();
         this.pendPitch += -dy * k();
         if (this.autopilot) this.autopilot = false;
         this.launch = null;
       },
-      dragEnd: (vx, vy) => { this.yawV = -vx * k() * 50; this.pitchV = -vy * k() * 50; },
+      dragEnd: (vx, vy) => { if (this.travelLocked) return; this.yawV = -vx * k() * 50; this.pitchV = -vy * k() * 50; },
       down: () => { this.yawV = this.pitchV = 0; },
-      pinch: (s) => { if (s > 1) this.aimTarget(); this.baseFov = Math.max(ShipView.FOV_TELE, Math.min(ShipView.FOV_WIDE, this.baseFov / s)); },
-      wheel: (d) => { if (d < 0) this.aimTarget(); this.baseFov = Math.max(ShipView.FOV_TELE, Math.min(ShipView.FOV_WIDE, this.baseFov * Math.exp(d * 0.001))); },
+      pinch: (s) => { if (this.travelLocked) return; if (s > 1) this.aimTarget(); this.baseFov = Math.max(ShipView.FOV_TELE, Math.min(ShipView.FOV_WIDE, this.baseFov / s)); },
+      wheel: (d) => { if (this.travelLocked) return; if (d < 0) this.aimTarget(); this.baseFov = Math.max(ShipView.FOV_TELE, Math.min(ShipView.FOV_WIDE, this.baseFov * Math.exp(d * 0.001))); },
       tap: (x, y) => {
+        if (this.travelLocked) return;
         const r = this.pick(x, y);
         if (!r) { bus.emit('tap-empty'); return; }
         // ritoccare il bersaglio attuale lo deseleziona
@@ -563,15 +570,15 @@ export class ShipView {
     this.time += dt;
     const date = simDate();
     const K = this.keys;
-    const kr = 1.1 * dt;
+    const kr = this.travelLocked ? 0 : 1.1 * dt;
     if (K.has('a') || K.has('arrowleft')) this.rotate(kr, 0, 0);
     if (K.has('d') || K.has('arrowright')) this.rotate(-kr, 0, 0);
     if (K.has('arrowup')) this.rotate(0, kr, 0);
     if (K.has('arrowdown')) this.rotate(0, -kr, 0);
     if (K.has('q')) this.rotate(0, 0, kr);
     if (K.has('e')) this.rotate(0, 0, -kr);
-    if (K.has('w')) this.setThrottle(Math.min(1, speedToThrottle(Math.max(this.targetSpeed, 1)) + dt * 0.12));
-    if (K.has('s')) this.setThrottle(Math.max(0, speedToThrottle(this.targetSpeed) - dt * 0.12));
+    if (K.has('w') && !this.travelLocked) this.setThrottle(Math.min(1, speedToThrottle(Math.max(this.targetSpeed, 1)) + dt * 0.12));
+    if (K.has('s') && !this.travelLocked) this.setThrottle(Math.max(0, speedToThrottle(this.targetSpeed) - dt * 0.12));
     if (K.has(' ')) this.stop();
 
     // rotazione morbida: il dito guida, la navicella segue con un leggero ritardo
@@ -635,6 +642,7 @@ export class ShipView {
     if (this.labels.el.style.visibility !== lv) this.labels.el.style.visibility = lv;
 
     // pilota automatico
+    if (!this.autopilot || !this.target) this.travelLocked = false;
     if (this.autopilot && this.target) {
       const t = this.targetInfo(this.target);
       if (t) {
@@ -667,7 +675,10 @@ export class ShipView {
         const scale = t.look ? v3.len(v3.sub(t.pos, t.look)) : t.standoff;
         // soglia minima di 1 km per pianeti e stelle, di pochi metri per i veicoli
         const tiny = scale < 1;
-        if (remaining <= Math.max(tiny ? scale * 0.04 : 1, scale * 0.015)) {
+        const arriveAt = Math.max(tiny ? scale * 0.04 : 1, scale * 0.015);
+        // comandi sbloccati nell'ultimo tratto (circa un secondo prima dell'arrivo: entro 25× la soglia)
+        this.travelLocked = remaining > arriveAt * 25;
+        if (remaining <= arriveAt) {
           this.stop(true);
           if (t.look) this.settleLook = t.look;
           this.arrived = refName(this.target);
@@ -741,7 +752,14 @@ export class ShipView {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const pixPerRad = (this.h * dpr) / (2 * Math.tan((fov * D2R) / 2));
     // effetti relativistici: "cinematografici" (leggeri) di default, realistici su richiesta
-    const betaVis = state.settings.realRelativity ? Math.min(beta, 0.9995) : beta * 0.35;
+    // aberrazione dello sfondo: continua attraverso la velocità della luce. Prima, rallentando sotto c, passava di
+    // colpo da 0 (curvatura) al valore pieno e la Via Lattea «zoomava» per un istante; ora si spegne con dolcezza
+    // avvicinandosi a c e resta spenta in curvatura
+    const bRaw = Math.min(1, this.speed / C_KMS);
+    const real = state.settings.realRelativity, c0 = real ? 0.985 : 0.6;
+    const nearC = bRaw <= c0 ? 0 : Math.min(1, (bRaw - c0) / (1 - c0));
+    const fadeC = 1 - nearC * nearC * (3 - 2 * nearC);
+    const betaVis = (real ? Math.min(bRaw, 0.9995) : bRaw * 0.35) * fadeC;
     this.obsV.set(this.pos[0] / PC_IN_KM, this.pos[1] / PC_IN_KM, this.pos[2] / PC_IN_KM);
     this.fwdV.set(f[0], f[1], f[2]);
     this.betaV.copy(this.fwdV).multiplyScalar(betaVis);
@@ -1150,6 +1168,7 @@ export class ShipView {
   /** Mirino sul bersaglio (o freccia ai bordi se è fuori dallo schermo). */
   private updateTargetMarker() {
     const t = this.target ? this.targetInfo(this.target) : null;
+    focusObj.r = 0;
     if (!t || !this.target) { this.marker.style.display = this.markerArrow.style.display = 'none'; return; }
     const rel = v3.sub(t.look ?? t.pos, this.pos);
     const dist = v3.len(rel);
@@ -1160,6 +1179,9 @@ export class ShipView {
       const size = Math.max(46, Math.min(this.h * 0.7, this.discPxCss(t.radius, dist) * 2 + 26));
       this.marker.style.display = '';
       this.marker.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
+      // raggio apparente vero del disco (asin per una sfera vicina, proiezione prospettica), più l'atmosfera
+      const ang = Math.asin(Math.min(0.999, t.radius / Math.max(dist, t.radius)));
+      focusObj.x = p.x; focusObj.y = p.y; focusObj.r = Math.max(24, Math.tan(ang) * this.h / (2 * Math.tan((this.camera.fov * D2R) / 2)) * 1.04 + 10);
       this.marker.style.setProperty('--s', `${size}px`);
       // il nome sta sotto il mirino, o sopra se finirebbe dietro la barra dei comandi
       const below = p.y + size / 2 + 44 > this.h - 86, above = p.y - size / 2 - 44 < 78;
@@ -1209,7 +1231,8 @@ export class ShipView {
       }
     }
     const sd = v3.len(this.pos);
-    const where = sd < 50 * AU_IN_KM ? tx('Sistema Solare', 'Solar System', 'Système solaire', 'Sistema Solar', 'Sonnensystem') : sd < 0.5 * LY_IN_KM ? tx('Nube di Oort', 'Oort cloud', 'Nuage d\'Oort', 'Nube de Oort', 'Oortsche Wolke') : tx(`a ${formatDistanceKm(sd)} dal Sole`, `${formatDistanceKm(sd)} from the Sun`, `à ${formatDistanceKm(sd)} du Soleil`, `${formatDistanceKm(sd)} del Sol`, `${formatDistanceKm(sd)} von der Sonne`);
+    // dove si è: solo Sistema Solare / Nube di Oort (la distanza dal Sole non dice nulla di utile)
+    const where = sd < 50 * AU_IN_KM ? tx('Sistema Solare', 'Solar System', 'Système solaire', 'Sistema Solar', 'Sonnensystem') : sd < 0.5 * LY_IN_KM ? tx('Nube di Oort', 'Oort cloud', 'Nuage d\'Oort', 'Nube de Oort', 'Oortsche Wolke') : '';
     if (nd > 0.3 * LY_IN_KM) nearest = '';
     return {
       speed: this.speed, beta, warp: this.speed / C_KMS, gamma: beta < 1 ? 1 / Math.sqrt(1 - beta * beta) : Infinity,

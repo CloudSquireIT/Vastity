@@ -29,6 +29,23 @@ function loadGlb(file: string) {
   return glbCache.get(file)!;
 }
 
+/** Modello NASA del veicolo, centrato e in scala reale (unità: km); null se non c'è. Usato anche dal cielo. */
+export function craftModel(id: string): Promise<THREE.Object3D> | null {
+  const g = GLB[id];
+  if (!g) return null;
+  return loadGlb(g.file).then((scene) => {
+    const m = scene.clone(true);
+    const box = new THREE.Box3().setFromObject(m);
+    const size = box.getSize(new THREE.Vector3());
+    const k = (g.sizeM / 1000) / Math.max(size.x, size.y, size.z);
+    const c0 = box.getCenter(new THREE.Vector3());
+    m.position.copy(c0).multiplyScalar(-k);
+    m.scale.setScalar(k);
+    m.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh) { me.frustumCulled = false; const mt = me.material as THREE.MeshStandardMaterial; if (mt && 'metalness' in mt) mt.metalness = Math.min(mt.metalness, 0.6); } });
+    return m;
+  });
+}
+
 const MOON_LOOK: Record<string, { color?: number; map?: string; gas?: boolean }> = {
   io: { color: 0xe0c45c }, europa: { color: 0xdccdb2 }, ganymede: { map: 'moon', color: 0xb8a990 }, callisto: { map: 'moon', color: 0x8a7a68 },
   titan: { color: 0xd9a04a, gas: true }, enceladus: { color: 0xf2f6ff }, triton: { color: 0xe6d8d0 }, phobos: { map: 'moon', color: 0x8a7a6a }, deimos: { map: 'moon', color: 0x9a8a78 },
@@ -85,15 +102,7 @@ export class SmallBodies {
       const model = buildModel(c.id);
       // se c'è il modello NASA, sostituisce quello procedurale appena è scaricato (centrato e in scala reale)
       const g = GLB[c.id];
-      if (g) loadGlb(g.file).then((scene) => {
-        const m = scene.clone(true);
-        const box = new THREE.Box3().setFromObject(m);
-        const size = box.getSize(new THREE.Vector3());
-        const k = (g.sizeM / 1000) / Math.max(size.x, size.y, size.z);
-        const c0 = box.getCenter(new THREE.Vector3());
-        m.position.copy(c0).multiplyScalar(-k);
-        m.scale.setScalar(k);
-        m.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh) { me.frustumCulled = false; const mt = me.material as THREE.MeshStandardMaterial; if (mt && 'metalness' in mt) mt.metalness = Math.min(mt.metalness, 0.6); } });
+      if (g) craftModel(c.id)?.then((m) => {
         model.clear();
         model.add(m);
       }).catch(() => { /* resta il modello procedurale */ });

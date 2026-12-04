@@ -35,7 +35,6 @@ export interface AppApi {
   teleport(ref: ObjRef): void;
   setPlace(id: string): void;
   setMode(m: 'sky' | 'ship', instant?: boolean): void;
-  share(): void;
   /** Cartolina (immagine) del cielo, centrata sull'oggetto se indicato. */
   shareImage(ref?: ObjRef): void;
   tutorial(): void;
@@ -113,7 +112,7 @@ export function showInfo(ref: ObjRef) {
   const actions = h('div', { class: 'actions' });
   if (state.mode === 'sky') {
     actions.append(h('button', { class: 'btn', onclick: () => { api.centerSky(ref); closeSheet(); } }, icon('target'), tx('Centra', 'Centre', 'Centrer', 'Centrar', 'Zentrieren')));
-    if (d.canFly) actions.append(h('button', { class: 'btn primary', onclick: () => { closeSheet(); api.flyTo(ref); } }, icon('ship'), tx('Vola fin lì', 'Fly there', 'Y aller', 'Volar hasta allí', 'Dorthin fliegen')));
+    if (d.canFly) actions.append(h('button', { class: 'btn primary', onclick: () => { closeSheet(); api.flyTo(ref); } }, icon('ship'), tx('Vola', 'Fly', 'Voler', 'Volar', 'Fliegen')));
   } else if (d.canFly) {
     actions.append(h('button', { class: 'btn primary', onclick: () => { closeSheet(); api.flyTo(ref); } }, icon('fly'), tx('Vola', 'Fly', 'Voler', 'Volar', 'Fliegen')));
     actions.append(h('button', { class: 'btn', onclick: () => { closeSheet(); api.teleport(ref); } }, icon('place'), tx('Teletrasporto', 'Teleport', 'Téléportation', 'Teletransporte', 'Teleportieren')));
@@ -357,7 +356,7 @@ export async function openTonight() {
         h('div', { class: 'row-ico' }, icon(s.icon === 'moon' ? 'tonight' : s.icon === 'planet' ? 'worlds' : s.icon === 'cons' ? 'light' : 'eye')),
         h('div', { class: 'row-main' }, h('div', { class: 'row-t' }, s.name), h('div', { class: 'row-s' }, `${fmtTime(s.when)} · ${Math.round(s.alt)}° ${tx('verso', 'towards', 'vers', 'hacia el', 'Richtung')} ${azName(s.az)} · ${s.note}`)));
       sugg.append(s.ref.kind === 'constellation' ? row : h('div', { class: 'row-wrap' }, row,
-        iconButton('fly', tx(`Vola verso ${s.name}`, `Fly to ${s.name}`, `Aller vers ${s.name}`, `Volar a ${s.name}`, `Zu ${s.name} fliegen`), () => { closeSheet(); api.flyTo(s.ref); }, 'ibtn small row-fly')));
+        iconButton('fly', tx('Vola', 'Fly', 'Voler', 'Volar', 'Fliegen'), () => { closeSheet(); api.flyTo(s.ref); }, 'ibtn small row-fly')));
     }
     for (const p of t.iss) {
       const path = tx(`da ${azName(p.startAz)} a ${azName(p.endAz)}`, `from ${azName(p.startAz)} to ${azName(p.endAz)}`, `de ${azName(p.startAz)} à ${azName(p.endAz)}`, `de ${azName(p.startAz)} a ${azName(p.endAz)}`, `von ${azName(p.startAz)} bis ${azName(p.endAz)}`);
@@ -655,8 +654,6 @@ export function openSettings() {
       h('button', { class: 'link small', onclick: () => { st.compassTrim = 0; saveSettings(); toast(tx('Correzione azzerata', 'Correction reset', 'Correction réinitialisée', 'Corrección restablecida', 'Korrektur zurückgesetzt')); openSettings(); } }, tx('Azzera', 'Reset', 'Réinitialiser', 'Restablecer', 'Zurücksetzen'))) : null,
     h('p', { class: 'muted small' }, tx('Il cielo si orienta sul nord geografico. Se le stelle risultano spostate, apri una stella o la Luna con «Punta il telefono» attivo e usa «Allinea la bussola».', 'The sky is aligned to true north. If stars look shifted, open a star or the Moon with phone-pointing on and use “Align the compass”.', 'Le ciel est orienté sur le nord géographique. Si les étoiles semblent décalées, ouvrez une étoile ou la Lune avec le pointage actif et utilisez « Aligner la boussole ».', 'El cielo está orientado al norte geográfico. Si las estrellas parecen desplazadas, abre una estrella o la Luna con el apuntado activado y usa «Alinear la brújula».', 'Der Himmel ist nach geografisch Nord ausgerichtet. Wirken die Sterne verschoben, öffne bei aktiver Handy-Ausrichtung einen Stern oder den Mond und nutze „Kompass ausrichten“.')),
     h('div', { class: 'actions' },
-      h('button', { class: 'btn', onclick: () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); } }, icon('fullscreen'), tx('Schermo intero', 'Full screen', 'Plein écran', 'Pantalla completa', 'Vollbild')),
-      h('button', { class: 'btn', onclick: () => api.share() }, icon('share'), tx('Condividi questa vista', 'Share this view', 'Partager cette vue', 'Compartir esta vista', 'Diese Ansicht teilen')),
       h('button', { class: 'btn', onclick: () => api.shareImage() }, icon('camera'), tx('Condividi come immagine', 'Share as image', 'Partager en image', 'Compartir como imagen', 'Als Bild teilen')),
       h('button', { class: 'btn', onclick: () => api.tutorial() }, icon('eye'), tx('Rivedi il tutorial', 'Replay the tutorial', 'Revoir le tutoriel', 'Volver a ver el tutorial', 'Tutorial erneut ansehen')),
       h('button', { class: 'btn', onclick: () => api.opening() }, icon('play'), tx('Rivedi l\'apertura', 'Replay the opening', 'Revoir l\'ouverture', 'Volver a ver la apertura', 'Intro erneut ansehen')),
