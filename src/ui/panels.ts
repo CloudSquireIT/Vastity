@@ -678,6 +678,7 @@ export function openSettings() {
     h('h3', {}, tx('Informazioni', 'About', 'À propos', 'Información', 'Info')),
     h('div', { class: 'actions' },
       h('button', { class: 'btn', onclick: () => openCredits() }, icon('journal'), tx('Crediti e licenze', 'Credits and licences', 'Crédits et licences', 'Créditos y licencias', 'Danksagungen und Lizenzen')),
+      h('a', { class: 'btn', href: `https://danielemancini.eu/vastity/privacy.html?lang=${lang === 'it' || lang === 'fr' ? lang : 'en'}`, target: '_blank', rel: 'noopener' }, icon('eye'), tx('Privacy', 'Privacy', 'Confidentialité', 'Privacidad', 'Datenschutz')),
       diagButton()),
   );
   openSheet('settings', tx('Impostazioni', 'Settings', 'Réglages', 'Ajustes', 'Einstellungen'), body, { wide: true });
