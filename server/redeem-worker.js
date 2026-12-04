@@ -1,6 +1,6 @@
 // Server di riscatto dei codici beta (Cloudflare Workers, piano gratuito).
 // Riceve solo l'impronta del codice (h) e un identificativo casuale del dispositivo (d), mai il codice.
-// - CODES (secret): {"<impronta>": true|false} — true = più usi; false = un uso solo
+// - CODES (secret del Worker, o secret del Secrets Store collegato come CODES): {"<impronta>": true|false} — true = più usi; false = un uso solo
 // - USED (KV): impronta → dispositivo che l'ha usata. Lo stesso dispositivo può reinserire il proprio codice.
 export default {
   async fetch(req, env) {
@@ -11,7 +11,10 @@ export default {
     try { body = await req.json(); } catch { return new Response('bad', { status: 400, headers: cors }); }
     const h = String(body?.h ?? ''), d = String(body?.d ?? '').slice(0, 64);
     if (!/^[0-9a-f]{64}$/.test(h) || !d) return new Response('bad', { status: 400, headers: cors });
-    const codes = JSON.parse(env.CODES || '{}');
+    // CODES come secret del Worker (testo) o dal Secrets Store di Cloudflare (collegamento con .get())
+    const raw = typeof env.CODES?.get === 'function' ? await env.CODES.get() : env.CODES;
+    let codes = {};
+    try { codes = typeof raw === 'string' ? JSON.parse(raw || '{}') : (raw ?? {}); } catch { return new Response('config', { status: 500, headers: cors }); }
     if (!(h in codes)) return new Response('invalid', { status: 404, headers: cors });
     if (codes[h] === true) return new Response('ok', { headers: cors });
     const used = await env.USED.get(h);
