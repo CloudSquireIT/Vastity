@@ -15,7 +15,7 @@ from PIL import Image
 from scipy import ndimage
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-SKIP = {'mw'}
+SKIP = {'mw', 'm31g'}  # Andromeda: la foto sfuma già da sé, la rampa le mangiava l'alone esterno
 
 
 def feather(im: Image.Image, width=0.09, work=512):

@@ -2,6 +2,11 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.8.19
+
+- Andromeda torna com'era: sempre con l'aspetto classico inclinato, vista dal lato della Terra con il nord in alto, da qualunque punto si arrivi (teletrasporto o viaggio).
+- Ripristinata la foto originale di Andromeda: la sfumatura dei bordi della 0.8.18 le aveva tolto l'alone esterno e i bracci più tenui; ora è esclusa da quel passaggio.
+
 ## 0.8.18
 
 - Galassie: i bordi dell'alone non finiscono più con un taglio dritto (sembravano incollate sullo sfondo).

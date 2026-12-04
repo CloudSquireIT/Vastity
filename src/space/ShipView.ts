@@ -163,7 +163,7 @@ export class ShipView {
   /** Punto di vista sulla Via Lattea, fissato alla partenza (vista 3/4 dall'alto, dal lato da cui arrivi). */
   private mwView: V3 | null = null;
   /** Punto d'arrivo presso una galassia (fissato alla partenza): dal lato della navicella, ma col disco ben visibile. */
-  private galView: { id: string; pos: V3; up: V3 } | null = null;
+  private galView: { id: string; pos: V3; up: V3; fixedUp?: boolean } | null = null;
   /** Orientamento e distanza alla partenza del pilota automatico (per una rotazione distribuita su tutto il viaggio). */
   private apStart: { quat: THREE.Quaternion; rem0: number; t: number } | null = null;
 
@@ -376,6 +376,12 @@ export class ShipView {
     const fr = galaxyFrame(o);
     const c = v3.scale([fr.center.x, fr.center.y, fr.center.z], PC_IN_KM);
     let n: V3 = [fr.n.x, fr.n.y, fr.n.z];
+    const R = o.radiusLy * LY_IN_KM;
+    if (o.id === 'm31g') {
+      // Andromeda sempre con l'aspetto classico: vista dal lato del Sistema Solare (inclinata di ~77°), nord in alto
+      this.galView = { id: o.id, pos: v3.add(c, v3.scale(v3.norm(v3.scale(c, -1)), R * 1.7 * 1.3)), up: [0, 0, 1], fixedUp: true };
+      return;
+    }
     let f = v3.sub(this.pos, c);
     f = v3.len(f) > 1 ? v3.norm(f) : v3.norm(v3.scale(c, -1));
     if (v3.dot(f, n) < 0) n = v3.scale(n, -1);
@@ -387,7 +393,6 @@ export class ShipView {
       tg = v3.norm(tg);
       f = v3.add(v3.scale(n, Math.cos(MAX)), v3.scale(tg, Math.sin(MAX)));
     }
-    const R = o.radiusLy * LY_IN_KM;
     this.galView = { id: o.id, pos: v3.add(c, v3.scale(f, R * 1.7 * 1.15)), up: n };
   }
 
@@ -698,7 +703,9 @@ export class ShipView {
         if (t.look && this.apStart) {
           // orientamento finale (dal punto d'arrivo verso il soggetto), raggiunto gradualmente lungo tutto il viaggio
           const fin = v3.norm(v3.sub(t.look, t.pos));
-          this.tm.lookAt(this.tv.set(0, 0, 0), this.tv2.set(fin[0], fin[1], fin[2]), this.upV.set(0, 1, 0).applyQuaternion(this.apStart.quat));
+          const gv = this.galView?.fixedUp ? this.galView.up : null; // Andromeda: arrivo sempre con il nord in alto
+          if (gv) this.upV.set(gv[0], gv[1], gv[2]); else this.upV.set(0, 1, 0).applyQuaternion(this.apStart.quat);
+          this.tm.lookAt(this.tv.set(0, 0, 0), this.tv2.set(fin[0], fin[1], fin[2]), this.upV);
           this.tq.setFromRotationMatrix(this.tm);
           // virata calma nei primi secondi (a velocità ancora bassa), poi volo dritto verso la meta
           this.apStart.t += dt;
