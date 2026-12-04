@@ -27,8 +27,8 @@ Per rigenerare: `npx vite --port 5173 &`, poi `SHOT_LANG=it node tests/store-sho
 
 **App Store · Privacy dell'app (etichetta "nutrizionale")**
 - Dati raccolti: *Posizione approssimativa*, usata solo per la *funzionalità dell'app*, **non collegata
-  all'identità** e **non usata per il tracciamento**. Serve alle previsioni meteo di Open-Meteo, che
-  ricevono la posizione arrotondata a circa 10 km.
+  all'identità** e **non usata per il tracciamento**. Serve alle previsioni meteo di MET Norway, che
+  ricevono la posizione arrotondata a circa 10 km (circa 1 km per la quota del luogo scelto).
 - Nessun altro dato raccolto. Nessun tracciamento.
 
 **Google Play · Sicurezza dei dati**

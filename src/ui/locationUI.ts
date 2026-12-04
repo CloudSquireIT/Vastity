@@ -6,7 +6,7 @@ import { feel } from '../core/feel';
 import { tx, num } from '../i18n';
 import { Location, saveSettings, setLocation, state } from '../state';
 import {
-  PlaceResult, SavedPlace, addRecent, distKm, estimateBortle, favourites, isFavourite, placeInfo, placeName,
+  PlaceResult, SavedPlace, addRecent, distKm, estimateBortle, favourites, isFavourite, placeInfo, placeName, tzAt,
   placeTimeZone, recents, searchPlaces, toggleFavourite,
 } from '../features/location';
 
@@ -59,7 +59,7 @@ export function locate(verbose = false, ask = verbose): Promise<boolean> {
 
 /** Imposta un luogo scelto dalla ricerca o dai preferiti (posizione fissa: il GPS non la cambia). */
 export async function useplace(p: PlaceResult | SavedPlace) {
-  const loc: Location = { lat: p.lat, lon: p.lon, height: (p as SavedPlace).height ?? 0, name: p.name, detail: p.detail, tz: p.tz, source: 'manual', at: Date.now() };
+  const loc: Location = { lat: p.lat, lon: p.lon, height: (p as SavedPlace).height ?? 0, name: p.name, detail: p.detail, tz: p.tz ?? tzAt(p.lat, p.lon), source: 'manual', at: Date.now() };
   setLocation(loc);
   addRecent(loc);
   toast(tx(`Posizione: ${p.name}`, `Location: ${p.name}`, `Position : ${p.name}`, `Ubicación: ${p.name}`, `Standort: ${p.name}`));

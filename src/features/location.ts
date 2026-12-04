@@ -4,9 +4,12 @@
 // Fonti (nessuna chiave, nessun account):
 //  - app iPhone/Android: il geocodificatore del sistema (Apple Maps / Google), tramite il plugin
 //    nativo «Places»; se non risponde si usano le fonti web qui sotto;
-//  - web: Photon (OpenStreetMap, indirizzi e luoghi) e, come riserva, la ricerca di Open-Meteo;
-//  - quota e fuso orario: Open-Meteo (lo stesso servizio del meteo).
+//  - web: Photon (komoot, dati OpenStreetMap) per indirizzi, luoghi e tipo di centro abitato;
+//  - quota: il modello del terreno di MET Norway (lo stesso servizio del meteo);
+//  - fuso orario: calcolato sul dispositivo dai confini dei fusi (nessuna richiesta in rete).
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import tzlookup from '@photostructure/tz-lookup';
+import { metForecast } from './met';
 import { lang } from '../i18n';
 import { Location, save, state } from '../state';
 
@@ -52,16 +55,8 @@ function fromPhoton(f: any): PlaceResult | null {
 }
 
 async function searchWeb(q: string, signal?: AbortSignal): Promise<PlaceResult[]> {
-  try {
-    const j = await getJSON(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8&lang=${photonLang()}`, signal);
-    const out = (j.features ?? []).map(fromPhoton).filter(Boolean) as PlaceResult[];
-    if (out.length) return out;
-  } catch (e) { if ((e as Error).name === 'AbortError') throw e; }
-  const j = await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=${lang}&format=json`, signal);
-  return (j.results ?? []).map((r: any) => ({
-    name: r.name, detail: [r.admin1, r.country].filter(Boolean).join(', '), lat: r.latitude, lon: r.longitude,
-    tz: r.timezone, population: r.population, kind: r.feature_code,
-  }));
+  const j = await getJSON(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8&lang=${photonLang()}`, signal);
+  return (j.features ?? []).map(fromPhoton).filter(Boolean) as PlaceResult[];
 }
 
 /** Cerca luoghi e indirizzi ("Milano", "Via Roma 1, Torino", "Mauna Kea"). */
@@ -97,22 +92,52 @@ export async function placeName(lat: number, lon: number): Promise<PlaceResult |
   } catch { return null; }
 }
 
-/** Quota (m) e fuso orario di un punto, da Open-Meteo. */
-export async function placeInfo(lat: number, lon: number): Promise<{ height?: number; tz?: string }> {
-  try {
-    const j = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&current=is_day&forecast_days=1&timezone=auto`);
-    return { height: typeof j.elevation === 'number' ? j.elevation : undefined, tz: j.timezone };
-  } catch { return {}; }
+/** Fuso orario IANA di un punto, calcolato sul dispositivo. */
+export function tzAt(lat: number, lon: number): string | undefined {
+  try { return tzlookup(lat, lon); } catch { return undefined; }
 }
 
-/** Abitanti del centro abitato più vicino col nome dato (Open-Meteo), per stimare il Bortle. */
+/** Quota (m, dal modello del terreno di MET Norway) e fuso orario di un punto. */
+export async function placeInfo(lat: number, lon: number): Promise<{ height?: number; tz?: string }> {
+  const tz = tzAt(lat, lon);
+  try {
+    // ~1 km: la stessa richiesta riempie anche la cache del meteo quando il punto coincide
+    const f = await metForecast(+lat.toFixed(2), +lon.toFixed(2));
+    const h = f.coordinates?.[2];
+    return { height: typeof h === 'number' ? h : undefined, tz };
+  } catch { return { tz }; }
+}
+
+/** Abitanti stimati di un centro abitato di OpenStreetMap, dal tipo (città, paese, frazione) e
+ *  dall'estensione del suo territorio: OpenStreetMap non riporta sempre gli abitanti. */
+export function populationFromPlace(type: string, extent?: number[]): number | null {
+  let km2 = 0;
+  if (extent && extent.length === 4) {
+    const [w, n, e, s] = extent;
+    km2 = Math.abs(e - w) * 111 * Math.cos(((n + s) / 2) * Math.PI / 180) * Math.abs(n - s) * 111 * 0.6;
+  }
+  const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+  switch (type) {
+    case 'city': return clamp(km2 * 5000, 5e4, 1e7);
+    case 'town': return clamp(km2 * 800, 5e3, 1e5);
+    case 'village': return clamp(km2 * 150, 300, 5e3);
+    case 'suburb': case 'borough': case 'quarter': return 3e4;
+    case 'hamlet': case 'isolated_dwelling': case 'locality': return 100;
+    default: return null;
+  }
+}
+
+/** Centro abitato più vicino col nome dato (Photon/OpenStreetMap) e i suoi abitanti stimati, per il Bortle. */
 async function populationOf(name: string, lat: number, lon: number): Promise<{ pop: number; km: number } | null> {
   try {
-    const j = await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=10&format=json`);
+    const j = await getJSON(`https://photon.komoot.io/api/?q=${encodeURIComponent(name)}&limit=6&osm_tag=place&lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`);
     let best: { pop: number; km: number } | null = null;
-    for (const r of j.results ?? []) {
-      const km = distKm(lat, lon, r.latitude, r.longitude);
-      if (km < 40 && r.population && (!best || km < best.km)) best = { pop: r.population, km };
+    for (const f of j.features ?? []) {
+      const c = f.geometry?.coordinates, p = f.properties;
+      if (!c || !p) continue;
+      const km = distKm(lat, lon, c[1], c[0]);
+      const pop = populationFromPlace(p.osm_value, p.extent);
+      if (km < 40 && pop && (!best || km < best.km)) best = { pop, km };
     }
     return best;
   } catch { return null; }

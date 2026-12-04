@@ -1,5 +1,6 @@
-// Previsioni meteo orarie da Open-Meteo (gratuito, senza chiave), con cache locale.
+// Previsioni meteo orarie da MET Norway (gratuite anche per uso commerciale), con cache locale.
 import { state } from '../state';
+import { metForecast } from './met';
 
 export interface WeatherHour {
   t: number; // ms epoch
@@ -13,7 +14,7 @@ export interface WeatherHour {
   wind: number; // km/h
 }
 
-const KEY = 'vastity.weather.v1';
+const KEY = 'vastity.weather.v2';
 
 export async function getWeather(): Promise<WeatherHour[] | null> {
   const { lat, lon } = state.location;
@@ -23,22 +24,31 @@ export async function getWeather(): Promise<WeatherHour[] | null> {
     if (c && c.k === k && Date.now() - c.t < 3600e3) return c.hours;
   } catch { /* */ }
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(1)}&longitude=${lon.toFixed(1)}` +
-      '&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,relative_humidity_2m,visibility,precipitation_probability,wind_speed_10m' +
-      '&forecast_days=7&timeformat=unixtime&timezone=auto';
-    const r = await fetch(url);
-    if (!r.ok) throw new Error(String(r.status));
-    const j = await r.json();
-    const h = j.hourly;
-    const hours: WeatherHour[] = h.time.map((t: number, i: number) => ({
-      t: t * 1000, cloud: h.cloud_cover[i] ?? 0, low: h.cloud_cover_low[i] ?? 0, mid: h.cloud_cover_mid[i] ?? 0, high: h.cloud_cover_high[i] ?? 0,
-      humidity: h.relative_humidity_2m[i] ?? 50, visibility: h.visibility[i] ?? 20000, precip: h.precipitation_probability[i] ?? 0, wind: h.wind_speed_10m[i] ?? 0,
-    }));
+    // posizione arrotondata a circa 10 km: basta per le nuvole e non rivela dove sei
+    const f = await metForecast(+lat.toFixed(1), +lon.toFixed(1));
+    const hours: WeatherHour[] = f.timeseries.map(metHour);
+    if (!hours.length) return null;
     try { localStorage.setItem(KEY, JSON.stringify({ k, t: Date.now(), hours })); } catch { /* */ }
     return hours;
   } catch {
     return null;
   }
+}
+
+/** Un passo della previsione MET Norway nel formato dell'app. La nebbia sostituisce la visibilità,
+ *  che MET Norway non fornisce; la probabilità di pioggia è quella dell'ora (o delle 6 ore) seguenti. */
+export function metHour(e: { time: string; data: any }): WeatherHour {
+  const d = e.data.instant.details ?? {};
+  const n = e.data.next_1_hours?.details ?? e.data.next_6_hours?.details ?? {};
+  const fog = d.fog_area_fraction ?? 0;
+  const precip = n.probability_of_precipitation ?? ((n.precipitation_amount ?? 0) > 0.2 ? 60 : 0);
+  return {
+    t: Date.parse(e.time),
+    cloud: d.cloud_area_fraction ?? 0, low: d.cloud_area_fraction_low ?? 0, mid: d.cloud_area_fraction_medium ?? 0, high: d.cloud_area_fraction_high ?? 0,
+    humidity: d.relative_humidity ?? 50,
+    visibility: fog >= 50 ? 1000 : fog >= 15 ? 6000 : 20000,
+    precip, wind: (d.wind_speed ?? 0) * 3.6,
+  };
 }
 
 export function weatherAt(hours: WeatherHour[] | null, t: number): WeatherHour | null {
@@ -48,7 +58,8 @@ export function weatherAt(hours: WeatherHour[] | null, t: number): WeatherHour |
     const d = Math.abs(h.t - t);
     if (d < bd) { bd = d; best = h; }
   }
-  return bd < 2 * 3600e3 ? best : null;
+  // dopo i primi 2-3 giorni MET Norway dà un passo ogni 6 ore
+  return bd < 3.5 * 3600e3 ? best : null;
 }
 
 /** Copertura nuvolosa "efficace": le nubi basse contano più dei veli alti. */
