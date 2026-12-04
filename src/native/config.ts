@@ -3,10 +3,10 @@
 // Le credenziali vere degli store (chiave .p8 di Apple, JSON di Google) vanno solo nel pannello di RevenueCat.
 export const ADMOB = {
   /** Identificativi delle app AdMob (ca-app-pub-…~…): vanno anche in Info.plist e AndroidManifest. */
-  iosAppId: '',
+  iosAppId: 'ca-app-pub-8796860732132748~8440545330',
   androidAppId: 'ca-app-pub-8796860732132748~6368915762',
   /** Unità pubblicitarie «con premio» (ca-app-pub-…/…). */
-  iosRewarded: '',
+  iosRewarded: 'ca-app-pub-8796860732132748/9234752258',
   androidRewarded: 'ca-app-pub-8796860732132748/2415239219',
 };
 /** Unità di prova pubbliche di Google: mostrano solo annunci di prova (si usano finché mancano le tue). */
