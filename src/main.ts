@@ -626,6 +626,21 @@ async function main() {
     const m = activeMissions()[0];
     missionChip.textContent = m && state.mode === 'sky' ? `◎ ${m.title}` : '';
     missionChip.style.display = m && state.mode === 'sky' ? '' : 'none';
+    fitTimeCtl();
+  }
+  /**
+   * Barra del tempo: su una riga se c'è spazio a sinistra del menu centrale, altrimenti su due righe centrate
+   * (tasti sopra, ora sotto), così non si sovrappone mai al menu.
+   */
+  function fitTimeCtl() {
+    if (state.mode !== 'sky') return;
+    const dock = dockSky.getBoundingClientRect();
+    if (!dock.width) return;
+    const btns = timeCtl.firstElementChild as HTMLElement;
+    const rowW = btns.offsetWidth + timePill.offsetWidth + 14;
+    const left = timeCtl.getBoundingClientRect().left;
+    const stack = left + rowW > dock.left - 10;
+    if (stack !== timeCtl.classList.contains('stack')) timeCtl.classList.toggle('stack', stack);
   }
   function rateLabel(r: number) {
     const a = Math.abs(r), s = r < 0 ? '−' : '';
@@ -742,6 +757,7 @@ async function main() {
     ship.resize(w, hgt);
   }
   window.addEventListener('resize', resize);
+  window.addEventListener('resize', () => requestAnimationFrame(fitTimeCtl));
   initFold();
   initPower();
   bus.on('power', (lvl: number, before: number) => {

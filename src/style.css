@@ -1422,3 +1422,9 @@ body[data-mode="ship"] .gyro-btn { display: none; }
 .time-ctl .time-pill::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 1px; padding: 0; background: rgba(255, 255, 255, .16); -webkit-mask: none; mask: none; border-radius: 0; inset: 8px auto 8px 0; }
 .time-ctl .time-pill::after { display: none; }
 .time-ctl .tp-dot { width: 7px; height: 7px; }
+
+/* barra del tempo su due righe centrate quando accanto al menu centrale non c'è spazio (telefoni in orizzontale) */
+.time-ctl .time-pill { white-space: nowrap; }
+.time-ctl.stack { flex-direction: column; align-items: center; gap: 0; padding: 4px 8px 3px; border-radius: 22px; }
+.time-ctl.stack .time-pill { height: 24px; margin: 0; padding: 0 6px; font-size: 12px; }
+.time-ctl.stack .time-pill::before { display: none; }

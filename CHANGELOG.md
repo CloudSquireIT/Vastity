@@ -2,6 +2,11 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.8.10
+
+- Controlli del tempo: sui telefoni in orizzontale la barra non si sovrappone più al menu centrale. Se accanto al
+  menu non c'è spazio, tasti e ora si dispongono su due righe centrate; il menu resta com'è.
+
 ## 0.8.9
 
 - Viaggio nel Sistema Solare: niente più "salto" dello sfondo quando la navicella rallenta sotto la velocità della
