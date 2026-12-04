@@ -9,7 +9,7 @@ import { Place, SkyFrame, V3, bodyAxes, bodyById, horToEqj, placeById, skyFrame,
 import { inView, managedTexture, setViewCamera, texNeed } from '../core/textures';
 import { deepForMessier, deepObjects } from '../data/deep';
 import { LOOKS, bodySphere, needPlanet, planetMaterial, ringMaterial } from '../render/planet';
-import { damp } from '../core/motion';
+import { damp, smoothstep } from '../core/motion';
 import { magvar } from 'magvar';
 import { Motion, MotionSample, native } from '../core/native';
 
@@ -832,6 +832,7 @@ export class SkyView {
   }
 
   private viewRot = new THREE.Matrix4();
+  private sunWarm = new THREE.Color(1, 0.62, 0.34);
   private updateBodies(pixPerRad: number, dpr: number, day: number) {
     const seen = new Set<string>();
     const sorted = [...this.frame.bodies].sort((a, b) => b.distKm - a.distKm);
@@ -870,15 +871,24 @@ export class SkyView {
       u.uQuadPx.value = quadPx;
       // il Sole ingrandito diventa la sfera 3D con la sua superficie (granuli, macchie, bordo più scuro)
       const use3d = LOOKS[b.id] !== undefined && (b.isStar ? b.id === 'sun' && disc > 6 : disc > 3);
-      // da vicino l'alone del Sole resta come corona, più tenue, per non coprire la superficie
-      if (use3d && b.isStar) glow = 0.9 / (1 + disc / 25);
-      u.uDiscPx.value = use3d ? 0 : disc;
+      // Sole: passaggio continuo dal punto bianco al modello 3D. Il disco bianco-caldo resta disegnato sopra la
+      // sfera e si dissolve mentre cresce (6→40 px), l'alone si scalda e si spegne del tutto entro 60 px
+      const sunFade = b.id === 'sun' ? smoothstep(6, 40, disc) : 0;
+      if (b.id === 'sun') {
+        glow = 0.9 * (1 - smoothstep(6, 34, disc));
+        u.uColor.value.lerp(this.sunWarm, smoothstep(6, 40, disc) * 0.6);
+      } else if (use3d && b.isStar) glow = 0.9 / (1 + disc / 25);
+      u.uDiscPx.value = use3d && b.id !== 'sun' ? 0 : disc;
+      u.uDiscA.value = use3d && b.id === 'sun' ? 1 - sunFade : 1;
+      if (b.id === 'sun' && use3d) sp.mesh.renderOrder = 3.55;
       // mappa alla risoluzione che serve, solo se il corpo è nell'inquadratura
       const texels = TEXTURED.has(b.id) && inView(this.vD.set(...b.dir).applyMatrix4(this.celestial.matrix).normalize(), b.angRadius) ? disc * 7 : 0;
       if (TEXTURED.has(b.id)) u.uMap.value = texNeed(u.uMap.value, texels);
       this.updateMesh(b, use3d, disc, date, day, texels);
+      // il Sole 3D nasce bianco-caldo come il punto da cui proviene e prende i suoi colori ingrandendo
+      if (b.id === 'sun' && use3d) { const sm = this.meshes.get('sun'); if (sm) sm.mat.uniforms.uBright.value = 1 + 2.2 * (1 - smoothstep(8, 90, disc)); }
       // con il disco 3D già grande, l'alone non serve: il suo quadrato coprirebbe tutto lo schermo a ogni fotogramma
-      if (use3d && disc > 60) { sp.mesh.visible = false; return; }
+      if (use3d && disc > 60 && (b.id !== 'sun' || sunFade >= 1)) { sp.mesh.visible = false; return; }
       u.uGlowPx.value = glowPx;
       u.uGlow.value = glow;
       u.uStar.value = b.isStar ? 1 : 0;

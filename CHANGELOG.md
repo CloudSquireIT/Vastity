@@ -2,6 +2,24 @@
 
 Vastity è in sviluppo: la numerazione riparte da 0.5.0 (le build provvisorie 1.0.0 e 1.1.0 sono state ritirate).
 
+## 0.8.17
+
+- Galassie: all'arrivo si vede il disco, non più una riga.
+  - Con «Vola» e «Teletrasporto» si arriva dal lato in cui si trova la navicella, ma la vista resta entro ~50°
+    dalla perpendicolare al disco (sulla faccia rivolta verso di te): niente più galassie viste esattamente di taglio.
+  - Da vicino il disco e il nucleo non diventano più trasparenti: il bagliore si attenua molto meno quando
+    compaiono le stelle risolte.
+- NGC 7814 (C43, il «piccolo Sombrero»): era una spirale tenue e semitrasparente. Ora ha un grande rigonfiamento
+  luminoso e un disco sottile; vista di taglio usa la foto Hubble (NASA, CC BY 2.0), completata per simmetria
+  dove l'inquadratura originale taglia la galassia.
+- Teletrasporto: si arriva sul lato più vicino alla navicella invece che sempre sulla stessa faccia; per
+  pianeti, lune e satelliti la vista è spostata un po' verso il lato illuminato, per non arrivare nel buio pieno.
+- Viaggio della luce: la linea del tempo va dal Big Bang (a sinistra) a oggi (a destra); il fotone parte
+  dall'epoca in cui la luce ha lasciato l'oggetto e corre verso oggi.
+- Sole nel cielo: ingrandendo, il punto bianco diventa il modello 3D senza salti. Il disco bianco-caldo si
+  dissolve nella superficie, che nasce chiara e prende i suoi colori crescendo; l'alone si scalda e si spegne
+  invece di restare acceso dietro la sfera.
+
 ## 0.8.16
 
 - Terra di notte vista da vicino: le luci delle città ora sono punti netti su terre nere, come nelle foto dalla ISS.

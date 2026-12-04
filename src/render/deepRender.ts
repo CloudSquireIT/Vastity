@@ -650,7 +650,7 @@ export class DeepRenderer {
       // vicino a una galassia senza modello 3D: le sue stelle risolte prendono il posto del bagliore
       const nearR = g.hasParticles ? 0 : smooth(6 * g.R, 1.6 * g.R, d);
       if (nearR > 0 && d / g.R < bestRes) { bestRes = d / g.R; resG = g; resK = nearR; }
-      const k = far * visible * dim * Math.max(g.obj.bright ?? 1, grow > 1 ? 0.6 * this.localBoost : 0) * (1 - 0.15 * nearM) * (1 - 0.8 * nearR);
+      const k = far * visible * dim * Math.max(g.obj.bright ?? 1, grow > 1 ? 0.6 * this.localBoost : 0) * (1 - 0.15 * nearM) * (1 - 0.4 * nearR); // da vicino il disco resta pieno (non trasparente) sotto le stelle risolte
       // quanto è "di taglio": il disco piatto lascia il posto allo strato con spessore e polveri
       const cosv = Math.abs(this.tmp.normalize().dot(g.normal));
       const tilted = (g.disk.material as THREE.ShaderMaterial).uniforms.uMinCos.value > 0;
@@ -668,7 +668,7 @@ export class DeepRenderer {
       }
       (g.disk.material as THREE.ShaderMaterial).uniforms.uSpin.value = g.obj.id === 'milkyway' ? -spin : g.spin;
       // le foto di profilo hanno già il loro nucleo: il bagliore aggiunto lo trasformerebbe in una "stella" bianca
-      (g.core.material as THREE.ShaderMaterial).uniforms.uK.value = k * 0.8 * (1 - (edgePhoto ? 0.97 : 0.45) * edgeK) * ((g.disk.material as THREE.ShaderMaterial).uniforms.uUseMap.value ? 0.35 : 1) * (1 - nearM) * (1 - 0.95 * nearR);
+      (g.core.material as THREE.ShaderMaterial).uniforms.uK.value = k * 0.8 * (1 - (edgePhoto ? 0.97 : 0.45) * edgeK) * ((g.disk.material as THREE.ShaderMaterial).uniforms.uUseMap.value ? 0.35 : 1) * (1 - 0.7 * nearM) * (1 - 0.55 * nearR);
       g.disk.visible = g.core.visible = k > 0.005;
       // foto alla risoluzione che serve (la mappa copre ~2,2 raggi), solo se la galassia è nell'inquadratura
       const du = (g.disk.material as THREE.ShaderMaterial).uniforms;

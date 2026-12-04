@@ -17,6 +17,7 @@ import { BODIES, BodyInfo, PLACES, V3, bodyAxes, v3 } from '../astro/astro';
 import { AU_IN_KM, C_KMS, LY_IN_KM, PC_IN_KM, galaxyPhotos, messier, radecToVec, starName, starPhysical, stars } from '../data/catalog';
 import { ObjRef, formatDistanceKm, refName, refPosPc, sameRef } from '../features/objects';
 import { deepById, deepForMessier, deepObjects } from '../data/deep';
+import { galaxyFrame } from '../render/deepRender';
 import { bus, simDate, state } from '../state';
 import { LabelLayer } from '../ui/labels';
 import { num, tx } from '../i18n';
@@ -161,6 +162,8 @@ export class ShipView {
   private settleLook: V3 | null = null;
   /** Punto di vista sulla Via Lattea, fissato alla partenza (vista 3/4 dall'alto, dal lato da cui arrivi). */
   private mwView: V3 | null = null;
+  /** Punto d'arrivo presso una galassia (fissato alla partenza): dal lato della navicella, ma col disco ben visibile. */
+  private galView: { id: string; pos: V3; up: V3 } | null = null;
   /** Orientamento e distanza alla partenza del pilota automatico (per una rotazione distribuita su tutto il viaggio). */
   private apStart: { quat: THREE.Quaternion; rem0: number; t: number } | null = null;
 
@@ -347,6 +350,7 @@ export class ShipView {
         if (!this.mwView) this.mwView = this.milkyWayViewpoint();
         return { pos: this.mwView, standoff: 0, radius: 0, look: c };
       }
+      if (o.type === 'galaxy' && o.galaxy && this.galView?.id === o.id) return { pos: this.galView.pos, standoff: 0, radius: R, look: v3.scale(refPosPc(ref)!, PC_IN_KM) };
       const k = o.type === 'galaxy' ? 1.7 : o.type === 'blackhole' || o.type === 'quasar' ? 1.2 : o.type === 'pulsar' ? 3 : 1.4;
       return { pos: v3.scale(refPosPc(ref)!, PC_IN_KM), standoff: R * k, radius: R };
     }
@@ -362,25 +366,62 @@ export class ShipView {
     return null;
   }
 
+  /**
+   * Galassie: si arriva dal lato in cui si trova la navicella, ma mai di taglio. La direzione di vista resta entro
+   * ~50° dalla perpendicolare al disco (sulla faccia rivolta verso la navicella), così si vede il disco, non una riga.
+   */
+  private prepareGalaxyView(ref: ObjRef) {
+    const o = ref.kind === 'deep' ? deepById(ref.id) : ref.kind === 'messier' ? deepForMessier(ref.id) : undefined;
+    if (!o || o.id === 'milkyway' || o.type !== 'galaxy' || !o.galaxy) return;
+    const fr = galaxyFrame(o);
+    const c = v3.scale([fr.center.x, fr.center.y, fr.center.z], PC_IN_KM);
+    let n: V3 = [fr.n.x, fr.n.y, fr.n.z];
+    let f = v3.sub(this.pos, c);
+    f = v3.len(f) > 1 ? v3.norm(f) : v3.norm(v3.scale(c, -1));
+    if (v3.dot(f, n) < 0) n = v3.scale(n, -1);
+    const MAX = 50 * D2R;
+    const cosA = v3.dot(f, n);
+    if (cosA < Math.cos(MAX)) {
+      let tg = v3.sub(f, v3.scale(n, cosA));
+      if (v3.len(tg) < 1e-6) tg = v3.cross(n, Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]);
+      tg = v3.norm(tg);
+      f = v3.add(v3.scale(n, Math.cos(MAX)), v3.scale(tg, Math.sin(MAX)));
+    }
+    const R = o.radiusLy * LY_IN_KM;
+    this.galView = { id: o.id, pos: v3.add(c, v3.scale(f, R * 1.7 * 1.15)), up: n };
+  }
+
   /** Teletrasporto vicino a un oggetto, guardandolo. */
   placeNear(ref: ObjRef) {
     if (ref.kind === 'deep' && ref.id === 'milkyway') this.mwView = this.milkyWayViewpoint();
+    this.galView = null;
+    this.prepareGalaxyView(ref);
     const t = this.targetInfo(ref);
     if (!t) return;
     if (t.look) {
-      this.placeAt(t.pos, t.look, v3.norm(v3.scale(t.look, -1)));
+      const gv = this.galView as { up: V3 } | null; // impostato da prepareGalaxyView
+      this.placeAt(t.pos, t.look, gv ? gv.up : v3.norm(v3.scale(t.look, -1)));
       this.target = ref;
       this.arrived = refName(ref);
       return;
     }
-    // dal lato illuminato: verso il Sole, o verso la stella ospite per un esopianeta
+    // si arriva dal lato da cui si viene (dove si trova ora la navicella), non sempre dalla stessa faccia;
+    // per pianeti, lune e satelliti un po' spostati verso il lato illuminato, così non si arriva nel buio pieno
     const lightSrc: V3 = ref.kind === 'exo' ? v3.scale(hostPosPc(exoHosts[exoplanets[ref.index].host]), PC_IN_KM) : [0, 0, 0];
     let away: V3 = v3.norm(v3.sub(lightSrc, t.pos));
     if (v3.len(t.pos) < 1) away = [1, 0, 0];
-    const side = v3.norm(v3.cross(away, [0, 0, 1]));
-    // galassie con foto reale: si arriva lungo la linea di vista della foto (da Terra), così il render coincide
-    const photoGal = ref.kind === 'deep' && galaxyPhotos[ref.id]?.kind === 'face';
-    const dir = v3.norm(v3.add(away, v3.scale(side, photoGal ? 0.06 : 0.45)));
+    const fromShip = v3.sub(this.pos, t.pos);
+    let dir: V3;
+    if (v3.len(fromShip) > Math.max(t.standoff * 0.05, 1e-3)) {
+      const lit = ref.kind === 'body' || ref.kind === 'moon' || ref.kind === 'exo' || ref.kind === 'craft' || ref.kind === 'iss';
+      dir = v3.norm(fromShip);
+      if (lit && v3.len(t.pos) >= 1) dir = v3.norm(v3.add(dir, v3.scale(away, 0.45 * Math.max(0, -v3.dot(dir, away)) + 0.15)));
+    } else {
+      // già sul bersaglio: dal lato illuminato, un po' di sbieco (le galassie fotografate lungo la linea di vista)
+      const side = v3.norm(v3.cross(away, [0, 0, 1]));
+      const photoGal = ref.kind === 'deep' && galaxyPhotos[ref.id]?.kind === 'face';
+      dir = v3.norm(v3.add(away, v3.scale(side, photoGal ? 0.06 : 0.45)));
+    }
     this.launch = null;
     this.pos = v3.add(t.pos, v3.scale(dir, t.standoff * 1.3));
     this.followPrev = [...t.pos] as V3;
@@ -436,6 +477,8 @@ export class ShipView {
   goTo(ref: ObjRef) {
     this.target = ref;
     if (ref.kind === 'deep' && ref.id === 'milkyway') this.mwView = this.milkyWayViewpoint();
+    this.galView = null;
+    this.prepareGalaxyView(ref);
     const t0 = this.targetInfo(ref);
     this.apStart = t0 ? { quat: this.quat.clone(), rem0: Math.max(1, v3.len(v3.sub(t0.pos, this.pos)) - t0.standoff), t: 0 } : null;
     this.autopilot = true;
@@ -1227,7 +1270,7 @@ export class ShipView {
         td = formatDistanceKm(t.look ? v3.len(v3.sub(t.look, this.pos)) : shownDist(full, t.radius));
         // il pilota automatico rallenta in modo esponenziale: stima del tempo reale di arrivo
         const rem = Math.max(0, full - t.standoff);
-        eta = this.autopilot && rem > 0 ? formatDuration(Math.max(1, 0.55 * Math.log(Math.max(1, rem / Math.max(1, t.standoff * 0.015))) + 0.8)) : '';
+        eta = this.autopilot && rem > 0 ? formatDuration(Math.max(1, 0.55 * Math.log(Math.max(1, rem / Math.max(1, (t.look ? v3.len(v3.sub(t.pos, t.look)) : t.standoff) * 0.015))) + 0.8)) : '';
       }
     }
     const sd = v3.len(this.pos);

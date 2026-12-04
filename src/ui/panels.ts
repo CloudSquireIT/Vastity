@@ -66,7 +66,7 @@ function storyKey(ref: ObjRef): string {
 }
 
 /**
- * Linea del tempo interattiva del «Viaggio della luce»: scala logaritmica da oggi al Big Bang (gli anni fa
+ * Linea del tempo interattiva del «Viaggio della luce»: scala logaritmica dal Big Bang (a sinistra) a oggi (a destra) (gli anni fa
  * coincidono con gli anni luce di distanza). Si trascina il cursore o si tocca un'epoca: sotto compaiono
  * l'evento sulla Terra e un oggetto noto la cui luce è partita in quel momento.
  */
@@ -75,25 +75,27 @@ function journeyTimeline(ly: number, pct: number) {
   const out = h('div', { class: 'tl-out', 'aria-live': 'polite', 'data-hint': tx('Tocca o trascina la linea per esplorare le epoche.', 'Tap or drag the line to explore the epochs.', 'Touchez ou faites glisser la ligne pour explorer les époques.', 'Toca o arrastra la línea para explorar las épocas.', 'Tippe auf die Linie oder zieh sie, um die Epochen zu erkunden.') });
   const knob = h('i', { class: 'tl-knob' });
   const bar = h('div', { class: 'timeline-bar' }, h('div', { class: 'timeline-fill photon', style: { '--w': pct + '%' } }, h('i', { class: 'photon-dot' })), knob);
+  // il tempo scorre verso destra: Big Bang a sinistra, oggi a destra (posizione sullo schermo = 1 − «quanto fa»)
+  const X = (p: number) => `${(1 - p) * 100}%`;
   let lastPos = -1;
-  for (const e of ev) if (e.pos - lastPos > 0.025) { lastPos = e.pos; bar.append(h('button', { class: 'tl-tick', style: { left: `${e.pos * 100}%` }, 'aria-label': `${formatYear(-e.ago)}: ${e.text}`, onclick: (x: Event) => { x.stopPropagation(); show(e.pos); } })); }
+  for (const e of ev) if (e.pos - lastPos > 0.025) { lastPos = e.pos; bar.append(h('button', { class: 'tl-tick', style: { left: X(e.pos) }, 'aria-label': `${formatYear(-e.ago)}: ${e.text}`, onclick: (x: Event) => { x.stopPropagation(); show(e.pos); } })); }
   const scale = h('div', { class: 'tl-scale' });
-  for (const [v, l] of [[1, '1'], [1e3, '10³'], [1e6, '10⁶'], [1e9, '10⁹']] as [number, string][]) scale.append(h('span', { style: { left: `${timelinePos(v) * 100}%` } }, l));
+  for (const [v, l] of [[1, '1'], [1e3, '10³'], [1e6, '10⁶'], [1e9, '10⁹']] as [number, string][]) scale.append(h('span', { style: { left: X(timelinePos(v)) } }, l));
   scale.append(h('em', {}, tx('anni fa = anni luce', 'years ago = light-years', 'années = années-lumière', 'años atrás = años luz', 'Jahre zurück = Lichtjahre')));
   const show = (p: number) => {
     p = Math.max(0, Math.min(1, p));
-    knob.style.left = `${p * 100}%`; knob.classList.add('on');
+    knob.style.left = X(p); knob.classList.add('on');
     const ago = timelineYears(p), e = nearestEvent(ago), par = parallelAt(ago);
     out.replaceChildren(
       h('b', {}, formatYear(-Math.max(1, ago))), ' · ', e.text,
       h('div', { class: 'tl-par' }, tx(`Luce partita allora: arriva oggi da ${par.name} (${formatLy(par.ly)}).`, `Light leaving then arrives today from ${par.name} (${formatLy(par.ly)}).`, `La lumière partie alors arrive aujourd'hui de ${par.name} (${formatLy(par.ly)}).`, `La luz que salió entonces llega hoy desde ${par.name} (${formatLy(par.ly)}).`, `Licht, das damals aufbrach, kommt heute von ${par.name} (${formatLy(par.ly)}) an.`),
         ' ', ago > ly ? tx('Più lontano di questo oggetto.', 'Farther than this object.', 'Plus loin que cet objet.', 'Más lejos que este objeto.', 'Weiter entfernt als dieses Objekt.') : tx('Più vicino di questo oggetto.', 'Closer than this object.', 'Plus proche que cet objet.', 'Más cerca que este objeto.', 'Näher als dieses Objekt.')));
   };
-  const at = (x: number) => { const r = bar.getBoundingClientRect(); show((x - r.left) / r.width); };
+  const at = (x: number) => { const r = bar.getBoundingClientRect(); show(1 - (x - r.left) / r.width); };
   bar.addEventListener('pointerdown', (e) => { e.stopPropagation(); try { bar.setPointerCapture(e.pointerId); } catch { /* */ } at(e.clientX); });
   bar.addEventListener('pointermove', (e) => { if (bar.hasPointerCapture?.(e.pointerId)) at(e.clientX); });
   return h('div', { class: 'timeline interactive' }, bar,
-    h('div', { class: 'timeline-labels' }, h('span', {}, tx('oggi', 'today', 'aujourd\'hui', 'hoy', 'heute')), h('span', {}, 'Big Bang')), scale, out);
+    h('div', { class: 'timeline-labels' }, h('span', {}, 'Big Bang'), h('span', {}, tx('oggi', 'today', 'aujourd\'hui', 'hoy', 'heute'))), scale, out);
 }
 const formatLy = (v: number) => v >= 1e9 ? tx(`${num(v / 1e9, 1)} miliardi di al`, `${num(v / 1e9, 1)} billion ly`, `${num(v / 1e9, 1)} milliards d'al`, `${num(v / 1e9, 1)} mil millones de a. l.`, `${num(v / 1e9, 1)} Mrd. Lj`)
   : v >= 1e6 ? tx(`${num(v / 1e6, 1)} milioni di al`, `${num(v / 1e6, 1)} million ly`, `${num(v / 1e6, 1)} millions d'al`, `${num(v / 1e6, 1)} millones de a. l.`, `${num(v / 1e6, 1)} Mio. Lj`) : `${num(v, v < 10 ? 1 : 0)} ${tx('al', 'ly', 'al', 'a. l.', 'Lj')}`;

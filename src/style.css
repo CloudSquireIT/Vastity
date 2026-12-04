@@ -1469,3 +1469,7 @@ body:not([data-mode="ship"]) .zoom-ctl.zoom-only { right: auto; left: calc(14px 
 /* slider: larghezza fissa, così l'etichetta (×1 → ×120) non sposta la corsa quando cambia lunghezza */
 .zoom-ctl { width: 34px; }
 .zoom-ctl .zoom-lbl { white-space: nowrap; flex: none; }
+
+/* 0.8.17: viaggio della luce da sinistra (partenza) a destra (oggi) */
+.timeline.interactive .timeline-fill.photon { margin-left: calc(100% - var(--w)); }
+.tl-scale span:first-child { transform: translateX(-100%); }

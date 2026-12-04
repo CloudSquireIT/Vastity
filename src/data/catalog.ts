@@ -1,7 +1,7 @@
 // Caricamento dei cataloghi (stelle HYG, costellazioni, Messier) e utilità.
 import { dataFetch } from '../core/remote';
 import { Lang, lang, tx } from '../i18n';
-import { EXTRA_STARS, GalaxyShape, deepObjects } from './deep';
+import { EXTRA_STARS, GalaxyLook, GalaxyShape, deepObjects } from './deep';
 import { localName } from './names';
 import { loadExoplanets } from './exoplanets';
 
@@ -303,13 +303,18 @@ function mergeWikiCatalog(wiki: { messier: Record<string, { ly: number }>; caldw
     deep.push({
       id: m.id.toLowerCase() + 'g', name: messierName(m) === m.id ? `${m.id}${m.ngc ? ' · ' + m.ngc : ''}` : messierName(m),
       type: 'galaxy', ra: m.ra, dec: m.dec, ly, radiusLy, bright, messier: m.id, desc: GALAXY_DESC[shape],
-      galaxy: { shape, incl: shape === 'elliptical' ? 40 : EDGE_ON.has(m.id) ? 87 : 15 + rnd(1) * 75, pa: rnd(2) * 180, arms: shape === 'spiral' ? 2 + Math.floor(rnd(3) * 2.2) : shape === 'lenticular' ? 2 : 1 },
+      galaxy: { shape, incl: shape === 'elliptical' ? 40 : EDGE_ON.has(m.id) ? 87 : 15 + rnd(1) * 75, pa: rnd(2) * 180, arms: shape === 'spiral' ? 2 + Math.floor(rnd(3) * 2.2) : shape === 'lenticular' ? 2 : 1, ...LOOK_OVERRIDE[m.id] },
     });
   }
 }
 
+/** Aspetto rivisto a mano: NGC 7814 (il «piccolo Sombrero») ha un grande rigonfiamento caldo e un disco sottile. */
+const LOOK_OVERRIDE: Record<string, Partial<GalaxyLook>> = {
+  C43: { shape: 'lenticular', arms: 2, tint: [1, 0.9, 0.76] },
+};
+
 /** Galassie famose viste di taglio. */
-const EDGE_ON = new Set(['C23', 'C38', 'C32', 'C26', 'M102', 'C24', 'C52']);
+const EDGE_ON = new Set(['C23', 'C38', 'C43', 'C32', 'C26', 'M102', 'C24', 'C52']);
 
 const GALAXY_DESC: Record<GalaxyShape, string> = {
   spiral: tx('Una galassia a spirale: bracci di stelle giovani e polveri attorno a un nucleo di stelle antiche.', 'A spiral galaxy: arms of young stars and dust around a core of old stars.', 'Une galaxie spirale : des bras d\'étoiles jeunes et de poussières autour d\'un noyau d\'étoiles anciennes.', 'Una galaxia espiral: brazos de estrellas jóvenes y polvo alrededor de un núcleo de estrellas viejas.', 'Eine Spiralgalaxie: Arme aus jungen Sternen und Staub um einen Kern aus alten Sternen.'),

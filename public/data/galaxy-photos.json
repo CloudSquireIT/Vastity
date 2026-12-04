@@ -495,5 +495,13 @@
   "license": "CC BY 3.0",
   "credit": "ESO",
   "source": "https://commons.wikimedia.org/wiki/File:Wide_Field_Imager_view_of_a_Milky_Way_look-alike_NGC_6744.jpg"
+ },
+ "c43g": {
+  "kind": "edge",
+  "q": 0.431,
+  "file": "Caldwell 43.jpg",
+  "license": "CC BY 2.0",
+  "credit": "NASA Hubble",
+  "source": "https://commons.wikimedia.org/wiki/File:Caldwell_43.jpg"
  }
 }

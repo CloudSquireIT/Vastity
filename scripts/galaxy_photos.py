@@ -38,10 +38,13 @@ OVERRIDE = {
     'm83g': 'The Outskirts of the Southern Pinwheel Galaxy (noirlab2429a).jpg',
     'ngc1300': 'Hubble2005-01-barred-spiral-galaxy-NGC1300.jpg',
     'c38g': 'NGC 4565.jpg',
+    'c43g': 'Caldwell 43.jpg',
 }
 # galassie dominate da un grande alone (Sombrero): sempre di profilo, anche se la foto non è sottile; raddrizzarle
 # come dischi visti di fronte schiaccia l'alone in un ovale bianco piatto con il bordo netto
-FORCE_EDGE = {'m104g'}
+FORCE_EDGE = {'m104g', 'c43g'}
+# foto che tagliano la galassia: profilo ricostruito per simmetria (banda: y = y0 + pendenza·x, nucleo in x, px della foto a 1280)
+SYMMETRIC = {'c43g': (300.127, -0.21528, 648)}
 # galassie principali: texture in alta risoluzione (2048 px)
 FLAGSHIP = {'m31g', 'm33g', 'm51g', 'm81g', 'm101g', 'm104g', 'lmc', 'smc', 'ngc253', 'cena', 'm82g', 'm87g'}
 # foto scartate al controllo visivo (oggetto sbagliato, collage, galassia tagliata)
@@ -279,6 +282,59 @@ def tame_halo(tex, lane_y=-0.03):
     return Image.fromarray((np.clip(t * fade[..., None], 0, 1) * 255).astype(np.uint8))
 
 
+def symmetric_edge(a, lane_y0, lane_slope, cx, R_over_half=1.4):
+    """Profilo di taglio da una foto che taglia la galassia (NGC 7814, Hubble): la foto copre il nucleo ma non
+    tutto il disco né tutto l'alone. Le parti mancanti si ricostruiscono per simmetria (specchio sulla banda di
+    polvere e rotazione di 180° attorno al nucleo), poi il disco oltre la foto continua riflesso e sfuma: niente
+    bordi netti del fotogramma."""
+    H, W = a.shape[:2]
+    bgc = np.percentile(a.reshape(-1, 3), 3, axis=0)
+    a = np.clip((a - bgc) / np.maximum(1e-3, 1 - bgc), 0, 1)
+    ang = np.arctan(lane_slope)
+    cy = lane_y0 + lane_slope * cx
+    half = min(cx, W - cx) / np.cos(ang)            # metà disco coperta dalla foto lungo la banda
+    R = half * R_over_half
+    TW, TH = 2048, 716
+    X, Y = np.meshgrid(np.linspace(-1.2, 1.2, TW), np.linspace(-0.42, 0.42, TH))
+    E = half / R * 0.97                             # fin dove arriva la foto (in unità di R)
+    def sample(u, v):
+        # u lungo la banda, v perpendicolare (in unità di R, v positivo verso il basso dell'immagine)
+        px = cx + (u * np.cos(ang) - v * np.sin(ang)) * R
+        py = cy + (u * np.sin(ang) + v * np.cos(ang)) * R
+        m = int(max(4, 0.02 * min(W, H)))
+        ok = ((px > m) & (px < W - 1 - m) & (py > m) & (py < H - 1 - m)).astype(np.float32)
+        # bordo morbido della validità
+        d = np.minimum.reduce([px - m, W - 1 - m - px, py - m, H - 1 - m - py]) / (0.04 * min(W, H))
+        ok = np.clip(d, 0, 1) ** 1.5
+        xi = np.clip(px, 0, W - 1); yi = np.clip(py, 0, H - 1)
+        x0 = np.floor(xi).astype(int); y0 = np.floor(yi).astype(int)
+        x1 = np.minimum(x0 + 1, W - 1); y1 = np.minimum(y0 + 1, H - 1)
+        fx = (xi - x0)[..., None]; fy = (yi - y0)[..., None]
+        c = (a[y0, x0] * (1 - fx) * (1 - fy) + a[y0, x1] * fx * (1 - fy) + a[y1, x0] * (1 - fx) * fy + a[y1, x1] * fx * fy)
+        return c, ok
+    # oltre la foto il disco continua riflesso (la trama della polvere resta credibile) e si spegne
+    Ux = np.where(np.abs(X) > E, np.sign(X) * (2 * E - np.abs(X)), X)
+    beyond = np.clip(np.abs(X) - E, 0, None)
+    c0, w0 = sample(Ux, Y)
+    acc = np.zeros_like(c0); wsum = np.zeros_like(w0)
+    for su, sv in ((1, -1), (-1, -1), (-1, 1)):
+        c, w = sample(Ux * su, Y * sv)
+        acc += c * w[..., None]; wsum += w
+    fill = acc / np.maximum(wsum, 1e-4)[..., None]
+    t = c0 * w0[..., None] + fill * (1 - w0)[..., None] * np.clip(wsum, 0, 1)[..., None]
+    # fuori dalla foto: il disco sottile continua più a lungo dell'alone, senza salti al confine
+    plane = np.exp(-(Y / 0.05) ** 2)
+    t = t * (plane * np.exp(-beyond / 0.16) + (1 - plane) * np.exp(-beyond / 0.07))[..., None]
+    # l'alone si spegne dal nucleo (il fondo della foto è ancora alone): niente "piatto" fino al bordo
+    rho = np.sqrt((X / 0.95) ** 2 + (Y / 0.55) ** 2)
+    band = np.exp(-(Y / 0.055) ** 2) * np.clip((1.05 - np.abs(X)) / 0.3, 0, 1)
+    t = t * np.maximum(band * 0.85, np.exp(-(rho / 0.42) ** 1.5))[..., None]
+    fade = (np.clip((1.18 - np.abs(X)) / 0.3, 0, 1) * np.clip((0.42 - np.abs(Y)) / 0.16, 0, 1)) ** 1.4
+    t = t * np.array([1.04, 0.98, 0.9], np.float32)
+    t = t / (1 + 0.55 * t) * 1.4                     # ginocchio morbido: il nucleo non satura
+    return Image.fromarray((np.clip(t * fade[..., None], 0, 1) * 255).astype(np.uint8))
+
+
 def fix_credits():
     out_json = os.path.join(ROOT, 'public/data/galaxy-photos.json')
     credits = json.load(open(out_json))
@@ -334,7 +390,11 @@ def main():
                 centre, ang, A, q = measure(a)
         edge = q0 < 0.28 or gid in FORCE_EDGE
         tex, kind = make(a, centre, ang, A, min(q, 0.279) if edge else max(q, 0.28), 2048 if flagship else 1024)
-        if gid in FORCE_EDGE: tex = tame_halo(tex)
+        if gid in SYMMETRIC:
+            sc = im.size[0] / 1280
+            y0, sl, x0 = SYMMETRIC[gid]
+            tex = symmetric_edge(destar(im), y0 * sc, sl, x0 * sc)
+        elif gid in FORCE_EDGE: tex = tame_halo(tex)
         for folder, scale in (('2k', 1), ('1k', 0.5)) if kind == 'face' else (('2k', 1), ('1k', 0.5)):
             p = os.path.join(ROOT, 'public/textures', folder, f'gal_{gid}.webp')
             tex.resize((int(tex.size[0] * scale), int(tex.size[1] * scale)), Image.LANCZOS).save(p, quality=84, method=6)

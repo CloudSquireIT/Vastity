@@ -17,6 +17,7 @@ void main() {
 const frag = /* glsl */ `
 uniform float uQuadPx;
 uniform float uDiscPx;
+uniform float uDiscA;
 uniform float uGlowPx;
 uniform float uGlow;
 uniform vec3 uColor;
@@ -70,7 +71,10 @@ void main() {
     }
     a = edge;
   }
-  float g = exp(-pow(pd / max(uGlowPx, 0.5), 2.0) * 2.5) * uGlow;
+  // dissolvenza verso il modello 3D sottostante (Sole ingrandito): disco e alone sopra il disco si spengono insieme
+  float inDisc = uDiscPx > 0.8 ? smoothstep(uDiscPx * 0.98, uDiscPx * 0.4, pd) : 0.0; // morbido: niente anello al bordo
+  col *= uDiscA; a *= uDiscA;
+  float g = exp(-pow(pd / max(uGlowPx, 0.5), 2.0) * 2.5) * uGlow * (1.0 - inDisc * (1.0 - uDiscA));
   col += uColor * g * (uStar > 0.5 ? 1.0 : 0.9);
   gl_FragColor = vec4(col * uDim, max(a, 0.0));
 }
@@ -83,7 +87,7 @@ export class BodySprite {
     this.mat = new THREE.ShaderMaterial({
       vertexShader: vert, fragmentShader: frag,
       uniforms: {
-        uQuad: { value: 1 }, uQuadPx: { value: 10 }, uDiscPx: { value: 0 }, uGlowPx: { value: 4 }, uGlow: { value: 1 },
+        uQuad: { value: 1 }, uQuadPx: { value: 10 }, uDiscPx: { value: 0 }, uDiscA: { value: 1 }, uGlowPx: { value: 4 }, uGlow: { value: 1 },
         uColor: { value: new THREE.Color() }, uLight: { value: new THREE.Vector3(0, 0, 1) }, uStar: { value: 0 },
         uDim: { value: 1 }, uViewToBody: { value: new THREE.Matrix3() }, uSeed: { value: seed },
         uMap: { value: map ?? blankTexture }, uHasMap: { value: map ? 1 : 0 },
