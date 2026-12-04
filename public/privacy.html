@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vastity · Privacy</title>
-<meta name="description" content="Informativa sulla privacy di Vastity: nessun account, nessuna pubblicità, nessun tracciamento.">
-<link rel="icon" href="icons/favicon-64.png" type="image/png">
+<meta name="description" content="Informativa sulla privacy di Vastity: nessun account; annunci solo nella versione gratuita, con il tuo consenso.">
 <style>
   :root { --bg: #05070d; --ink: #eef2ff; --ink-2: rgba(230,236,255,.74); --line: rgba(255,255,255,.1); --accent: #8fb4ff; color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -29,12 +28,12 @@
 </head>
 <body>
 <main>
-  <header><a href="./">VASTITY</a><nav aria-label="Lingua"><button data-set="it">IT</button> <button data-set="en">EN</button> <button data-set="fr">FR</button></nav></header>
+  <header><a href="https://danielemancini.eu/vastity/">VASTITY</a><nav aria-label="Lingua"><button data-set="it">IT</button> <button data-set="en">EN</button> <button data-set="fr">FR</button></nav></header>
 
   <section data-l="it">
     <h1>Privacy</h1>
-    <p class="muted">Ultimo aggiornamento: 21 novembre 2026</p>
-    <p>Vastity non ha account, non mostra pubblicità e non usa strumenti di analisi o tracciamento. Non vendiamo né condividiamo dati personali, perché non ne raccogliamo.</p>
+    <p class="muted">Ultimo aggiornamento: 5 dicembre 2026</p>
+    <p>Vastity non ha account e non usa strumenti di analisi. La versione gratuita può mostrare annunci con premio, scelti da te, tramite Google AdMob; gli acquisti (Plus e Pro) passano da Apple o Google. Non vendiamo dati personali e non ne conserviamo su nostri server.</p>
     <h2>Cosa resta sul tuo dispositivo</h2>
     <p>La tua posizione, le impostazioni, il diario delle osservazioni, i badge e i progressi delle missioni sono salvati solo sul tuo dispositivo. Se disinstalli l'app o cancelli i dati del browser, spariscono.</p>
     <h2>Cosa esce dal dispositivo</h2>
@@ -45,10 +44,21 @@
       <tr><td>Photon / OpenStreetMap (photon.komoot.io)</td><td>Il testo che scrivi nella ricerca dei luoghi, oppure una posizione arrotondata a circa 1 km</td><td>Trovare città e indirizzi; dare un nome al punto GPS (sul web, o se il servizio del telefono non risponde)</td></tr>
       <tr><td>Apple Maps (iPhone) / Google (Android)</td><td>Gli stessi dati, tramite il servizio di sistema del telefono</td><td>Ricerca di luoghi e nome del punto GPS nell'app</td></tr>
       <tr><td>iCloud (iPhone/iPad) / backup di Android</td><td>Diario, badge e luoghi preferiti, nel tuo account</td><td>Copia tra i tuoi dispositivi e ripristino; Vastity non li vede né li riceve</td></tr>
+      <tr><td>Google AdMob (solo versione gratuita)</td><td>Identificativo pubblicitario del dispositivo (IDFA su iPhone solo se lo permetti, ID pubblicità su Android), indirizzo IP, modello del dispositivo, lingua e interazioni con gli annunci</td><td>Mostrare gli annunci con premio che scegli di guardare, misurarli e prevenire le frodi. Nell'Unione europea e nel Regno Unito Google chiede prima il tuo consenso; senza consenso gli annunci non sono personalizzati</td></tr>
+      <tr><td>Apple App Store / Google Play</td><td>I dati dell'acquisto, nel tuo account Apple o Google</td><td>Pagare Plus o Pro: Vastity non vede mai i dati della tua carta</td></tr>
+      <tr><td>RevenueCat</td><td>Un identificativo anonimo dell'app e la ricevuta degli acquisti</td><td>Verificare gli acquisti e ripristinarli su un altro dispositivo</td></tr>
+      <tr><td>Server dei codici beta (Cloudflare)</td><td>Un'impronta del codice inserito e un identificativo casuale dell'app, mai il codice stesso</td><td>Controllare che ogni codice beta sia usato una volta sola</td></tr>
       <tr><td>CelesTrak e tle.ivanstanojevic.me</td><td>Nessun dato su di te</td><td>Dati orbitali della Stazione Spaziale Internazionale</td></tr>
       <tr><td>Sito di Vastity (GitHub Pages)</td><td>Nessun dato su di te</td><td>Aggiornamenti del catalogo e texture ad alta risoluzione</td></tr>
     </table></div>
-    <p>Come ogni richiesta su Internet, questi servizi vedono l'indirizzo IP da cui arriva la richiesta. Vastity non invia identificativi, nomi o altri dati.</p>
+    <p>Come ogni richiesta su Internet, questi servizi vedono l'indirizzo IP da cui arriva la richiesta. Oltre a quanto indicato sopra, Vastity non invia identificativi, nomi o altri dati.</p>
+    <h2>Annunci e le tue scelte</h2>
+    <ul>
+      <li>Gli annunci compaiono solo se scegli di guardarne uno per sbloccare 30 minuti di funzioni complete. Con Plus o Pro non ci sono annunci.</li>
+      <li>Puoi cambiare il consenso in qualsiasi momento da <b>Impostazioni → Il tuo piano → Privacy degli annunci</b>.</li>
+      <li>Su iPhone puoi rifiutare il tracciamento: gli annunci restano, ma non personalizzati. Puoi cambiare idea in Impostazioni → Privacy e sicurezza → Tracciamento.</li>
+      <li>Come Google usa questi dati: <a href="https://policies.google.com/technologies/partner-sites" style="color:var(--accent)">policies.google.com/technologies/partner-sites</a>.</li>
+    </ul>
     <h2>Permessi</h2>
     <ul>
       <li><b>Posizione:</b> per calcolare il cielo che vedi. Puoi anche scegliere un luogo a mano.</li>
@@ -57,15 +67,15 @@
       <li><b>Notifiche:</b> promemoria per eclissi e passaggi della ISS, programmati sul dispositivo.</li>
     </ul>
     <h2>Bambini</h2>
-    <p>Vastity è adatta a tutte le età e non raccoglie dati di nessuno, bambini compresi.</p>
+    <p>Vastity non è rivolta specificamente ai minori di 13 anni. La versione gratuita mostra annunci solo se l'utente sceglie di guardarli; non raccogliamo consapevolmente dati di bambini.</p>
     <h2>Contatti</h2>
     <p>Per domande sulla privacy apri una segnalazione nel repository del progetto o scrivi all'indirizzo indicato nella pagina dello store.</p>
   </section>
 
   <section data-l="en">
     <h1>Privacy</h1>
-    <p class="muted">Last updated: 21 November 2026</p>
-    <p>Vastity has no accounts, shows no ads and uses no analytics or tracking tools. We do not sell or share personal data, because we do not collect any.</p>
+    <p class="muted">Last updated: 5 December 2026</p>
+    <p>Vastity has no accounts and uses no analytics. The free version can show rewarded ads, which you choose to watch, through Google AdMob; purchases (Plus and Pro) go through Apple or Google. We do not sell personal data and keep none on our own servers.</p>
     <h2>What stays on your device</h2>
     <p>Your location, settings, observation log, badges and mission progress are stored only on your device. Uninstalling the app or clearing browser data removes them.</p>
     <h2>What leaves your device</h2>
@@ -76,10 +86,21 @@
       <tr><td>Photon / OpenStreetMap (photon.komoot.io)</td><td>The text you type in the place search, or a position rounded to about 1 km</td><td>Finding cities and addresses; naming your GPS point (on the web, or if the phone's service doesn't answer)</td></tr>
       <tr><td>Apple Maps (iPhone) / Google (Android)</td><td>The same data, through the phone's system service</td><td>Place search and GPS place names in the app</td></tr>
       <tr><td>iCloud (iPhone/iPad) / Android backup</td><td>Journal, badges and favourite places, in your own account</td><td>Copying between your devices and restoring; Vastity never sees or receives them</td></tr>
+      <tr><td>Google AdMob (free version only)</td><td>The device's advertising identifier (IDFA on iPhone only if you allow it, advertising ID on Android), IP address, device model, language and ad interactions</td><td>Showing the rewarded ads you choose to watch, measuring them and preventing fraud. In the European Union and the UK, Google asks for your consent first; without consent ads are not personalised</td></tr>
+      <tr><td>Apple App Store / Google Play</td><td>Purchase details, in your Apple or Google account</td><td>Paying for Plus or Pro: Vastity never sees your card details</td></tr>
+      <tr><td>RevenueCat</td><td>An anonymous app identifier and the purchase receipt</td><td>Verifying purchases and restoring them on another device</td></tr>
+      <tr><td>Beta code server (Cloudflare)</td><td>A fingerprint of the code you enter and a random app identifier, never the code itself</td><td>Making sure each beta code is used only once</td></tr>
       <tr><td>CelesTrak and tle.ivanstanojevic.me</td><td>No data about you</td><td>Orbital data for the International Space Station</td></tr>
       <tr><td>Vastity website (GitHub Pages)</td><td>No data about you</td><td>Catalogue updates and high-resolution textures</td></tr>
     </table></div>
-    <p>Like any request on the internet, these services see the IP address the request comes from. Vastity sends no identifiers, names or other data.</p>
+    <p>Like any request on the internet, these services see the IP address the request comes from. Beyond what is listed above, Vastity sends no identifiers, names or other data.</p>
+    <h2>Ads and your choices</h2>
+    <ul>
+      <li>Ads appear only when you choose to watch one to unlock 30 minutes of full features. Plus and Pro have no ads.</li>
+      <li>You can change your consent at any time in <b>Settings → Your plan → Ad privacy</b>.</li>
+      <li>On iPhone you can refuse tracking: ads still appear, but not personalised. You can change this in Settings → Privacy &amp; Security → Tracking.</li>
+      <li>How Google uses this data: <a href="https://policies.google.com/technologies/partner-sites" style="color:var(--accent)">policies.google.com/technologies/partner-sites</a>.</li>
+    </ul>
     <h2>Permissions</h2>
     <ul>
       <li><b>Location:</b> to work out the sky you see. You can also choose a place manually.</li>
@@ -88,15 +109,15 @@
       <li><b>Notifications:</b> reminders for eclipses and ISS passes, scheduled on the device.</li>
     </ul>
     <h2>Children</h2>
-    <p>Vastity is suitable for all ages and collects no one's data, children included.</p>
+    <p>Vastity is not specifically directed at children under 13. The free version shows ads only when the user chooses to watch them; we do not knowingly collect children's data.</p>
     <h2>Contact</h2>
     <p>For privacy questions, open an issue in the project repository or write to the address shown on the store page.</p>
   </section>
 
   <section data-l="fr">
     <h1>Confidentialité</h1>
-    <p class="muted">Dernière mise à jour : 21 novembre 2026</p>
-    <p>Vastity n'a pas de compte, n'affiche pas de publicité et n'utilise aucun outil d'analyse ou de pistage. Nous ne vendons ni ne partageons de données personnelles, car nous n'en collectons pas.</p>
+    <p class="muted">Dernière mise à jour : 5 décembre 2026</p>
+    <p>Vastity n'a pas de compte et n'utilise aucun outil d'analyse. La version gratuite peut afficher des annonces avec récompense, que vous choisissez de regarder, via Google AdMob ; les achats (Plus et Pro) passent par Apple ou Google. Nous ne vendons pas de données personnelles et n'en conservons aucune sur nos serveurs.</p>
     <h2>Ce qui reste sur votre appareil</h2>
     <p>Votre position, vos réglages, votre journal d'observations, vos badges et vos missions sont enregistrés uniquement sur votre appareil. Ils disparaissent si vous désinstallez l'app ou effacez les données du navigateur.</p>
     <h2>Ce qui quitte votre appareil</h2>
@@ -107,11 +128,21 @@
       <tr><td>Photon / OpenStreetMap (photon.komoot.io)</td><td>Le texte saisi dans la recherche de lieux, ou une position arrondie à environ 1 km</td><td>Trouver villes et adresses ; nommer le point GPS (sur le web, ou si le service du téléphone ne répond pas)</td></tr>
       <tr><td>Apple Plans (iPhone) / Google (Android)</td><td>Les mêmes données, via le service système du téléphone</td><td>Recherche de lieux et nom du point GPS dans l'app</td></tr>
       <tr><td>iCloud (iPhone/iPad) / sauvegarde Android</td><td>Journal, badges et lieux favoris, dans votre propre compte</td><td>Copie entre vos appareils et restauration ; Vastity ne les voit ni ne les reçoit</td></tr>
-      <tr><td>Apple Plans (iPhone) / Google (Android)</td><td>Les mêmes données, via le service système du téléphone</td><td>Recherche de lieux et nom du point GPS dans l'app</td></tr>
+      <tr><td>Google AdMob (version gratuite uniquement)</td><td>L'identifiant publicitaire de l'appareil (IDFA sur iPhone seulement si vous l'autorisez, identifiant publicitaire sur Android), adresse IP, modèle de l'appareil, langue et interactions avec les annonces</td><td>Afficher les annonces avec récompense que vous choisissez de regarder, les mesurer et prévenir la fraude. Dans l'Union européenne et au Royaume-Uni, Google demande d'abord votre consentement ; sans consentement les annonces ne sont pas personnalisées</td></tr>
+      <tr><td>Apple App Store / Google Play</td><td>Les données de l'achat, dans votre compte Apple ou Google</td><td>Payer Plus ou Pro : Vastity ne voit jamais les données de votre carte</td></tr>
+      <tr><td>RevenueCat</td><td>Un identifiant anonyme de l'app et le reçu d'achat</td><td>Vérifier les achats et les restaurer sur un autre appareil</td></tr>
+      <tr><td>Serveur des codes bêta (Cloudflare)</td><td>Une empreinte du code saisi et un identifiant aléatoire de l'app, jamais le code lui-même</td><td>Vérifier que chaque code bêta n'est utilisé qu'une fois</td></tr>
       <tr><td>CelesTrak et tle.ivanstanojevic.me</td><td>Aucune donnée vous concernant</td><td>Données orbitales de la Station spatiale internationale</td></tr>
       <tr><td>Site de Vastity (GitHub Pages)</td><td>Aucune donnée vous concernant</td><td>Mises à jour du catalogue et textures haute résolution</td></tr>
     </table></div>
-    <p>Comme toute requête sur Internet, ces services voient l'adresse IP d'où elle provient. Vastity n'envoie ni identifiant, ni nom, ni autre donnée.</p>
+    <p>Comme toute requête sur Internet, ces services voient l'adresse IP d'où elle provient. En dehors de ce qui est indiqué ci-dessus, Vastity n'envoie ni identifiant, ni nom, ni autre donnée.</p>
+    <h2>Annonces et vos choix</h2>
+    <ul>
+      <li>Les annonces n'apparaissent que si vous choisissez d'en regarder une pour débloquer 30 minutes de fonctions complètes. Plus et Pro n'ont pas d'annonces.</li>
+      <li>Vous pouvez modifier votre consentement à tout moment dans <b>Réglages → Votre offre → Confidentialité des annonces</b>.</li>
+      <li>Sur iPhone vous pouvez refuser le suivi : les annonces restent, mais non personnalisées. Modifiable dans Réglages → Confidentialité et sécurité → Suivi.</li>
+      <li>Comment Google utilise ces données : <a href="https://policies.google.com/technologies/partner-sites" style="color:var(--accent)">policies.google.com/technologies/partner-sites</a>.</li>
+    </ul>
     <h2>Autorisations</h2>
     <ul>
       <li><b>Position :</b> pour calculer le ciel que vous voyez. Vous pouvez aussi choisir un lieu à la main.</li>
@@ -120,7 +151,7 @@
       <li><b>Notifications :</b> rappels pour les éclipses et les passages de l'ISS, programmés sur l'appareil.</li>
     </ul>
     <h2>Enfants</h2>
-    <p>Vastity convient à tous les âges et ne collecte les données de personne, enfants compris.</p>
+    <p>Vastity ne s'adresse pas spécifiquement aux enfants de moins de 13 ans. La version gratuite n'affiche des annonces que si l'utilisateur choisit de les regarder ; nous ne collectons pas sciemment de données d'enfants.</p>
     <h2>Contact</h2>
     <p>Pour toute question sur la confidentialité, ouvrez un ticket dans le dépôt du projet ou écrivez à l'adresse indiquée sur la page de l'app dans le store.</p>
   </section>

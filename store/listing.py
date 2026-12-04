@@ -137,7 +137,8 @@ for lg, d in L.items():
     sup = {'it': 'https://cloudsquireit.github.io/Vastity/about.html', 'en': 'https://cloudsquireit.github.io/Vastity/about.html?lang=en', 'fr': 'https://cloudsquireit.github.io/Vastity/about.html?lang=fr'}[lg]
     open(os.path.join(ios, 'support_url.txt'), 'w').write(sup + '\n')
     open(os.path.join(ios, 'marketing_url.txt'), 'w').write(sup + '\n')
-    open(os.path.join(ios, 'privacy_url.txt'), 'w').write(sup.replace('about.html', 'privacy.html') + '\n')
+    # privacy policy sul sito dello sviluppatore (stesso dominio di app-ads.txt)
+    open(os.path.join(ios, 'privacy_url.txt'), 'w').write({'it': 'https://danielemancini.eu/vastity/privacy.html', 'en': 'https://danielemancini.eu/vastity/privacy.html?lang=en', 'fr': 'https://danielemancini.eu/vastity/privacy.html?lang=fr'}[lg] + '\n')
     pl = os.path.join(ROOT, 'fastlane/metadata/android', PLAY[lg]); os.makedirs(os.path.join(pl, 'changelogs'), exist_ok=True)
     open(os.path.join(pl, 'title.txt'), 'w').write(d['name'] + '\n')
     open(os.path.join(pl, 'short_description.txt'), 'w').write(d['short'] + '\n')

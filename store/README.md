@@ -9,7 +9,8 @@ Tutto il materiale per le pagine di App Store e Google Play è qui, in italiano,
 | Immagini App Store iPad 13″ (2752×2064) | `store/screens/<lingua>/appstore-ipad13/` |
 | Immagini Google Play telefono (2400×1200) | `store/screens/<lingua>/play-phone/` |
 | Grafica in evidenza Google Play (1024×500) | `store/screens/<lingua>/play-feature/` |
-| Privacy policy | `public/privacy.html` → `https://cloudsquireit.github.io/Vastity/privacy.html` |
+| Privacy policy | `public/privacy.html` → `https://danielemancini.eu/vastity/privacy.html` (caricata a mano su Aruba) |
+| app-ads.txt (AdMob) | `public/app-ads.txt` → `https://danielemancini.eu/app-ads.txt` (radice del dominio) |
 | Pagina di presentazione (supporto e marketing) | `public/about.html` → `https://cloudsquireit.github.io/Vastity/about.html` |
 
 Per rigenerare: `npx vite --port 5173 &`, poi `SHOT_LANG=it node tests/store-shots.cjs` (anche `en` e `fr`),
