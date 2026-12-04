@@ -4,10 +4,10 @@
 export const ADMOB = {
   /** Identificativi delle app AdMob (ca-app-pub-…~…): vanno anche in Info.plist e AndroidManifest. */
   iosAppId: '',
-  androidAppId: '',
+  androidAppId: 'ca-app-pub-8796860732132748~6368915762',
   /** Unità pubblicitarie «con premio» (ca-app-pub-…/…). */
   iosRewarded: '',
-  androidRewarded: '',
+  androidRewarded: 'ca-app-pub-8796860732132748/2415239219',
 };
 /** Unità di prova pubbliche di Google: mostrano solo annunci di prova (si usano finché mancano le tue). */
 export const ADMOB_TEST = {
