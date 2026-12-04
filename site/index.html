@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vastity · Il cielo di stanotte e tutto quello che c'è oltre</title>
+<meta name="description" content="Vastity è un'app per il cielo e lo spazio: punta il telefono per riconoscere stelle e pianeti, poi sali sulla navicella e vola a scala reale fino a Saturno, alle nebulose e al centro della galassia.">
+<meta name="theme-color" content="#03050c">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Vastity">
+<meta property="og:description" content="Il cielo di stanotte. E tutto quello che c'è oltre.">
+<meta property="og:image" content="https://danielemancini.eu/vastity/og.jpg">
+<meta property="og:url" content="https://danielemancini.eu/vastity/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://danielemancini.eu/vastity/">
+<link rel="icon" href="favicon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* tastemaker · macrostructure: Poster Fold · mood: premium (brand-locked, dark) · page: landing
+ * arc: hook(H3 video fold) -> problem(folded into lede) -> solution+how(F3 sticky stack + light-time ruler) -> proof(P4 stat strip) -> pricing(F6 ledger) -> close(C2/Ft4)
+ * nav: N3 floating pill · hero: H3 photographic(video) fold · footer: Ft2 inline line under Ft4 statement · knobs: hero=xxl/left-bias/video
+ * palette: brand tokens kept from the previous site (no regeneration) · contrast: pass (matrix; text/bg 18.2, ink-2 9.4, ink-3 5.2)
+ * critique: ShowTell 4 · Phil 5 · Hier 5 · Spec 5 · Restr 4 · Var 4 · ColorHarm 5 · MoodTone 5 · Type 4 · Spatial 4 · Pref 4
+ * credits: all imagery and video are captures from the Vastity app itself; GSAP 3 (vendored in js/). */
+  @font-face { font-family: "Space Grotesk"; src: url(fonts/space-grotesk.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
+  @font-face { font-family: "Inter"; src: url(fonts/inter.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+
+  :root {
+    --void: #03050c;
+    --deep: #070a14;
+    --night: #13235a;
+    --ink: #eef2ff;
+    --ink-2: #abb0c0;     /* 9.4:1 su --void */
+    --ink-3: #7a8194;     /* 5.2:1 su --void */
+    --line: rgba(255, 255, 255, .1);
+    --line-2: rgba(255, 255, 255, .18);
+    --ice: #8fb4ff;
+    --spark: #cfe0ff;
+    --warm: #ffcf8a;
+    --glass: rgba(12, 16, 28, .58);
+    --f-display: "Space Grotesk", system-ui, sans-serif;
+    --f-text: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --pad: clamp(20px, 5vw, 72px);
+    --s-section: clamp(96px, 14vw, 176px);
+    --ease-out: cubic-bezier(.2, .7, .1, 1);
+    --r-s: 10px; --r-m: 16px; --r-l: 22px; --r-pill: 999px; --r-focus: 6px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+  body { margin: 0; background: var(--void); color: var(--ink); font: 400 17px/1.6 var(--f-text); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+  a { color: inherit; }
+  img, video { display: block; max-width: 100%; height: auto; }
+  :focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; border-radius: var(--r-focus); }
+  .skip { position: absolute; left: -999px; top: 8px; z-index: 40; background: var(--ink); color: var(--void); padding: 10px 16px; border-radius: var(--r-pill); }
+  .skip:focus { left: 12px; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* il campo di stelle che si allunga quando scorri veloce */
+  #warp { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+
+  /* lingue */
+  [data-l] { display: none !important; }
+  html[lang="it"] [data-l="it"], html[lang="en"] [data-l="en"], html[lang="fr"] [data-l="fr"] { display: revert !important; }
+
+  /* --- N3 · pillola fluttuante ----------------------------------------------------- */
+  .bar { position: fixed; z-index: 20; top: calc(14px + env(safe-area-inset-top, 0px)); left: var(--pad); right: var(--pad);
+    display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+  .bar > * { pointer-events: auto; }
+  .pill { display: inline-flex; align-items: center; gap: 12px; padding: 6px 16px 6px 8px; border-radius: var(--r-pill);
+    border: 1px solid transparent; transition: background-color .25s, border-color .25s; }
+  .bar.solid .pill, .bar.solid .langs { background: var(--glass); border-color: var(--line);
+    -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); }
+  .logo { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; min-height: 44px; }
+  .logo .mark { width: 42px; height: 38px; }
+  .wordmark { font: 300 14px/1 var(--f-display); letter-spacing: .42em; margin-right: -.42em; }
+  .langs { display: flex; gap: 2px; padding: 4px; border-radius: var(--r-pill); border: 1px solid var(--line); background: rgba(12, 16, 28, .35);
+    -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%); transition: background-color .25s, border-color .25s; }
+  .langs button { font: 500 13px/1 var(--f-text); color: var(--ink-2); background: none; border: 0; border-radius: var(--r-pill); padding: 10px 12px; min-width: 40px; cursor: pointer; transition: background-color .2s, color .2s; }
+  .langs button[aria-pressed="true"] { background: rgba(143, 180, 255, .2); color: var(--ink); }
+  @media (hover: hover) and (pointer: fine) { .langs button:hover { color: var(--ink); } }
+
+  /* il marchio: il pianeta con l'anello dell'icona «Notte» */
+  .mark .body { fill: #070b1c; }
+  .mark .cut { stroke: #070b1c; }
+  .mark .ln { stroke: #f4f7ff; fill: none; }
+  .mark .sp { fill: var(--spark); transform-box: fill-box; transform-origin: center; }
+
+  /* --- H3 · il volo, a tutto schermo -------------------------------------------------- */
+  .hero { position: relative; min-height: 100svh; display: grid; align-items: end; overflow: hidden; isolation: isolate; }
+  .hero video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+  .hero::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(180deg, rgba(3,5,12,.55) 0%, rgba(3,5,12,0) 18%, rgba(3,5,12,0) 42%, rgba(3,5,12,.82) 78%, var(--void) 100%),
+                radial-gradient(110% 80% at 0% 100%, rgba(3,5,12,.72), rgba(3,5,12,0) 62%); }
+  .hero-text { padding: 0 var(--pad) clamp(48px, 11vh, 112px); max-width: 1120px; }
+  h1 { font: 600 clamp(44px, 7.2vw, 100px)/1.02 var(--f-display); letter-spacing: -.035em; margin: 0 0 24px; overflow-wrap: anywhere; min-width: 0; }
+  h1 .ln { display: block; overflow: hidden; padding-bottom: .08em; margin-bottom: -.08em; }
+  h1 .ln > span { display: block; }
+  h1 .then { color: var(--ink-2); font-weight: 400; }
+  .lede { font-size: clamp(17px, 1.5vw, 20px); color: var(--ink-2); max-width: 35em; margin: 0 0 32px; }
+  .stores { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .store { display: inline-flex; align-items: center; gap: 12px; padding: 12px 20px 12px 16px; border-radius: var(--r-m); border: 1px solid var(--line);
+    background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%); }
+  .store svg { width: 22px; height: 22px; flex: none; }
+  .store small { display: block; font-size: 12px; line-height: 1.2; color: var(--ink-3); }
+  .store b { display: block; font: 600 16px/1.25 var(--f-display); letter-spacing: -.01em; white-space: nowrap; }
+  .store.next { border-color: rgba(207, 224, 255, .35); }
+  .store.next small { color: var(--spark); }
+  .film { position: absolute; right: var(--pad); bottom: clamp(24px, 5vh, 48px); display: flex; align-items: center; gap: 12px; color: var(--ink-3); font-size: 13px; }
+  .film button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--glass); color: var(--ink); cursor: pointer;
+    display: grid; place-items: center; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .film button svg { width: 14px; height: 14px; }
+  .film .pl { display: none; }
+  .film.paused .pa { display: none; }
+  .film.paused .pl { display: block; }
+
+  /* stato iniziale per l'apertura (solo con JS e GSAP pronti) */
+  .js .hero video { opacity: 0; }
+  .js .bar .mark .ln { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .js h1 .ln > span { transform: translateY(108%); }
+  .js .hero [data-rise] { opacity: 0; }
+
+  /* --- il viaggio: F3 pannello fisso + righello del tempo di luce ------------------------ */
+  .journey { padding: var(--s-section) var(--pad) 0; max-width: 1360px; margin: 0 auto; }
+  .j-head { max-width: 38em; margin: 0 0 clamp(16px, 4vw, 48px); }
+  h2 { font: 600 clamp(30px, 4vw, 56px)/1.06 var(--f-display); letter-spacing: -.03em; margin: 0 0 18px; text-wrap: balance; }
+  .j-head p, .step p, .ledger-text p, .core p { color: var(--ink-2); margin: 0; }
+  .j-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(32px, 5vw, 88px); }
+  .steps { list-style: none; margin: 0; padding: 0; grid-column: 1; grid-row: 1; }
+  .step { min-height: 92svh; display: flex; flex-direction: column; justify-content: center; padding: 48px 0; }
+  .step:last-child { min-height: 100svh; }
+  .dist { margin: 0 0 22px; }
+  .dist b { display: block; font: 600 clamp(40px, 4.4vw, 62px)/1.02 var(--f-display); letter-spacing: -.04em; color: var(--c, var(--ink)); }
+  .dist span.sub { display: block; margin-top: 8px; font-size: 15px; color: var(--ink-3); }
+  h3 { font: 600 clamp(22px, 2.1vw, 28px)/1.2 var(--f-display); letter-spacing: -.02em; margin: 0 0 10px; }
+  .step .body { max-width: 30em; }
+  .step figure.inline { display: none; }
+  .core { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 20px; align-items: center; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .core figure { margin: 0; width: 120px; aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 1px solid var(--line-2); }
+  .core figure img { width: 100%; height: 100%; object-fit: cover; object-position: 66% 50%; transform: scale(1.5); }
+  .core h4 { font: 600 18px/1.25 var(--f-display); letter-spacing: -.01em; margin: 0 0 6px; }
+  .core p { font-size: 16px; }
+
+  .pane { grid-column: 2; grid-row: 1; position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
+  .frames { position: relative; aspect-ratio: 16 / 10; border-radius: var(--r-l); overflow: hidden; border: 1px solid var(--line); background: var(--deep);
+    box-shadow: 0 40px 120px -40px rgba(19, 35, 90, .9); }
+  .frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+  .frame.on { opacity: 1; }
+  /* bagliore che prende il colore della tappa */
+  .frames::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.04), inset 0 -80px 120px -60px rgba(3,5,12,.8); }
+
+  .ruler { --x: 0%; --c: var(--ice); }
+  .ruler .track { position: relative; height: 22px; }
+  .ruler .track::before { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 1px; background: var(--line-2); }
+  .ruler .fill { position: absolute; left: 0; top: 9.5px; height: 2px; width: 100%; transform-origin: left; transform: scaleX(var(--k, 0));
+    background: linear-gradient(90deg, var(--ice), #b9c8ff 45%, var(--warm)); box-shadow: 0 0 12px rgba(143, 180, 255, .45); }
+  .ruler .tick { position: absolute; top: 6px; left: var(--t); width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--void); border: 1.5px solid var(--line-2); transition: border-color .25s, background-color .25s; }
+  .ruler .tick.lit { border-color: var(--tc); background: var(--tc); }
+  .ruler .dot { position: absolute; top: 3px; left: 0; width: 15px; height: 15px; margin-left: -7.5px; border-radius: 50%; background: var(--c);
+    transform: translateX(var(--px, 0px)); box-shadow: 0 0 0 5px rgba(143, 180, 255, .14), 0 0 22px var(--c); transition: background-color .25s; }
+  .ruler .legend { display: flex; justify-content: space-between; gap: 16px; margin-top: 10px; font-size: 13px; color: var(--ink-3); }
+
+  /* --- P4 · i numeri veri ----------------------------------------------------------------- */
+  .data { padding: var(--s-section) var(--pad) 0; max-width: 1360px; margin: 0 auto; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: clamp(32px, 5vw, 64px) 0 0; border-top: 1px solid var(--line); }
+  .stats > div { padding: 32px clamp(20px, 3vw, 40px) 36px 0; }
+  .stats > div + div { padding-left: clamp(20px, 3vw, 40px); border-left: 1px solid var(--line); }
+  .stats .fig { display: block; font: 500 clamp(48px, 5.6vw, 84px)/1 var(--f-display); letter-spacing: -.045em; margin: 0 0 20px; color: var(--ink); }
+  .stats .fig small { font-size: .5em; letter-spacing: -.02em; color: var(--ice); margin-left: .06em; }
+  .stats dt { font: 600 19px/1.3 var(--f-display); letter-spacing: -.01em; margin: 0 0 6px; }
+  .stats dd { margin: 0; color: var(--ink-2); font-size: 16px; max-width: 26em; }
+  .tour { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px clamp(24px, 5vw, 72px); align-items: center; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 32px 0; }
+  .tour dt { font: 600 19px/1.3 var(--f-display); letter-spacing: -.01em; margin: 0 0 6px; }
+  .tour dd { margin: 0; color: var(--ink-2); font-size: 16px; max-width: 36em; }
+  .path { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; }
+  .path li { width: 76px; height: 76px; border-radius: 50%; overflow: hidden; border: 1px solid var(--line-2); flex: none; }
+  .path li img { width: 100%; height: 100%; object-fit: cover; }
+  .path li + li { margin-left: 36px; position: relative; overflow: visible; }
+  .path li + li::before { content: ""; position: absolute; right: 100%; top: 50%; width: 36px; height: 1px; background: linear-gradient(90deg, var(--line-2), var(--warm)); }
+  .path li > span { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; }
+
+  /* --- F6 · il gratis, come registro ----------------------------------------------------------- */
+  .ledger { padding: var(--s-section) var(--pad) var(--s-section); max-width: 1360px; margin: 0 auto;
+    display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(32px, 5vw, 88px); align-items: start; }
+  .ledger-text p + p { margin-top: 16px; }
+  .tiers { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--line); }
+  .tiers > li { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 24px; padding: 28px 0; border-bottom: 1px solid var(--line); align-items: start; }
+  .tiers .name { font: 600 22px/1.2 var(--f-display); letter-spacing: -.02em; }
+  .tiers .what { color: var(--ink-2); font-size: 16px; }
+  .tag { display: inline-block; margin-top: 10px; font-size: 13px; color: var(--warm); border: 1px solid rgba(255, 207, 138, .35); border-radius: var(--r-pill); padding: 4px 12px; }
+  .day { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 5fr); gap: 6px; font-size: 13px; line-height: 1.35; }
+  .day .seg { border-radius: var(--r-s); padding: 12px 14px; }
+  .day .full { background: linear-gradient(135deg, rgba(143, 180, 255, .3), rgba(143, 180, 255, .12)); border: 1px solid rgba(143, 180, 255, .45); color: var(--ink); }
+  .day .then { display: grid; gap: 6px; }
+  .day .then .seg { border: 1px solid var(--line-2); color: var(--ink-2); }
+  .day .then .seg:first-child { border-style: solid; background: rgba(255, 255, 255, .04); }
+  .day .then .seg:last-child { border-style: dashed; }
+  .day b { display: block; color: var(--ink); font-weight: 600; }
+
+  /* --- C2 + Ft4 · chiusura ---------------------------------------------------------------------- */
+  .end { position: relative; text-align: center; padding: var(--s-section) var(--pad); overflow: hidden; border-top: 1px solid var(--line); }
+  .end::before { content: ""; position: absolute; left: 50%; top: 42%; width: min(980px, 150vw); aspect-ratio: 2 / 1; transform: translate(-50%, -50%);
+    background: radial-gradient(closest-side, rgba(19, 35, 90, .8), rgba(19, 35, 90, .2) 55%, transparent); pointer-events: none; }
+  .end .mark { position: relative; width: clamp(150px, 20vw, 230px); height: auto; margin: 0 auto 32px; overflow: visible; }
+  .end .mark .tilt { transform-box: view-box; transform-origin: 50% 54%; }
+  .end h2 { position: relative; font-size: clamp(36px, 5vw, 64px); }
+  .end p, .end .stores { position: relative; }
+  .end p { color: var(--ink-2); margin: 0 auto 32px; max-width: 30em; }
+  .end .stores { justify-content: center; }
+
+  footer { border-top: 1px solid var(--line); padding: 24px var(--pad) calc(32px + env(safe-area-inset-bottom, 0px)); color: var(--ink-3); font-size: 14px;
+    display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; align-items: center; background: var(--void); }
+  footer nav { display: flex; gap: 8px 24px; flex-wrap: wrap; }
+  footer a { text-decoration: none; color: var(--ink-2); padding: 10px 0; white-space: nowrap; }
+  footer a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* --- schermi stretti ----------------------------------------------------------------------- */
+  @media (max-width: 900px) {
+    .j-grid, .ledger { grid-template-columns: minmax(0, 1fr); }
+    .pane { grid-column: 1; grid-row: 1; position: sticky; top: calc(76px + env(safe-area-inset-top, 0px)); height: auto; z-index: 5; gap: 0;
+      margin: 0 calc(var(--pad) * -1); padding: 12px var(--pad) 10px; background: rgba(3, 5, 12, .72); border-bottom: 1px solid var(--line);
+      -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); }
+    .frames { display: none; }
+    .steps { grid-row: 2; }
+    .step, .step:last-child { min-height: 0; padding: 56px 0 24px; }
+    .step figure.inline { display: block; margin: 0 0 24px; border-radius: var(--r-m); overflow: hidden; border: 1px solid var(--line); background: var(--deep); aspect-ratio: 16 / 9; }
+    .step figure.inline img { width: 100%; height: 100%; object-fit: cover; }
+    .stats { grid-template-columns: minmax(0, 1fr); }
+    .stats > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+    .tour { grid-template-columns: minmax(0, 1fr); }
+    .ledger-text { margin-bottom: 32px; }
+    .hero::after { background: linear-gradient(180deg, rgba(3,5,12,.55) 0%, rgba(3,5,12,.1) 20%, rgba(3,5,12,.3) 40%, rgba(3,5,12,.9) 68%, var(--void) 100%); }
+    .film > span { display: none; }
+    .film { top: calc(84px + env(safe-area-inset-top, 0px)); bottom: auto; }
+  }
+  @media (max-width: 520px) {
+    .wordmark { display: none; }
+    .pill { padding-right: 8px; }
+    .store { flex: 1 1 100%; }
+    .tiers > li { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .day { grid-template-columns: minmax(0, 1fr); }
+    .path li { width: 60px; height: 60px; }
+    .path li + li { margin-left: 24px; }
+    .path li + li::before { width: 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .js .hero video, .js .hero [data-rise] { opacity: 1; }
+    .js h1 .ln > span { transform: none; }
+    .js .bar .mark .ln { stroke-dashoffset: 0; }
+    .ruler .dot, .ruler .tick, .pill, .langs { transition: none; }
+  }
+</style>
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+<a class="skip" href="#viaggio"><span data-l="it">Vai al contenuto</span><span data-l="en">Skip to content</span><span data-l="fr">Aller au contenu</span></a>
+<canvas id="warp" aria-hidden="true"></canvas>
+
+<div class="bar">
+  <div class="pill"><a class="logo" href="./" aria-label="Vastity"><svg class="mark" viewBox="176 168 712 664" aria-hidden="true"><defs><clipPath id="inP1"><circle cx="0" cy="0" r="206"/></clipPath></defs><g class="tilt"><path class="sp" style="--d:0.15s" d="M232 216 Q239.48 242.52 266 250 Q239.48 257.48 232 284 Q224.52 257.48 198 250 Q224.52 242.52 232 216Z"/><path class="sp" style="--d:0.30s" d="M810 188 Q815.72 208.28 836 214 Q815.72 219.72 810 240 Q804.28 219.72 784 214 Q804.28 208.28 810 188Z"/><path class="sp" style="--d:0.45s" d="M842 712 Q848.6 735.4 872 742 Q848.6 748.6 842 772 Q835.4 748.6 812 742 Q835.4 735.4 842 712Z"/><path class="sp" style="--d:0.60s" d="M214 768 Q218.84 785.16 236 790 Q218.84 794.84 214 812 Q209.16 794.84 192 790 Q209.16 785.16 214 768Z"/><g transform="translate(512 528) rotate(-22)"><ellipse class="ln" pathLength="1" cx="0" cy="0" rx="372" ry="108" stroke-width="30"/><circle class="body" cx="0" cy="0" r="186"/><circle class="ln" pathLength="1" cx="0" cy="0" r="186" stroke-width="30"/><path d="M-372 0 A372 108 0 0 0 372 0" class="cut" fill="none" stroke-width="64" stroke-linecap="round" clip-path="url(#inP1)"/><path class="ln front" pathLength="1" d="M-372 0 A372 108 0 0 0 372 0" stroke-width="30" stroke-linecap="round"/><path d="M-115 -97 A149 149 0 0 1 -9 -149" class="ln front" pathLength="1" stroke-width="24" stroke-linecap="round" opacity=".9"/><circle class="sp" style="--d:.7s;fill:#f4f7ff" cx="290" cy="-205" r="22"/></g></g></svg><span class="wordmark">VASTITY</span></a></div>
+  <div class="langs" role="group" aria-label="Lingua / Language / Langue">
+    <button type="button" data-set="it" lang="it">IT</button><button type="button" data-set="en" lang="en">EN</button><button type="button" data-set="fr" lang="fr">FR</button>
+  </div>
+</div>
+
+<main>
+  <section class="hero">
+    <video id="flight" autoplay muted loop playsinline preload="auto" poster="img/flight-poster.webp" aria-label="Volo con la navicella di Vastity: dalla Terra a Saturno, alla Nebulosa di Orione e fuori dalla Via Lattea">
+      <source src="video/flight-720.mp4" type="video/mp4" media="(max-width: 820px)">
+      <source src="video/flight.mp4" type="video/mp4">
+    </video>
+    <div class="hero-text">
+      <h1>
+        <span data-l="it"><span class="ln"><span>Il cielo di stanotte.</span></span><span class="ln then"><span>E tutto quello</span></span><span class="ln then"><span>che c'è oltre.</span></span></span>
+        <span data-l="en"><span class="ln"><span>Tonight's sky.</span></span><span class="ln then"><span>And everything</span></span><span class="ln then"><span>beyond it.</span></span></span>
+        <span data-l="fr"><span class="ln"><span>Le ciel de ce soir.</span></span><span class="ln then"><span>Et tout ce qu'il y a</span></span><span class="ln then"><span>au-delà.</span></span></span>
+      </h1>
+      <p class="lede" data-rise>
+        <span data-l="it">Punta il telefono al cielo e Vastity ti dice cosa stai guardando. Poi sali sulla navicella e vola più veloce della luce, a scala reale, fino a Saturno, alle nebulose e al centro della galassia.</span>
+        <span data-l="en">Point your phone at the sky and Vastity tells you what you are looking at. Then board the spaceship and fly faster than light, at true scale, to Saturn, the nebulae and the centre of the galaxy.</span>
+        <span data-l="fr">Pointez votre téléphone vers le ciel et Vastity vous dit ce que vous regardez. Puis montez à bord du vaisseau et volez plus vite que la lumière, à l'échelle réelle, jusqu'à Saturne, aux nébuleuses et au centre de la galaxie.</span>
+      </p>
+      <ul class="stores" data-rise>
+        <li class="store next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.8v16.4a.8.8 0 0 0 1.2.7l13.4-8.2a.8.8 0 0 0 0-1.4L7.2 3.1A.8.8 0 0 0 6 3.8Z" fill="none" stroke="#cfe0ff" stroke-width="1.6" stroke-linejoin="round"/></svg><span><small><span data-l="it">In arrivo su</span><span data-l="en">Coming soon to</span><span data-l="fr">Bientôt sur</span></small><b>Google Play</b></span></li>
+        <li class="store"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.8" width="11" height="18.4" rx="2.6" fill="none" stroke="#c9dbff" stroke-width="1.6"/><path d="M10.5 18h3" stroke="#c9dbff" stroke-width="1.6" stroke-linecap="round"/></svg><span><small><span data-l="it">Più avanti su</span><span data-l="en">Later on the</span><span data-l="fr">Plus tard sur l'</span></small><b>App Store</b></span></li>
+      </ul>
+    </div>
+    <div class="film" data-rise>
+      <span><span data-l="it">Ripreso dall'app, in volo</span><span data-l="en">Recorded in the app, in flight</span><span data-l="fr">Filmé dans l'app, en vol</span></span>
+      <button type="button" id="filmBtn" aria-label="Pausa">
+        <svg class="pa" viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="2" width="3" height="10" rx="1" fill="currentColor"/><rect x="8.5" y="2" width="3" height="10" rx="1" fill="currentColor"/></svg>
+        <svg class="pl" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L4.9 1.7a.6.6 0 0 0-.9.5Z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <section class="journey" id="viaggio" aria-labelledby="trip-h">
+    <div class="j-head" data-reveal>
+      <h2 id="trip-h"><span data-l="it">Un viaggio che parte da casa tua</span><span data-l="en">A journey that starts from your home</span><span data-l="fr">Un voyage qui part de chez vous</span></h2>
+      <p><span data-l="it">Ogni tappa è al suo posto vero, alla sua distanza vera. Accanto trovi quanto è lontana: quanto tempo ci mette la sua luce ad arrivare fino a te.</span><span data-l="en">Every stop is in its real place, at its real distance. Next to each one you can see how far away it is: how long its light takes to reach you.</span><span data-l="fr">Chaque étape est à sa vraie place, à sa vraie distance. À côté, vous voyez à quelle distance elle se trouve : le temps que met sa lumière pour arriver jusqu'à vous.</span></p>
+    </div>
+
+    <div class="j-grid">
+      <div class="pane" aria-hidden="true">
+        <div class="frames">
+          <img class="frame on" src="img/sky.webp" srcset="img/sky-800.webp 800w, img/sky.webp 1600w" sizes="(max-width: 900px) 1px, 58vw" alt="" width="1600" height="900">
+          <img class="frame" src="img/earth.webp" srcset="img/earth-800.webp 800w, img/earth.webp 1600w" sizes="(max-width: 900px) 1px, 58vw" alt="" width="1600" height="900" loading="lazy">
+          <img class="frame" src="img/saturn.webp" srcset="img/saturn-800.webp 800w, img/saturn.webp 1600w" sizes="(max-width: 900px) 1px, 58vw" alt="" width="1600" height="900" loading="lazy">
+          <img class="frame" src="img/orion.webp" srcset="img/orion-800.webp 800w, img/orion.webp 1600w" sizes="(max-width: 900px) 1px, 58vw" alt="" width="1600" height="900" loading="lazy">
+          <img class="frame" src="img/milkyway.webp" srcset="img/milkyway-800.webp 800w, img/milkyway.webp 1600w" sizes="(max-width: 900px) 1px, 58vw" alt="" width="1600" height="900" loading="lazy">
+        </div>
+        <div class="ruler">
+          <div class="track"><i class="fill"></i><i class="tick" style="--t:0%;--tc:var(--ice)"></i><i class="tick" style="--t:4.3%;--tc:#a8c2ff"></i><i class="tick" style="--t:40.6%;--tc:#c3cdf6"></i><i class="tick" style="--t:90.2%;--tc:#dcd3ea"></i><i class="tick" style="--t:99.4%;--tc:var(--warm)"></i><i class="dot"></i></div>
+          <div class="legend"><span><span data-l="it">Tempo di luce</span><span data-l="en">Light travel time</span><span data-l="fr">Temps de lumière</span></span><span><span data-l="it">scala logaritmica</span><span data-l="en">log scale</span><span data-l="fr">échelle logarithmique</span></span></div>
+        </div>
+      </div>
+
+      <ol class="steps">
+        <li class="step" style="--c: var(--ice)">
+          <div class="dist"><b><span data-l="it">Qui</span><span data-l="en">Here</span><span data-l="fr">Ici</span></b><span class="sub"><span data-l="it">dal tuo balcone, stanotte</span><span data-l="en">from your balcony, tonight</span><span data-l="fr">depuis votre balcon, ce soir</span></span></div>
+          <figure class="inline"><img src="img/sky-800.webp" srcset="img/sky-800.webp 800w, img/sky.webp 1600w" sizes="100vw" alt="Il cielo di Vastity con la Via Lattea, le costellazioni e i nomi delle stelle" width="1600" height="900" loading="lazy"></figure>
+          <div class="body">
+            <h3><span data-l="it">Riconosci ogni punto luminoso</span><span data-l="en">Recognise every point of light</span><span data-l="fr">Reconnaissez chaque point lumineux</span></h3>
+            <p><span data-l="it">Stelle, pianeti, costellazioni e la Via Lattea, calcolati per il luogo e l'ora in cui ti trovi. Muovi il telefono e il cielo sullo schermo si muove con te.</span><span data-l="en">Stars, planets, constellations and the Milky Way, worked out for where you are and the time it is. Move your phone and the sky on screen moves with you.</span><span data-l="fr">Étoiles, planètes, constellations et Voie lactée, calculées pour l'endroit et l'heure où vous êtes. Bougez le téléphone et le ciel à l'écran bouge avec vous.</span></p>
+          </div>
+        </li>
+
+        <li class="step" style="--c: #a8c2ff">
+          <div class="dist"><b class="num"><span data-l="it">0,04 secondi</span><span data-l="en">0.04 seconds</span><span data-l="fr">0,04 seconde</span></b><span class="sub"><span data-l="it">di luce, a 11 000 km da casa</span><span data-l="en">of light, 11,000 km from home</span><span data-l="fr">de lumière, à 11 000 km de chez vous</span></span></div>
+          <figure class="inline"><img src="img/earth-800.webp" srcset="img/earth-800.webp 800w, img/earth.webp 1600w" sizes="100vw" alt="La Terra vista dalla navicella, metà al giorno e metà di notte con le luci delle città" width="1600" height="900" loading="lazy"></figure>
+          <div class="body">
+            <h3><span data-l="it">La Terra, vista da fuori</span><span data-l="en">Earth, seen from outside</span><span data-l="fr">La Terre, vue de l'extérieur</span></h3>
+            <p><span data-l="it">Decolli da dove sei e in pochi secondi la vedi intera: il giorno da una parte, le luci delle città dall'altra, divise dalla linea dell'alba come in questo preciso momento.</span><span data-l="en">Take off from where you are and within seconds you see it whole: daylight on one side, city lights on the other, split by the line of dawn exactly as it is right now.</span><span data-l="fr">Décollez d'où vous êtes et en quelques secondes vous la voyez en entier : le jour d'un côté, les lumières des villes de l'autre, séparés par la ligne de l'aube exactement comme en ce moment.</span></p>
+          </div>
+        </li>
+
+        <li class="step" style="--c: #c3cdf6">
+          <div class="dist"><b class="num"><span class="count" data-to="80">80</span> <span data-l="it">minuti</span><span data-l="en">minutes</span><span data-l="fr">minutes</span></b><span class="sub"><span data-l="it">di luce, più o meno</span><span data-l="en">of light, give or take</span><span data-l="fr">de lumière, à peu près</span></span></div>
+          <figure class="inline"><img src="img/saturn-800.webp" srcset="img/saturn-800.webp 800w, img/saturn.webp 1600w" sizes="100vw" alt="Saturno illuminato dal Sole, con gli anelli e le orbite delle lune" width="1600" height="900" loading="lazy"></figure>
+          <div class="body">
+            <h3><span data-l="it">Saturno e le sue lune</span><span data-l="en">Saturn and its moons</span><span data-l="fr">Saturne et ses lunes</span></h3>
+            <p><span data-l="it">Passi accanto agli anelli mentre Titano, Teti e Mimas girano sulle loro orbite, nella posizione che hanno davvero adesso.</span><span data-l="en">Pass by the rings while Titan, Tethys and Mimas follow their orbits, in the positions they really hold right now.</span><span data-l="fr">Passez près des anneaux pendant que Titan, Téthys et Mimas suivent leurs orbites, à la position qu'elles occupent vraiment en ce moment.</span></p>
+          </div>
+        </li>
+
+        <li class="step" style="--c: #dcd3ea">
+          <div class="dist"><b class="num"><span class="count" data-to="1344">1344</span> <span data-l="it">anni</span><span data-l="en">years</span><span data-l="fr">ans</span></b><span class="sub"><span data-l="it">di luce</span><span data-l="en">of light</span><span data-l="fr">de lumière</span></span></div>
+          <figure class="inline"><img src="img/orion-800.webp" srcset="img/orion-800.webp 800w, img/orion.webp 1600w" sizes="100vw" alt="La Nebulosa di Orione, una nube rosa, blu e dorata piena di stelle giovani" width="1600" height="900" loading="lazy"></figure>
+          <div class="body">
+            <h3><span data-l="it">Dove nascono le stelle</span><span data-l="en">Where stars are born</span><span data-l="fr">Là où naissent les étoiles</span></h3>
+            <p><span data-l="it">Entri nella Nebulosa di Orione, una nube di gas e polvere che sta formando nuove stelle proprio adesso. La luce che vedi è partita nell'alto Medioevo.</span><span data-l="en">Fly into the Orion Nebula, a cloud of gas and dust forming new stars right now. The light you see set off in the early Middle Ages.</span><span data-l="fr">Entrez dans la nébuleuse d'Orion, un nuage de gaz et de poussière qui forme de nouvelles étoiles en ce moment même. La lumière que vous voyez est partie au haut Moyen Âge.</span></p>
+          </div>
+        </li>
+
+        <li class="step" style="--c: var(--warm)">
+          <div class="dist"><b class="num"><span class="count" data-to="26000">26000</span> <span data-l="it">anni</span><span data-l="en">years</span><span data-l="fr">ans</span></b><span class="sub"><span data-l="it">di luce fino al centro</span><span data-l="en">of light to the centre</span><span data-l="fr">de lumière jusqu'au centre</span></span></div>
+          <figure class="inline"><img src="img/milkyway-800.webp" srcset="img/milkyway-800.webp 800w, img/milkyway.webp 1600w" sizes="100vw" alt="La Via Lattea vista da fuori, una spirale con il centro luminoso" width="1600" height="900" loading="lazy"></figure>
+          <div class="body">
+            <h3><span data-l="it">La nostra galassia, vista da fuori</span><span data-l="en">Our galaxy, seen from outside</span><span data-l="fr">Notre galaxie, vue de l'extérieur</span></h3>
+            <p><span data-l="it">Esci dal disco della Via Lattea e guardala intera. Il Sole è un punto in un braccio a spirale, a 26 000 anni luce dal centro.</span><span data-l="en">Leave the disc of the Milky Way and see it whole. The Sun is a dot in a spiral arm, 26,000 light-years from the centre.</span><span data-l="fr">Sortez du disque de la Voie lactée et voyez-la en entier. Le Soleil est un point dans un bras spiral, à 26 000 années-lumière du centre.</span></p>
+            <div class="core">
+              <figure><img src="img/sgra-800.webp" alt="Il buco nero Sagittarius A* con il disco di gas incandescente piegato dalla gravità" width="800" height="450" loading="lazy"></figure>
+              <div>
+                <h4><span data-l="it">Al centro, un buco nero</span><span data-l="en">At the centre, a black hole</span><span data-l="fr">Au centre, un trou noir</span></h4>
+                <p><span data-l="it">Sagittarius A* pesa quattro milioni di Soli. Puoi arrivarci e vedere la sua gravità piegare la luce del disco intorno all'orizzonte.</span><span data-l="en">Sagittarius A* weighs four million Suns. You can fly there and watch its gravity bend the light of the disc around the horizon.</span><span data-l="fr">Sagittarius A* pèse quatre millions de Soleils. Vous pouvez y aller et voir sa gravité courber la lumière du disque autour de l'horizon.</span></p>
+              </div>
+            </div>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="data" aria-labelledby="inside-h">
+    <h2 id="inside-h" data-reveal><span data-l="it">Costruita sui dati veri</span><span data-l="en">Built on real data</span><span data-l="fr">Construite sur de vraies données</span></h2>
+    <dl class="stats" data-reveal-group>
+      <div><dt><span class="fig num" aria-hidden="true"><span class="count" data-to="50000">50000</span><small>+</small></span><span data-l="it">Oltre 50 000 stelle</span><span data-l="en">More than 50,000 stars</span><span data-l="fr">Plus de 50 000 étoiles</span></dt><dd><span data-l="it">Ognuna con il suo colore e la sua luminosità reali, dai cataloghi astronomici.</span><span data-l="en">Each with its true colour and brightness, from astronomical catalogues.</span><span data-l="fr">Chacune avec sa vraie couleur et sa vraie luminosité, issues des catalogues astronomiques.</span></dd></div>
+      <div><dt><span class="fig num" aria-hidden="true"><small>≤ </small><span class="count" data-to="16">16</span><small>″</small></span><span data-l="it">Pianeti al posto giusto</span><span data-l="en">Planets in the right place</span><span data-l="fr">Les planètes au bon endroit</span></dt><dd><span data-l="it">Le posizioni si scostano al massimo di 16 secondi d'arco dalle effemeridi NASA/JPL.</span><span data-l="en">Positions stay within 16 arcseconds of the NASA/JPL ephemerides.</span><span data-l="fr">Les positions s'écartent au plus de 16 secondes d'arc des éphémérides NASA/JPL.</span></dd></div>
+      <div><dt><span class="fig num" aria-hidden="true"><span class="count" data-to="6000">6000</span><small>+</small></span><span data-l="it">Più di 6000 esopianeti</span><span data-l="en">More than 6,000 exoplanets</span><span data-l="fr">Plus de 6 000 exoplanètes</span></dt><dd><span data-l="it">Tutti quelli confermati dalla NASA, sulle loro orbite intorno alle loro stelle.</span><span data-l="en">Every one confirmed by NASA, on its orbit around its star.</span><span data-l="fr">Toutes celles confirmées par la NASA, sur leur orbite autour de leur étoile.</span></dd></div>
+    </dl>
+    <div class="tour" data-reveal>
+      <dl><div><dt><span data-l="it">Tour con una storia</span><span data-l="en">Tours that tell a story</span><span data-l="fr">Des visites qui racontent</span></dt><dd><span data-l="it">Ti accompagnano dalla nascita delle stelle ai buchi neri, e ogni scheda dice quando è partita la luce che stai guardando.</span><span data-l="en">They take you from the birth of stars to black holes, and every card tells you when the light you are looking at set off.</span><span data-l="fr">Elles vous mènent de la naissance des étoiles aux trous noirs, et chaque fiche vous dit quand est partie la lumière que vous regardez.</span></dd></div></dl>
+      <ol class="path" aria-hidden="true">
+        <li><span><img src="img/orion-800.webp" alt="" width="800" height="450" loading="lazy"></span></li>
+        <li><span><img src="img/milkyway-800.webp" alt="" width="800" height="450" loading="lazy"></span></li>
+        <li><span><img src="img/sgra-800.webp" alt="" width="800" height="450" loading="lazy" style="object-position:66% 50%"></span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="ledger" aria-labelledby="free-h">
+    <div class="ledger-text" data-reveal>
+      <h2 id="free-h"><span data-l="it">Si scarica gratis</span><span data-l="en">Free to download</span><span data-l="fr">Gratuite au téléchargement</span></h2>
+      <p><span data-l="it">Ogni giorno hai qualche minuto con tutto sbloccato alla qualità massima. Poi scegli tu: guardi un annuncio e continui senza limiti per mezz'ora, oppure prosegui gratis con una grafica più leggera.</span><span data-l="en">Every day you get a few minutes with everything unlocked at full quality. Then it's your call: watch an ad and carry on without limits for half an hour, or keep going for free with lighter graphics.</span><span data-l="fr">Chaque jour, vous avez quelques minutes avec tout débloqué en qualité maximale. Ensuite, c'est vous qui choisissez : regardez une annonce et continuez sans limites pendant une demi-heure, ou poursuivez gratuitement avec des graphismes plus légers.</span></p>
+      <p><span data-l="it">Con Plus i limiti spariscono. Pro aggiunge gli strumenti per chi osserva: diario, pianificatore di astrofotografia, sincronizzazione. Si paga una volta sola, niente abbonamenti.</span><span data-l="en">With Plus the limits go away. Pro adds tools for observers: a journal, an astrophotography planner and sync. You pay once, with no subscription.</span><span data-l="fr">Avec Plus, les limites disparaissent. Pro ajoute des outils pour les observateurs : journal, planificateur d'astrophotographie, synchronisation. Vous payez une seule fois, sans abonnement.</span></p>
+    </div>
+    <ul class="tiers" data-reveal-group>
+      <li>
+        <span class="name"><span data-l="it">Gratis</span><span data-l="en">Free</span><span data-l="fr">Gratuit</span></span>
+        <div class="day">
+          <div class="seg full"><b><span data-l="it">Qualità massima</span><span data-l="en">Full quality</span><span data-l="fr">Qualité maximale</span></b><span data-l="it">qualche minuto al giorno</span><span data-l="en">a few minutes a day</span><span data-l="fr">quelques minutes par jour</span></div>
+          <div class="then">
+            <div class="seg"><b><span data-l="it">Un annuncio</span><span data-l="en">One ad</span><span data-l="fr">Une annonce</span></b><span data-l="it">30 minuti senza limiti</span><span data-l="en">30 minutes without limits</span><span data-l="fr">30 minutes sans limites</span></div>
+            <div class="seg"><b><span data-l="it">Oppure</span><span data-l="en">Or</span><span data-l="fr">Ou</span></b><span data-l="it">grafica più leggera, gratis</span><span data-l="en">lighter graphics, free</span><span data-l="fr">graphismes plus légers, gratuitement</span></div>
+          </div>
+        </div>
+      </li>
+      <li>
+        <span class="name">Plus</span>
+        <div class="what"><span data-l="it">Nessun limite.</span><span data-l="en">No limits.</span><span data-l="fr">Aucune limite.</span><br><span class="tag"><span data-l="it">Pagamento unico</span><span data-l="en">One-time payment</span><span data-l="fr">Paiement unique</span></span></div>
+      </li>
+      <li>
+        <span class="name">Pro</span>
+        <div class="what"><span data-l="it">Plus, con diario, pianificatore di astrofotografia e sincronizzazione.</span><span data-l="en">Plus, with a journal, an astrophotography planner and sync.</span><span data-l="fr">Plus, avec journal, planificateur d'astrophotographie et synchronisation.</span><br><span class="tag"><span data-l="it">Pagamento unico</span><span data-l="en">One-time payment</span><span data-l="fr">Paiement unique</span></span></div>
+      </li>
+    </ul>
+  </section>
+
+  <section class="end" aria-labelledby="end-h">
+    <svg class="mark" viewBox="176 168 712 664" aria-hidden="true"><defs><clipPath id="inP2"><circle cx="0" cy="0" r="206"/></clipPath></defs><g class="tilt"><path class="sp" style="--d:0.15s" d="M232 216 Q239.48 242.52 266 250 Q239.48 257.48 232 284 Q224.52 257.48 198 250 Q224.52 242.52 232 216Z"/><path class="sp" style="--d:0.30s" d="M810 188 Q815.72 208.28 836 214 Q815.72 219.72 810 240 Q804.28 219.72 784 214 Q804.28 208.28 810 188Z"/><path class="sp" style="--d:0.45s" d="M842 712 Q848.6 735.4 872 742 Q848.6 748.6 842 772 Q835.4 748.6 812 742 Q835.4 735.4 842 712Z"/><path class="sp" style="--d:0.60s" d="M214 768 Q218.84 785.16 236 790 Q218.84 794.84 214 812 Q209.16 794.84 192 790 Q209.16 785.16 214 768Z"/><g transform="translate(512 528) rotate(-22)"><ellipse class="ln" pathLength="1" cx="0" cy="0" rx="372" ry="108" stroke-width="30"/><circle class="body" cx="0" cy="0" r="186"/><circle class="ln" pathLength="1" cx="0" cy="0" r="186" stroke-width="30"/><path d="M-372 0 A372 108 0 0 0 372 0" class="cut" fill="none" stroke-width="64" stroke-linecap="round" clip-path="url(#inP2)"/><path class="ln front" pathLength="1" d="M-372 0 A372 108 0 0 0 372 0" stroke-width="30" stroke-linecap="round"/><path d="M-115 -97 A149 149 0 0 1 -9 -149" class="ln front" pathLength="1" stroke-width="24" stroke-linecap="round" opacity=".9"/><circle class="sp" style="--d:.7s;fill:#f4f7ff" cx="290" cy="-205" r="22"/></g></g></svg>
+    <h2 id="end-h" data-reveal><span data-l="it">Stanotte, guarda in alto</span><span data-l="en">Tonight, look up</span><span data-l="fr">Ce soir, levez les yeux</span></h2>
+    <p data-reveal><span data-l="it">Vastity arriva prima su Android. La versione per iPhone seguirà.</span><span data-l="en">Vastity comes to Android first. The iPhone version will follow.</span><span data-l="fr">Vastity arrive d'abord sur Android. La version iPhone suivra.</span></p>
+    <ul class="stores" data-reveal>
+      <li class="store next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.8v16.4a.8.8 0 0 0 1.2.7l13.4-8.2a.8.8 0 0 0 0-1.4L7.2 3.1A.8.8 0 0 0 6 3.8Z" fill="none" stroke="#cfe0ff" stroke-width="1.6" stroke-linejoin="round"/></svg><span><small><span data-l="it">In arrivo su</span><span data-l="en">Coming soon to</span><span data-l="fr">Bientôt sur</span></small><b>Google Play</b></span></li>
+        <li class="store"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.8" width="11" height="18.4" rx="2.6" fill="none" stroke="#c9dbff" stroke-width="1.6"/><path d="M10.5 18h3" stroke="#c9dbff" stroke-width="1.6" stroke-linecap="round"/></svg><span><small><span data-l="it">Più avanti su</span><span data-l="en">Later on the</span><span data-l="fr">Plus tard sur l'</span></small><b>App Store</b></span></li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <span>© 2026 Vastity</span>
+  <nav aria-label="Link">
+    <a id="privacy" href="privacy.html">Privacy</a>
+    <a href="#viaggio"><span data-l="it">Il viaggio</span><span data-l="en">The journey</span><span data-l="fr">Le voyage</span></a>
+  </nav>
+</footer>
+
+<script src="js/gsap.min.js" defer></script>
+<script src="js/ScrollTrigger.min.js" defer></script>
+<script src="js/main.js" defer></script>
+</body>
+</html>
